@@ -21,6 +21,7 @@
 | Xbox 360 Controller | Yes | Yes | No | - | - |
 | Xbox 360 Wireless adapter (Up to 4 controller) (045e-0291, 045e-0719) | Yes | Yes | No | - | - |
 | Xbox Wireless Adapter for Windows, slim (045e-02fe) + Xbox One controller | Yes | Yes | No | Needs the adapter firmware on the SD card, see the README | hagenbui |
+| Xbox Wireless Adapter for Windows, original (045e-02e6) + Elite Series 2 Core, Series X\|S, Xbox One S controllers | Yes | Not tested | No | 4 controllers at once, docked (sys-con 2.1.2). Needs the adapter firmware on the SD card (`FW_ACC_00U.bin` from the 2017/03 package), see the README | [#136](https://github.com/o0Zz/sys-con/discussions/136) |
 | Xbox One X/S Controller | Yes | Yes | No | - | - |
 | Xbox One Phantom White DPD | Yes | Yes | No | - | - |
 | Y3 Arcade Fighter Stick (DATA FROG)  | Yes | No | No | - | - |
