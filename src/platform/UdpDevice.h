@@ -16,7 +16,9 @@
     the network pad exercises the real mapping, deadzone and combo code rather than a shortcut
     around it.
 
-    The socket is bound once, by the endpoint's Open(), and read with a bounded timeout.
+    The endpoint keeps a nifm request submitted and binds its socket only while the request is
+    Available; when the network goes away the socket is closed and the pad reported unplugged,
+    and both come back on their own once the network does. Read with a bounded timeout.
 */
 namespace syscon
 {
@@ -28,6 +30,8 @@ namespace syscon
         libnx's bsd.c), which tmemCreate takes from the process heap -- 256 KiB in the libnx
         flavour, 512 KiB in the ams one. Minimal TCP buffers and sb_efficiency 1 bring it down
         to 60 KiB (see g_socketInitConfig).
+
+        Also brings up nifm, which each endpoint needs for its network request.
 
         Safe to call more than once: a second call is a no-op.
         Returns a Horizon Result; never aborts, because bsd:u may simply not be up yet.
@@ -60,9 +64,19 @@ namespace syscon
         controllerlib::IUSBEndpoint::EndpointDescriptor *GetDescriptor() override;
 
     private:
+        void ServiceNetwork();
+        void BindSocket();
+        void CloseSocket();
+        bool FirstFailure();
+        controllerlib::Status ReportDisconnect(uint8_t *outBuffer, size_t *bufferSizeInOut);
+
         uint16_t m_port;
         int m_socket = -1;
-        uint32_t m_dropped_datagrams = 0;
+        NifmRequest m_request{};
+        bool m_requestCreated = false;
+        bool m_disconnectPending = false;
+        bool m_failureLogged = false;
+        u64 m_nextCheck = 0;
         controllerlib::IUSBEndpoint::EndpointDescriptor m_descriptor{};
     };
 

@@ -1,5 +1,6 @@
 #include "UdpDevice.h"
 #include "SwitchLogger.h"
+#include "drivers/NetworkController.h"
 
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -18,9 +19,8 @@ namespace syscon
     namespace
     {
         bool g_socket_initialized = false;
-        NifmRequest g_nifm_request{};
-        bool g_nifm_initialized = false;
-        bool g_nifm_request_created = false;
+
+        constexpr u64 NetworkCheckIntervalNs = 500000000;
 
         /*
             UDP only, and as small as it will go.
@@ -76,27 +76,14 @@ namespace syscon
             return rc;
         }
 
-        /*
-            A bound socket is not enough on Horizon: until this process has an
-            accepted nifm request, its bsd session is not attached to the active
-            network interface and no datagram is ever delivered to it. bind()
-            and poll() behave exactly as if the port were simply idle, which is
-            what makes this worth doing explicitly rather than discovering it
-            from an error.
-        */
-        Result nifm_rc = nifmInitialize(NifmServiceType_User);
-        g_nifm_initialized = R_SUCCEEDED(nifm_rc);
-        if (R_SUCCEEDED(nifm_rc))
+        rc = nifmInitialize(NifmServiceType_User);
+        if (R_FAILED(rc))
         {
-            nifm_rc = nifmCreateRequest(&g_nifm_request, true);
-            g_nifm_request_created = R_SUCCEEDED(nifm_rc);
-            if (R_SUCCEEDED(nifm_rc))
-                nifm_rc = nifmRequestSubmitAndWait(&g_nifm_request);
+            socketExit();
+            smExit();
+            syscon::logger::LogError("NetworkPad: nifmInitialize failed (0x%08X)", rc);
+            return rc;
         }
-        if (R_FAILED(nifm_rc))
-            syscon::logger::LogError("NetworkPad: nifm request failed (0x%08X) - inbound datagrams may never arrive", nifm_rc);
-        else
-            syscon::logger::LogDebug("NetworkPad: nifm network request accepted");
 
         smExit();
 
@@ -111,16 +98,8 @@ namespace syscon
         if (!g_socket_initialized)
             return;
 
+        nifmExit();
         socketExit();
-
-        if (g_nifm_initialized)
-        {
-            if (g_nifm_request_created)
-                nifmRequestClose(&g_nifm_request);
-            nifmExit();
-            g_nifm_initialized = false;
-            g_nifm_request_created = false;
-        }
 
         g_socket_initialized = false;
     }
@@ -145,14 +124,90 @@ namespace syscon
     {
         (void)maxPacketSize;
 
-        if (m_socket >= 0)
+        if (m_requestCreated)
             return Status::Success;
 
+        /*
+            A bound socket is not enough on Horizon: until this process has an
+            accepted nifm request, its bsd session is not attached to the active
+            network interface and no datagram is ever delivered to it. bind()
+            and poll() behave exactly as if the port were simply idle.
+
+            nifm drops the request when the network goes away (Wi-Fi off, out of
+            range) and never resubmits it on its own, so ServiceNetwork() keeps
+            it submitted and binds the socket only while it is Available.
+        */
+        const Result rc = nifmCreateRequest(&m_request, true);
+        if (R_FAILED(rc))
+        {
+            syscon::logger::LogError("NetworkPad: nifmCreateRequest failed (0x%08X)", rc);
+            return Status::OpenFailed;
+        }
+
+        m_requestCreated = true;
+        return Status::Success;
+    }
+
+    void UdpEndpoint::Close()
+    {
+        CloseSocket();
+
+        if (m_requestCreated)
+        {
+            nifmRequestClose(&m_request);
+            m_requestCreated = false;
+        }
+
+        m_disconnectPending = false;
+        m_nextCheck = 0;
+    }
+
+    void UdpEndpoint::ServiceNetwork()
+    {
+        const u64 now = armGetSystemTick();
+        if (now < m_nextCheck)
+            return;
+        m_nextCheck = now + armNsToTicks(NetworkCheckIntervalNs);
+
+        NifmRequestState state = NifmRequestState_Invalid;
+        Result rc = nifmGetRequestState(&m_request, &state);
+        if (R_FAILED(rc))
+        {
+            if (FirstFailure())
+                syscon::logger::LogError("NetworkPad: nifmGetRequestState failed (0x%08X)", rc);
+            return;
+        }
+
+        if (state == NifmRequestState_Available)
+        {
+            if (m_socket < 0)
+                BindSocket();
+            return;
+        }
+
+        if (m_socket >= 0)
+        {
+            syscon::logger::LogInfo("NetworkPad: network lost, releasing the pad");
+            CloseSocket();
+            m_disconnectPending = true;
+        }
+
+        if (state == NifmRequestState_Unknown1)
+        {
+            rc = nifmRequestSubmit(&m_request);
+            if (R_FAILED(rc) && FirstFailure())
+                syscon::logger::LogError("NetworkPad: nifmRequestSubmit failed (0x%08X)", rc);
+        }
+    }
+
+    void UdpEndpoint::BindSocket()
+    {
         m_socket = socket(AF_INET, SOCK_DGRAM, 0);
         if (m_socket < 0)
         {
-            syscon::logger::LogError("NetworkPad: socket() failed (errno %d)", errno);
-            return Status::OpenFailed;
+            if (FirstFailure())
+                syscon::logger::LogError("NetworkPad: socket() failed (errno %d)", errno);
+            return;
         }
 
         struct sockaddr_in addr;
@@ -163,10 +218,10 @@ namespace syscon
 
         if (bind(m_socket, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) < 0)
         {
-            syscon::logger::LogError("NetworkPad: bind() to port %d failed (errno %d)", m_port, errno);
-            close(m_socket);
-            m_socket = -1;
-            return Status::OpenFailed;
+            if (FirstFailure())
+                syscon::logger::LogError("NetworkPad: bind() to port %d failed (errno %d)", m_port, errno);
+            CloseSocket();
+            return;
         }
 
         /*
@@ -177,24 +232,49 @@ namespace syscon
         */
         if (fcntl(m_socket, F_SETFL, O_NONBLOCK) < 0)
         {
-            syscon::logger::LogError("NetworkPad: fcntl(O_NONBLOCK) failed (errno %d)", errno);
-            close(m_socket);
-            m_socket = -1;
-            return Status::OpenFailed;
+            if (FirstFailure())
+                syscon::logger::LogError("NetworkPad: fcntl(O_NONBLOCK) failed (errno %d)", errno);
+            CloseSocket();
+            return;
         }
 
+        m_failureLogged = false;
         syscon::logger::LogInfo("NetworkPad: listening on UDP port %d", m_port);
-
-        return Status::Success;
     }
 
-    void UdpEndpoint::Close()
+    void UdpEndpoint::CloseSocket()
     {
         if (m_socket < 0)
             return;
 
         close(m_socket);
         m_socket = -1;
+    }
+
+    bool UdpEndpoint::FirstFailure()
+    {
+        if (m_failureLogged)
+            return false;
+
+        m_failureLogged = true;
+        return true;
+    }
+
+    // Detaches the pad through the driver's own path, so nothing it held stays pressed.
+    Status UdpEndpoint::ReportDisconnect(uint8_t *outBuffer, size_t *bufferSizeInOut)
+    {
+        if (*bufferSizeInOut < sizeof(NetworkPadReport))
+            return Status::UnexpectedData;
+
+        NetworkPadReport report{};
+        report.magic = NetworkPadReportMagic;
+        report.version = NetworkPadReportVersion;
+        report.connected = 0;
+        memcpy(outBuffer, &report, sizeof(report));
+        *bufferSizeInOut = sizeof(report);
+
+        m_disconnectPending = false;
+        return Status::Success;
     }
 
     Status UdpEndpoint::Write(const uint8_t *inBuffer, size_t bufferSize)
@@ -206,8 +286,21 @@ namespace syscon
 
     Status UdpEndpoint::Read(uint8_t *outBuffer, size_t *bufferSizeInOut, uint64_t aTimeoutUs)
     {
-        if (m_socket < 0)
+        if (!m_requestCreated)
             return Status::InvalidEndpoint;
+
+        ServiceNetwork();
+
+        if (m_disconnectPending)
+            return ReportDisconnect(outBuffer, bufferSizeInOut);
+
+        if (m_socket < 0)
+        {
+            // Keep the poller's pacing while there is no network: no fd to poll() on.
+            if (aTimeoutUs > 0)
+                svcSleepThread(static_cast<s64>(aTimeoutUs) * 1000);
+            return Status::Timeout;
+        }
 
         if (aTimeoutUs > 0)
         {
@@ -238,11 +331,11 @@ namespace syscon
             if (errno == EAGAIN || errno == EWOULDBLOCK)
                 return Status::Timeout;
 
-            // Log sparsely: this runs on the polling thread, potentially every few ms.
-            if ((m_dropped_datagrams++ % 100) == 0)
-                syscon::logger::LogError("NetworkPad: recv failed (errno %d, %d so far)", errno, static_cast<int>(m_dropped_datagrams));
-
-            return Status::ReadFailed;
+            // The socket is dead, typically after an interface change; rebind on the next check.
+            if (FirstFailure())
+                syscon::logger::LogError("NetworkPad: recv failed (errno %d), reopening the socket", errno);
+            CloseSocket();
+            return ReportDisconnect(outBuffer, bufferSizeInOut);
         }
 
         *bufferSizeInOut = static_cast<size_t>(received);
