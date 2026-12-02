@@ -64,3 +64,14 @@ target_include_directories(SysConTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
 include(GoogleTest)
 gtest_discover_tests(SysConTests) # discovers tests by asking the compiled test executable to enumerate its tests
+
+if(UNIX)
+    # Run the production UDP endpoint against host loopback, substituting only Horizon IPC.
+    add_executable(SysConUdpReconnectTests
+        platform/test_udp_reconnect.cpp
+        ../src/platform/UdpDevice.cpp
+    )
+    target_include_directories(SysConUdpReconnectTests PRIVATE platform ../src/platform)
+    target_link_libraries(SysConUdpReconnectTests PRIVATE GTest::gtest_main ControllerLib syscon::warnings)
+    gtest_discover_tests(SysConUdpReconnectTests)
+endif()

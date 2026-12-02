@@ -16,25 +16,11 @@
     the network pad exercises the real mapping, deadzone and combo code rather than a shortcut
     around it.
 
-    The socket is bound once, by the endpoint's Open(), and read with a bounded timeout.
+    The endpoint's polling thread owns the socket and the Horizon network request. It can
+    recover from network changes without recreating the controller handler.
 */
 namespace syscon
 {
-    /*
-        Brings up the libnx BSD socket driver for UDP only.
-
-        This is emphatically not socketInitializeDefault(): that asks for ~2.2 MiB of transfer
-        memory (sb_efficiency * page_round(tcp_tx_max + tcp_rx_max + udp_tx + udp_rx), see
-        libnx's bsd.c), which tmemCreate takes from the process heap -- 256 KiB in the libnx
-        flavour, 512 KiB in the ams one. Minimal TCP buffers and sb_efficiency 1 bring it down
-        to 60 KiB (see g_socketInitConfig).
-
-        Safe to call more than once: a second call is a no-op.
-        Returns a Horizon Result; never aborts, because bsd:u may simply not be up yet.
-    */
-    Result UdpSocketInitialize();
-    void UdpSocketFinalize();
-
     class UdpEndpoint : public controllerlib::IUSBEndpoint
     {
     public:
@@ -60,9 +46,25 @@ namespace syscon
         controllerlib::IUSBEndpoint::EndpointDescriptor *GetDescriptor() override;
 
     private:
+        Result StartNetworkRequest(u64 now);
+        void ServiceNetwork(u64 now);
+        void ResetTransport();
+        bool BindSocket(u32 address, u64 now);
+        bool ShouldLogError(u64 now);
+        controllerlib::Status ReportDisconnect(uint8_t *outBuffer, size_t *bufferSizeInOut);
+
         uint16_t m_port;
         int m_socket = -1;
-        uint32_t m_dropped_datagrams = 0;
+        bool m_open = false;
+        bool m_socketInitialized = false;
+        bool m_nifmInitialized = false;
+        bool m_requestCreated = false;
+        bool m_disconnectPending = false;
+        NifmRequest m_request{};
+        u32 m_boundAddress = 0;
+        u64 m_nextCheck = 0;
+        u64 m_requestDeadline = 0;
+        u64 m_nextErrorLog = 0;
         controllerlib::IUSBEndpoint::EndpointDescriptor m_descriptor{};
     };
 

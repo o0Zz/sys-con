@@ -15,14 +15,6 @@ namespace syscon::networkpad
         bool g_enabled = false;
         uint16_t g_port = 0;
 
-        /*
-            bsd:u may not be up yet: sys-con is a boot2 sysmodule and starts early. Retry for a
-            few seconds, then give up quietly - this is an opt-in testing feature and must never
-            be a reason for the console not to finish booting.
-        */
-        constexpr int SocketInitRetries = 10;
-        constexpr s64 SocketInitRetryDelayNs = 500000000LL; // 500 ms, matching svcSleepThread's s64
-
         // Builds the pad and hands it to the controller handler. Shared by Initialize and OnWake.
         bool CreatePad()
         {
@@ -64,29 +56,9 @@ namespace syscon::networkpad
 
         syscon::logger::LogInfo("Initializing network controller (UDP port %d) ...", g_port);
 
-        Result rc = 0;
-        for (int attempt = 0; attempt < SocketInitRetries; attempt++)
-        {
-            rc = UdpSocketInitialize();
-            if (R_SUCCEEDED(rc))
-                break;
-
-            svcSleepThread(SocketInitRetryDelayNs);
-        }
-
-        if (R_FAILED(rc))
-        {
-            syscon::logger::LogError("NetworkPad: socket driver unavailable after %d attempts (0x%08X) - network controller disabled", SocketInitRetries, rc);
-            return;
-        }
-
-        if (!CreatePad())
-        {
-            UdpSocketFinalize();
-            return;
-        }
-
-        g_enabled = true;
+        // Starting with Wi-Fi off is fine: the endpoint brings the transport up on its
+        // polling thread, without waiting for network access on the boot path.
+        g_enabled = CreatePad();
     }
 
     void OnWake()
@@ -96,20 +68,15 @@ namespace syscon::networkpad
 
         syscon::logger::LogDebug("NetworkPad: re-creating the network controller after wake ...");
 
-        // The handler, and with it the bound socket, went away with controllers::Clear() on the
-        // way into sleep. The socket *driver* is still up, so only the pad has to come back.
+        // Clear() also closed the old endpoint's socket and network request. The new endpoint
+        // acquires both after Horizon brings the network back.
         if (!CreatePad())
             syscon::logger::LogError("NetworkPad: could not re-create the network controller after wake");
     }
 
     void Exit()
     {
-        if (!g_enabled)
-            return;
-
-        // The handler (and its socket) is destroyed by controllers::Clear(); only the driver is
-        // ours to shut down here.
-        UdpSocketFinalize();
+        // The handler owns the endpoint and its network services; Clear() already closed them.
         g_enabled = false;
     }
 } // namespace syscon::networkpad

@@ -16,9 +16,8 @@
 */
 namespace syscon::networkpad
 {
-    // No-op unless globalConfig.network_controller is set. Never fatal: a failure here (no
-    // network, bsd:u not up, port already taken) logs and leaves the console without the
-    // network pad, rather than taking the sysmodule down with it.
+    // No-op unless globalConfig.network_controller is set. Network setup is retried by the
+    // endpoint while the console is awake; boot does not wait for Wi-Fi.
     void Initialize(const config::GlobalConfig &globalConfig);
     void Exit();
 
