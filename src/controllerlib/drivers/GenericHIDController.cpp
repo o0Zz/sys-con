@@ -5,6 +5,7 @@
 
 #define USB_DT_REPORT              0x22
 #define USB_REQUEST_GET_DESCRIPTOR 0x06
+#define USB_REQUEST_SET_REPORT     0x09
 #define USB_REQUEST_SET_IDLE       0x0A
 
 namespace controllerlib
@@ -64,6 +65,20 @@ namespace controllerlib
         {
             m_logger->Log(LogLevel::Error, "GenericHIDController[%04x-%04x] HID report descriptor don't contains joystick/gamepad", m_device->GetVendor(), m_device->GetProduct());
             return Status::HidIsNotJoystick;
+        }
+
+        // Wake up ShenZhen ShanWan / Betop BTP2185 V2 BFM (20bc:5500) per Linux hid-betopff.c
+        if (m_device->GetVendor() == 0x20bc && m_device->GetProduct() == 0x5500)
+        {
+            uint8_t betop_init[4] = {0x00, 0x00, 0x00, 0x00};
+            Status betop_res = m_interfaces[0]->ControlTransferOutput(
+                (uint8_t)IUSBEndpoint::USB_ENDPOINT_OUT | 0x20 | (uint8_t)USB_RECIPIENT_INTERFACE,
+                USB_REQUEST_SET_REPORT,
+                0x0200,
+                m_interfaces[0]->GetDescriptor()->bInterfaceNumber,
+                betop_init,
+                sizeof(betop_init));
+            m_logger->Log(LogLevel::Info, "GenericHIDController[%04x-%04x] Sent Betop BFM wake-up report (status=%d)", m_device->GetVendor(), m_device->GetProduct(), (int)betop_res);
         }
 
         m_logger->Log(LogLevel::Info, "GenericHIDController[%04x-%04x] USB joystick successfully opened (%d inputs detected) !", m_device->GetVendor(), m_device->GetProduct(), GetInputCount());
