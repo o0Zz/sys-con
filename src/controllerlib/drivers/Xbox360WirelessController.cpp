@@ -25,12 +25,6 @@ namespace controllerlib
         if (result != Status::Success)
             return result;
 
-        if (m_inPipe.size() < XBOX360_MAX_INPUTS)
-        {
-            m_logger->Log(LogLevel::Error, "Xbox360WirelessController: Not enough input endpoints (%d / %d)", m_inPipe.size(), XBOX360_MAX_INPUTS);
-            return Status::InvalidEndpoint;
-        }
-
         // The receiver only announces a pad when it links, so pads linked before sys-con opened
         // it (a restart, a replugged receiver) are asked for, as xpad does.
         for (IUSBEndpoint *out : m_outPipe)
