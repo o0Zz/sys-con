@@ -26,6 +26,8 @@ namespace
 
     constexpr u64 ApplicationProgramIdStart = 0x0100000000010000ul;
     constexpr u64 ApplicationProgramIdEnd = 0x01FFFFFFFFFFFFFFul;
+    constexpr u64 HomebrewApplicationProgramIdStart = 0x0500000000000000ul;
+    constexpr u64 HomebrewApplicationProgramIdEnd = 0x05FFFFFFFFFFFFFFul;
     constexpr u64 AlbumProgramId = 0x010000000000100Dul;
 
     u8 *ByteAddr(void *base, size_t offset)
@@ -282,16 +284,22 @@ HidSharedMemoryManager &HidSharedMemoryManager::GetHidSharedMemoryManager()
     Everything Nintendo signs lives under 0x01, and applications start at 0x0100000000010000.
     Below that range sit the system modules and applets - qlaunch, am, overlayDisp, the
     Controllers applet - none of which takes motion or rumble from a pad, and all of which
-    are best served by the real hid itself. The range is all that is checked: a homebrew
-    sysmodule given an id inside it (most pick 0x42... or 0x69..., outside) would be treated
-    as the application.
+    are best served by the real hid itself.
+
+    Homebrew installed as an application - forwarders, and what launchers such as Sphaira
+    start through them - uses 0x05... ids by convention, and runs as the application (#138).
+
+    The ranges are all that is checked: a homebrew sysmodule given an id inside one (most
+    pick 0x42... or 0x69..., outside; the overlay loader and sys-ftpd must stay out, a fake
+    view handed to them took the console down) would be treated as the application.
 */
 bool HidSharedMemoryManager::ShouldMitm(u64 program_id)
 {
     if (program_id == AlbumProgramId)
         return true;
 
-    return program_id >= ApplicationProgramIdStart && program_id <= ApplicationProgramIdEnd;
+    return (program_id >= ApplicationProgramIdStart && program_id <= ApplicationProgramIdEnd) ||
+           (program_id >= HomebrewApplicationProgramIdStart && program_id <= HomebrewApplicationProgramIdEnd);
 }
 
 bool HidSharedMemoryManager::IsPlayerIndexOwned(uint8_t player_idx) const

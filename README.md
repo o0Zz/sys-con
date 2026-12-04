@@ -28,7 +28,7 @@ If you want to override a setting for only 1 controller, it's adviced to change 
 ## Mode
 The `mode=` key of the `[global]` section selects how controllers are published to the console:
 - `hiddbg`: virtual controllers are attached through hiddbg (HDLS).
-- `mitm` (set in the shipped `config.ini`): the pads are the same hiddbg devices as in `hiddbg` mode, and sys-con additionally intercepts the `hid` service of the running game and of homebrew launched from the Album, to deliver rumble and motion to them. The Home Menu, system applets and overlays talk to the real `hid` directly.
+- `mitm` (set in the shipped `config.ini`): the pads are the same hiddbg devices as in `hiddbg` mode, and sys-con additionally intercepts the `hid` service of the running game, of homebrew launched from the Album and of homebrew installed as an application (forwarders, launchers such as Sphaira), to deliver rumble and motion to them. The Home Menu, system applets and overlays talk to the real `hid` directly.
 - `disabled`: sys-con starts, writes its log, then exits without creating any controller.
 
 A `config.ini` without a `mode=` key, with an unknown value, or missing altogether falls back to `hiddbg`.

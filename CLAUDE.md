@@ -48,7 +48,9 @@
   sys-con gets `0x815` and runs without a MITM. Never wrap `RegisterMitmServer` in
   `R_ABORT_UNLESS` (the abort fatals the console). **Test mitm mode after a reboot, never a
   restart.**
-- **Only the application and the Album are mitm'd** (`HidSharedMemoryManager::ShouldMitm`).
+- **Only the application and the Album are mitm'd** (`HidSharedMemoryManager::ShouldMitm`;
+  "application" covers Nintendo's `0x01…` range from `0x0100000000010000` and homebrew
+  forwarders' `0x05…` range, #138).
   qlaunch, am, the applets and overlays talk to the real hid. A run proves nothing unless the
   log shows a client intercepted (`HidMitm: session accepted` / `CreateAppletResource hooked
   for program`, or `HidMitmService creation for program id` at Debug). Targets: the companion
