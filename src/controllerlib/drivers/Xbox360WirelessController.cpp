@@ -79,7 +79,8 @@ namespace controllerlib
         if (size < XBOX360_WIRELESS_HEADER_SIZE)
             return Status::UnexpectedData;
 
-        if (buffer[0] == 0x00 && buffer[1] == 0x01 && buffer[2] == 0x00 && buffer[3] == 0xf0) // Controller Data
+        // Only byte 1 marks pad data, as in xpad: generic receivers vary bytes 2-3 (00 01 03 F0, 00 01 00 60, #139).
+        if (buffer[0] == 0x00 && buffer[1] == 0x01)
         {
             // The payload starts after the 4-byte header, so that offset counts towards the size.
             if (size < XBOX360_WIRELESS_HEADER_SIZE + sizeof(Xbox360ButtonData))
@@ -87,8 +88,12 @@ namespace controllerlib
 
             Xbox360ButtonData *buttonData = reinterpret_cast<Xbox360ButtonData *>(buffer + XBOX360_WIRELESS_HEADER_SIZE);
 
-            if (buttonData->type == XBOX360INPUT_BUTTON) // Button data
+            if (buttonData->type == XBOX360INPUT_BUTTON)
             {
+                // Generic receivers never send the 08 80 link report: pad data is their only sign of a pad (#139).
+                if (!m_is_connected[*input_idx])
+                    OnControllerConnect(*input_idx);
+
                 Xbox360Controller::DecodeReport(buttonData, rawData);
 
                 return Status::Success;
