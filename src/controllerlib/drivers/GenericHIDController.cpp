@@ -66,6 +66,10 @@ namespace controllerlib
             return Status::HidIsNotJoystick;
         }
 
+        // Motors off, the report Linux's hid-betopff sends at init; #140 reports Betop pads need it.
+        if (Support(SUPPORTS_RUMBLE) && SetRumble(0, RumbleValue{}) != Status::Success)
+            m_logger->Log(LogLevel::Warning, "GenericHIDController[%04x-%04x] Rumble off report failed", m_device->GetVendor(), m_device->GetProduct());
+
         m_logger->Log(LogLevel::Info, "GenericHIDController[%04x-%04x] USB joystick successfully opened (%d inputs detected) !", m_device->GetVendor(), m_device->GetProduct(), GetInputCount());
         return Status::Success;
     }

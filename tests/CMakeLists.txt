@@ -24,6 +24,7 @@ set(TEST_FILES
     core/test_rumble_template.cpp
     core/test_status.cpp
     drivers/test_dualshock3.cpp
+    drivers/test_generic_hid.cpp
     drivers/test_network_controller.cpp
     drivers/test_report_bounds.cpp
     drivers/test_sinput.cpp

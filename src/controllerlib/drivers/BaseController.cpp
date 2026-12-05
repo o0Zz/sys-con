@@ -144,16 +144,20 @@ namespace controllerlib
         if (!config.IsValid())
             return Status::NotImplemented;
 
-        if (m_outPipe.size() <= input_idx)
-            return Status::InvalidIndex;
-
         uint8_t packet[MAX_RUMBLE_PACKET_SIZE];
         memcpy(packet, config.packet.data(), config.packetSize);
 
         StoreAmplitude(packet, config.low, rumble.LowAmplitude());
         StoreAmplitude(packet, config.high, rumble.HighAmplitude());
 
-        return m_outPipe[input_idx]->Write(packet, config.packetSize);
+        if (!m_outPipe.empty())
+            return (input_idx < m_outPipe.size()) ? m_outPipe[input_idx]->Write(packet, config.packetSize) : Status::InvalidIndex;
+
+        if (m_interfaces.empty())
+            return Status::InvalidIndex;
+
+        // HID 1.11 7.2.2: without an interrupt OUT endpoint, an output report goes as SET_REPORT (Output, ID 0).
+        return m_interfaces[0]->ControlTransferOutput(0x21, 0x09, 0x0200, m_interfaces[0]->GetDescriptor()->bInterfaceNumber, packet, config.packetSize);
     }
 
     Status BaseController::ReadEndpointLatest(uint16_t endpoint_idx, uint8_t *buffer, size_t *size, uint32_t timeout_us)

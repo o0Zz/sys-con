@@ -256,8 +256,9 @@ The value is the output report written out in hex, with the amplitudes left as p
 | `00*26`         | repeats the byte before it, 26 bytes in total             |
 
 Spaces are ignored, everything else is sent as written, and the report goes to the
-controller's output endpoint. A report cannot be longer than 64 bytes, and anything that is
-not a hex pair, a placeholder or a repeat is refused with an error in the log.
+controller's output endpoint, or as a HID `SET_REPORT` on the control pipe when the controller
+has none. sys-con sends it once with both motors at 0 when the controller is plugged. A
+report cannot be longer than 64 bytes, and anything that is not a hex pair, a placeholder or a repeat is refused with an error in the log.
 Capture a rumble report from the PC driver with Wireshark
 (see [doc/WiresharkCapture.md](doc/WiresharkCapture.md)) to find the bytes for a pad that is
 not in `config.ini` yet.
