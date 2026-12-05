@@ -85,6 +85,10 @@ jobs:
       contents: write
 
     steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
       - name: Download build
         uses: actions/download-artifact@v5
         with:
@@ -94,9 +98,20 @@ jobs:
       - name: Zip
         run: cd out && zip -r "../sys-con-${{ github.ref_name }}.zip" .
 
+      # The release text is every commit since the previous X.Y.Z tag, one subject per line.
+      - name: Release notes
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match '[0-9]*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          {
+            echo '# Changelog'
+            echo
+            git log --no-merges --format='- %s' "${prev:+$prev..}$GITHUB_REF_NAME"
+          } > notes.md
+          cat notes.md
+
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
           gh release create "${{ github.ref_name }}" "sys-con-${{ github.ref_name }}.zip"
-          --repo "${{ github.repository }}" --draft --title "v${{ github.ref_name }}" --generate-notes
+          --repo "${{ github.repository }}" --draft --title "v${{ github.ref_name }}" --notes-file notes.md
