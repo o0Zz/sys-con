@@ -4,6 +4,12 @@
 
 - **Never commit and never push changes.** Leave all modifications in the working tree for the user to review and commit themselves. This applies even if a task seems to naturally end in a commit — stop before it and report what changed instead. Only commit or push if the user explicitly asks in that message.
 
+## Changelog
+
+- **Keep it simple.** One short line per user-visible change, in plain words, with the issue
+  number when there is one. Leave out build, CI, refactor and warning commits, and skip
+  sections and technical detail.
+
 ## Code style
 
 - **No fallbacks, no compatibility shims.** Implement exactly one path — the correct one. Do
