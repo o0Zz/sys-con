@@ -114,10 +114,12 @@ namespace controllerlib
         XBOXONE_INIT_PKT(0x0e6f, 0x0000, xboxone_pdp_led_on),
         XBOXONE_INIT_PKT(0x0f0d, 0x01b2, xboxone_pdp_led_on),
         XBOXONE_INIT_PKT(0x20d6, 0xa01a, xboxone_pdp_led_on),
+        XBOXONE_INIT_PKT(0x10f5, 0x7114, xboxone_pdp_led_on),
         XBOXONE_INIT_PKT(0x0e6f, 0x0000, xboxone_pdp_auth0), // sys-con add: 0e6f-02de and 0e6f-0316
         XBOXONE_INIT_PKT(0x0e6f, 0x0000, xboxone_pdp_auth),
         XBOXONE_INIT_PKT(0x0f0d, 0x01b2, xboxone_pdp_auth),
         XBOXONE_INIT_PKT(0x20d6, 0xa01a, xboxone_pdp_auth),
+        XBOXONE_INIT_PKT(0x10f5, 0x7114, xboxone_pdp_auth),
         XBOXONE_INIT_PKT(0x2dc8, 0x0000, xboxone_pdp_auth), // sys-con add: 2dc8-2008
         XBOXONE_INIT_PKT(0x24c6, 0x541a, xboxone_rumblebegin_init),
         XBOXONE_INIT_PKT(0x24c6, 0x542a, xboxone_rumblebegin_init),
