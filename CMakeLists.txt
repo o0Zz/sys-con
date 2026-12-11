@@ -4,9 +4,7 @@ project(SysCon)
 # ---------------------------------------------------------------------------------------
 # Warning configuration, exposed as an INTERFACE target.
 #
-# Previously the host (CMake) build set no warning flags at all, while the shipped device
-# build set only -Wall -- and the Atmosphere flavour, which CI never builds, was the single
-# configuration compiled with -Wextra -Werror. This lines them up.
+# Same set as the device build (src/app/Makefile WARNFLAGS).
 #
 # Usage:  target_link_libraries(<target> PRIVATE syscon::warnings)
 # ---------------------------------------------------------------------------------------
@@ -37,7 +35,7 @@ else()
         # Deliberately no -Wpedantic: the device build compiles as gnu++23 and the code
         # uses GNU extensions on purpose (anonymous structs in unions, packed structs).
         -Wshadow
-        -Wundef             # Catches `#if ATMOSPHERE` where ATMOSPHERE is never defined.
+        -Wundef
         -Wformat=2          # Catches the printf/arg mismatches in the ILogger call sites.
         -Wno-unused-parameter
         -Wno-missing-field-initializers  # g++ reports what a designated initializer leaves out.
@@ -59,9 +57,8 @@ endif()
 #
 # C++20 is the floor for everything built here.
 #
-# It is not literally one value everywhere, and cannot be: the device build is pinned to
-# gnu++23 by external/Atmosphere-libs/config/common.mk, which is a submodule and not ours to
-# change. Since gnu++23 is a superset, code written to the C++20 floor compiles in both,
+# The device build compiles as gnu++23 (src/app/Makefile). Since gnu++23 is a superset,
+# code written to the C++20 floor compiles in both,
 # and the harmful case -- the test target sitting *below* the libraries it links, so the
 # tests exercised the production code under weaker language rules -- is gone.
 #

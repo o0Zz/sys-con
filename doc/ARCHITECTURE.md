@@ -13,8 +13,7 @@ src/         code authored in this repository
 external/    code that comes from another repository
 ```
 
-`external/` holds the three git submodules (`libnx`, `Atmosphere-libs`,
-`HIDDataInterpreter`) and the vendored copy of `inih`. Note that HIDDataInterpreter is a
+`external/` holds the two git submodules (`libnx`, `HIDDataInterpreter`) and the vendored copy of `inih`. Note that HIDDataInterpreter is a
 sys-con library too — it simply already lives in its own repo, which is precisely why it is
 in `external/` rather than `src/`. The directory name is about *where the code lives*, not
 about who wrote it.
@@ -36,17 +35,16 @@ and becomes a fourth submodule, exactly as HIDDataInterpreter did.
                                    │ IController, ILogger, IFileManager
                    ┌───────────────┴─────────────────────────────┐
 src/controllerlib/ │  BaseController  +  11 drivers (drivers/)   │  standalone library.
-                   │  IUSBDevice · IUSBInterface · IUSBEndpoint  │  No libnx, no ams, no sys-con.
+                   │  IUSBDevice · IUSBInterface · IUSBEndpoint  │  No libnx, no sys-con.
                    └───────────────┬─────────────────────────────┘
                                    │ implemented by
                    ┌───────────────┴─────────────────────────────┐
-   src/platform/   │  SwitchUSBDevice/Interface/Endpoint         │  libnx, both flavours
+   src/platform/   │  SwitchUSBDevice/Interface/Endpoint         │  libnx
                    │  UdpDevice · UdpInterface · UdpEndpoint     │  a socket, shaped like USB
                    │  SwitchVirtualGamepadHandler                │  the polling thread
-                   │  SwitchHDLHandler · SwitchMITMHandler       │  both handlers, both flavours
+                   │  SwitchHDLHandler · SwitchMITMHandler       │  both handlers
                    ├─────────────────────────────────────────────┤
-     …/libnx/      │  LibnxRuntime · sm_mitm · HidMitmServer     │  ATMOSPHERE=0 only
-     …/ams/        │  AmsRuntime · HidMitmService/Module (AMS)   │  ATMOSPHERE=1 only
+     …/libnx/      │  LibnxRuntime · sm_mitm · HidMitmServer     │  entry point, MITM server
                    └─────────────────────────────────────────────┘
 ```
 
@@ -141,7 +139,7 @@ Two consequences to be careful about:
 | USB interface change | `usb_module.cpp` | `0x2C`, any core | notices unplugs, calls `RemoveAllNonPlugged` |
 | per-controller polling | `SwitchVirtualGamepadHandler::InitThread` | config `polling_thread_priority`, **core 3** | the pipeline above, one thread per controller |
 | PSC | `psc_module.cpp` | `0x2C`, any core | sleep/wake; calls `controllers::Clear()` |
-| HID MITM | `HidMitmServer.cpp` (libnx) / `HidMitmModule.cpp` (ams); `mode=mitm` only | libnx `0x20`, core 3 / ams `20`, default core | serves the MITM'd `hid` IPC |
+| HID MITM | `HidMitmServer.cpp`; `mode=mitm` only | `0x20`, core 3 | serves the MITM'd `hid` IPC |
 | MITM shared-memory mirror | `HidSharedMemoryManager::Start` (`SwitchMITMManager.cpp`); `mode=mitm` only | `38`, core 3 | mirrors the real hid shared memory into the fake ones at 200 Hz |
 
 Shared state and its lock:
@@ -179,57 +177,34 @@ is what lets the host test build feed it an in-memory file.
 
 ---
 
-## The two build flavours
+## The build
 
-Selected by the `ATMOSPHERE` make variable. **`ATMOSPHERE=0` is the default and the one CI
-builds and ships.**
+One build, on libnx. `src/platform/ams/` holds the former libstratosphere implementation
+(`AmsRuntime`, `HidMitmService`/`Module`, `AMSFileManager`) as reference only: no Makefile
+compiles it.
 
-| | `ATMOSPHERE=0` | `ATMOSPHERE=1` |
-|---|---|---|
-| runtime overhead | `LibnxRuntime.cpp` | `AmsRuntime.cpp` |
-| entry point | `int main` (own `__appInit`) | `ams::Main` + `ams::init::*` |
-| runtime | libnx | libnx + libstratosphere |
-| file I/O | `StdFileManager` | `AMSFileManager` |
-| MITM server framework | hand-written (`sm_mitm` + `HidMitmServer`) | libstratosphere (`HidMitmService`/`Module`) |
-
-The flavour-agnostic program — the shared bring-up helpers
-(`InitializeModules`/`FinalizeModules`) and the application body (`RunApp`) — lives once in
-`src/app/main.cpp` (device-build only; `src/app/CMakeLists.txt` does not list it, so
-`<switch.h>` never reaches the host tests). Each flavour's runtime file is the *overhead* that
-genuinely differs and calls into it. The entry point is the important asymmetry: the libnx
-build owns `__appInit`/`main`, whereas the Atmosphère build must **not** — libstratosphere's
-`init_libnx_shim` already defines `__appInit`/`main` and calls `ams::Main()` plus the
-`ams::init::*` hooks, which `AmsRuntime.cpp` supplies. Both call the same
-`InitializeModules()` (set:sys and the firmware version, then usbHs, pscm, hid); `RunApp`
-opens hiddbg once it has read the config. Only the SM/FS
-bring-up and the ams heap/allocator are written per flavour.
+The program — the bring-up helpers (`InitializeModules`/`FinalizeModules`) and the
+application body (`RunApp`) — lives in `src/app/main.cpp` (device-build only;
+`src/app/CMakeLists.txt` does not list it, so `<switch.h>` never reaches the host tests).
+`src/platform/libnx/LibnxRuntime.cpp` owns `__appInit`/`main`, does the SM/FS/heap bring-up,
+calls `InitializeModules()` (set:sys and the firmware version, then usbHs, pscm, hid) and
+hands control to `RunApp`, which opens hiddbg once it has read the config. It constructs a
+`StdFileManager` and passes it to `RunApp` as an `IFileManager &`.
 
 Both virtual-pad handlers — `SwitchHDLHandler` (hiddbg HDLS) and `SwitchMITMHandler` (fake
-HID shared memory) — plus the shared `SwitchMITMManager` data plane compile into **both**
-flavours; the config `mode` (`hiddbg`, `mitm` or `disabled`; the shipped config.ini sets `mitm`, a missing or invalid value gives `hiddbg`) picks one at runtime via
-`controllers::SetMode`. Only the MITM *server framework* differs per flavour, because
-libstratosphere is unavailable in the `ATMOSPHERE=0` build. The libnx MITM installs on `hid`
-through Atmosphère's `sm` tipc extensions (`sm_mitm.c`, a port of libstratosphere's
-`sm_ams.os.horizon.c`) — so Atmosphère is required at runtime for either flavour's MITM.
+HID shared memory) — plus the `SwitchMITMManager` data plane are always compiled; the config
+`mode` (`hiddbg`, `mitm` or `disabled`; the shipped config.ini sets `mitm`, a missing or
+invalid value gives `hiddbg`) picks one at runtime via `controllers::SetMode`. The MITM
+installs on `hid` through Atmosphère's `sm` tipc extensions (`sm_mitm.c`, a port of
+libstratosphere's `sm_ams.os.horizon.c`), so Atmosphère is required at runtime for it.
 
-`IFileManager` (`src/platform/IFileManager.h`) is the clean seam between them: one
-interface, two implementations; each flavour's runtime file constructs its own on the stack
-and passes it to `RunApp` as an `IFileManager &`.
-
-The variant is selected **by directory**, not by filtering filenames. `src/app/Makefile`
-adds `../platform` (shared by both) plus exactly one of `../platform/libnx` or
-`../platform/ams`, and each of those carries that flavour's runtime file (`LibnxRuntime.cpp` /
-`AmsRuntime.cpp`) and its entry point. Nothing has to be subtracted by name, and neither
-flavour compiles the other's code — so the ams build never sees libnx's `__appInit`, and vice
-versa.
-
-The libnx flavour builds with `-fno-asynchronous-unwind-tables -fno-unwind-tables
--fdata-sections` and discards the libraries' `.eh_frame` through a linker script and specs
-file the Makefile writes into `build/` (`DISCARD_EHFRAME_LD` / `DISCARD_EHFRAME_SPECS`). The
-C++ exception runtime libstdc++ drags in is `--wrap`ped (`CXXWRAPPED` in `src/app/Makefile`)
-into aborts defined in `LibnxRuntime.cpp`, which also defines `operator new`/`delete`
-(abort on OOM) — what libstratosphere already does for the ams flavour. The two symbol lists
-must match: a wrapped symbol that is referenced but has no `__wrap_` definition fails the link.
+The build uses `-fno-asynchronous-unwind-tables -fno-unwind-tables -fdata-sections` and
+discards the libraries' `.eh_frame` through a linker script and specs file the Makefile
+writes into `build/` (`DISCARD_EHFRAME_LD` / `DISCARD_EHFRAME_SPECS`). The C++ exception
+runtime libstdc++ drags in is `--wrap`ped (`CXXWRAPPED` in `src/app/Makefile`) into aborts
+defined in `LibnxRuntime.cpp`, which also defines `operator new`/`delete` (abort on OOM).
+The two symbol lists must match: a wrapped symbol that is referenced but has no `__wrap_`
+definition fails the link.
 
 Caveats worth knowing before you touch the MITM path:
 
@@ -240,7 +215,7 @@ Caveats worth knowing before you touch the MITM path:
   an application view (`HidFakeViewCount`) — while the system pool still has room.
 - The shared-memory entry list is garbage-collected on every `CreateIfNotExists`, against
   the live pids from `svcGetProcessList`.
-- The libnx `HidMitmServer` tracks domains itself (`HookConvertToDomain`,
+- `HidMitmServer` tracks domains itself (`HookConvertToDomain`,
   `ProcessDomainRequest`).
 
 ---
@@ -251,7 +226,7 @@ Condensed from [TestPlan.md](TestPlan.md), which carries the full manual test ma
 
 | Symptom | Start here |
 |---|---|
-| No log file / empty log | `logger.cpp` (`Initialize`, `LogWriteToFile`), `StdFileManager.h` (libnx) / `AMSFileManager.h` (ams) |
+| No log file / empty log | `logger.cpp` (`Initialize`, `LogWriteToFile`), `StdFileManager.h` |
 | Controller works but mapping is wrong | `config_handler.cpp`, then `BaseController::MapRawInputToNormalized` |
 | Unknown pad not auto-added to `config.ini` | `config_handler.cpp` auto-add path, `ini.h` |
 | A specific pad misreports buttons/axes | that driver's `ParseData`, then `BaseController` |
@@ -321,7 +296,7 @@ Three things about it are easy to get wrong:
 
 - **The socket is UDP-only on purpose.** `socketInitializeDefault()` asks bsd for ~2.2 MiB of
   transfer memory and `tmemCreate` takes it from the process heap, which is 256 KiB in total
-  (`INNER_HEAP_SIZE`, libnx) or 512 KiB (ams) — so it does not merely waste memory, it fails.
+  (`INNER_HEAP_SIZE`) — so it does not merely waste memory, it fails.
   One page per TCP buffer, Nintendo's UDP sizes and `sb_efficiency = 1` bring it to 60 KiB
   (`g_socketInitConfig` in `UdpDevice.cpp`). Do not "fix" a socket problem by enlarging this.
 - **The pad opts out of `RemoveAllNonPlugged`** (`SwitchVirtualGamepadHandler::SetRemovable`).

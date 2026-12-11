@@ -6,15 +6,8 @@ ifeq ($(strip $(DEVKITPRO)),)
 $(error "Please set DEVKITPRO in your environment. export DEVKITPRO=<path to>/devkitpro")
 endif
 
-THIS_MAKEFILE := $(abspath $(lastword $(MAKEFILE_LIST)))
-CURRENT_DIRECTORY := $(abspath $(dir $(THIS_MAKEFILE)))
-
 TOPDIR ?= $(CURDIR)
 include $(DEVKITPRO)/libnx/switch_rules
-
-ifeq ($(ATMOSPHERE),1) #If ATMOSPHERE BUILD
-	include $(CURRENT_DIRECTORY)/../../external/Atmosphere-libs/config/templates/stratosphere.mk
-endif
 
 #---------------------------------------------------------------------------------
 # TARGET is the name of the output
@@ -46,24 +39,11 @@ endif
 #---------------------------------------------------------------------------------
 TARGET		:=	sys-con
 BUILD		:=	build
-# Variant selection is a directory swap, not a filename filter. Everything under
-# ../platform is libnx code both flavours need; only the flavour-specific directory
-# differs, and it carries that flavour's entry point too.
-SOURCES		:=	. ../controllerlib ../controllerlib/drivers ../platform ../../external/ini
-ifeq ($(ATMOSPHERE),1)
-SOURCES		+=	../platform/ams
-else
-SOURCES		+=	../platform/libnx
-endif
+SOURCES		:=	. ../controllerlib ../controllerlib/drivers ../platform ../platform/libnx ../../external/ini
 DATA		:=	data
-INCLUDES	:=	. ../controllerlib ../platform
+INCLUDES	:=	. ../controllerlib ../platform ../platform/libnx
 # Code we do not own: -isystem, so its headers do not flood the build with our warning set.
 THIRDPARTY_INCLUDES	:=	../../external/ini ../../external/HIDDataInterpreter/inc
-ifeq ($(ATMOSPHERE),1)
-INCLUDES	+=	../platform/ams
-else
-INCLUDES	+=	../platform/libnx
-endif
 #ROMFS	:=	romfs
 
 #---------------------------------------------------------------------------------
@@ -71,29 +51,18 @@ endif
 #---------------------------------------------------------------------------------
 LIBS	:= -lnx -lhiddatainterpreter
 
-ifeq ($(ATMOSPHERE),1) #If ATMOSPHERE BUILD
-
-LIBS	+= -lstratosphere
-CFLAGS	+= -DATMOSPHERE=$(ATMOSPHERE)
-
-else
-
 ARCH	:=	-march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
 # Warning set matches the syscon::warnings target in CMakeLists.txt, so the host and
 # device builds agree.
-# -Wundef in particular catches `#if ATMOSPHERE` in a build where ATMOSPHERE is undefined,
-# and -Wformat=2 the printf/argument mismatches in the logger call sites.
+# -Wformat=2 catches the printf/argument mismatches in the logger call sites.
 # g++ reports every member a designated initializer leaves out; zero is what those mean.
 WARNFLAGS	:=	-Wall -Wextra -Wshadow -Wundef -Wformat=2 -Wno-unused-parameter -Wno-missing-field-initializers
 CFLAGS	:=	-g $(WARNFLAGS) -O2 -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables $(ARCH) $(DEFINES)
 CFLAGS	+=	$(INCLUDE) -D__SWITCH__
-# gnu++23 is not an arbitrary choice: external/Atmosphere-libs/config/common.mk pins the
-# ATMOSPHERE=1 build to it, so this branch matches to keep the two flavours identical.
 CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++23
 ASFLAGS	:=	-g $(ARCH)
 # Nothing unwinds under -fno-exceptions, so the libraries' .eh_frame is dead weight and the
-# exception runtime libstdc++ drags in is wrapped into aborts (LibnxRuntime.cpp), as the
-# Atmosphere flavour does.
+# exception runtime libstdc++ drags in is wrapped into aborts (LibnxRuntime.cpp).
 CXXWRAPPED	:=	__cxa_throw __cxa_rethrow __cxa_allocate_exception __cxa_free_exception \
 				__cxa_begin_catch __cxa_end_catch __cxa_call_unexpected __cxa_call_terminate \
 				__gxx_personality_v0 _Unwind_Resume \
@@ -122,8 +91,6 @@ endef
 
 LDFLAGS	=	-specs=discard-ehframe.specs -specs=$(DEVKITPRO)/libnx/switch.specs \
 			-g $(ARCH) $(foreach sym,$(CXXWRAPPED),-Wl,--wrap,$(sym)) -Wl,-Map,$(notdir $*.map)
-
-endif
 
 #---------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level containing
@@ -154,9 +121,6 @@ CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
 BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
 
-# (The filter-out list that used to live here is gone: SOURCES above selects the
-# variant by directory, so no file has to be subtracted by name any more.)
-
 #---------------------------------------------------------------------------------
 # use CXX for linking C++ projects, CC for standard C
 #---------------------------------------------------------------------------------
@@ -179,11 +143,9 @@ export HFILES_BIN	:=	$(addsuffix .h,$(subst .,_,$(BINFILES)))
 export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 					$(foreach dir,$(THIRDPARTY_INCLUDES),-isystem $(CURDIR)/$(dir)) \
 					$(foreach dir,$(LIBDIRS),-isystem $(dir)/include) \
-					-I$(CURDIR)/$(BUILD) \
-					$(foreach dir,$(AMS_LIBDIRS),-isystem $(dir)/include)
+					-I$(CURDIR)/$(BUILD)
 
-export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)  \
-					$(foreach dir,$(AMS_LIBDIRS),-L$(dir)/$(ATMOSPHERE_LIBRARY_DIR))
+export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 
 ifeq ($(strip $(CONFIG_JSON)),)
 	jsons := $(wildcard *.json)
@@ -277,7 +239,6 @@ endif
 
 $(OUTPUT).elf	:	$(OFILES)
 
-ifneq ($(ATMOSPHERE),1)
 $(OUTPUT).elf	:	discard-ehframe.ld discard-ehframe.specs
 
 discard-ehframe.ld: $(TOPDIR)/Makefile
@@ -285,7 +246,6 @@ discard-ehframe.ld: $(TOPDIR)/Makefile
 
 discard-ehframe.specs: $(TOPDIR)/Makefile
 	$(file >$@,$(DISCARD_EHFRAME_SPECS))
-endif
 
 $(OFILES_SRC)	: $(HFILES_BIN)
 

@@ -19,7 +19,7 @@ namespace syscon
     namespace
     {
         // HDLS work buffer for the hiddbg path (mode=hiddbg); file-local so it is not a huge
-        // object on RunApp's stack and is shared by both flavours.
+        // object on RunApp's stack.
         alignas(0x1000) u8 g_hdls_buffer[0x8000]; // 32 KiB
 
         bool g_hiddbg_initialized = false;
@@ -41,8 +41,7 @@ namespace syscon
         // usbHsInitialize sends the pre-2.0.0 command, usb rejects it and
         // closes the session, and the call fails with SessionClosed.
         // set:sys is opened once for this and intentionally left open: nothing
-        // reads it afterward (libstratosphere gets its version from exosphere),
-        // and it is released at process exit anyway.
+        // reads it afterward, and it is released at process exit anyway.
         AbortStep(setsysInitialize(), 4);
 
         SetSysFirmwareVersion fw;

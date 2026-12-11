@@ -29,30 +29,19 @@
 
 ## HID MITM (`mode=mitm`)
 
-- **Two flavours, both working.** `ATMOSPHERE=1`: libstratosphere
-  (`src/platform/ams/HidMitm{Module,Service}.cpp`, build with `SYSCON_ATMOSPHERE=1 python
-  tools/devtools build`); log lines read `HidMitmService ...`. `ATMOSPHERE=0`: hand-written
-  libnx server (`src/platform/libnx/HidMitmServer.cpp`); log lines read `HidMitm: ...`.
-  Confirm the binary with `nm src/app/build/sys-con.elf | grep -i hidmitm` before deploying.
-- **Both build into `src/app/build`.** `tools/devtools/build.py` forces `make clean` on a
-  flavour change; never bypass it. A stale `external/Atmosphere-libs/libstratosphere/build/`
-  (`.d` files naming `lib/Atmosphere-libs/...`) fails on `result_get_name.cpp` — clean it.
-- **In the libnx server, never touch TLS between a syscall and the use of its message.** The
+- **One server, on libnx.** `src/platform/libnx/HidMitmServer.cpp`, a hand-written server;
+  log lines read `HidMitm: ...`. `src/platform/ams/` is the former libstratosphere server,
+  kept as reference only: nothing builds it.
+- **In the MITM server, never touch TLS between a syscall and the use of its message.** The
   logger writes the SD card, which is IPC and reuses the TLS command buffer; a single log line
   after `BuildCmifReply` once sent the applet an fs reply and wedged the whole console
   (ICMP alive, all TCP dead, power-cycle). Requests are snapshotted into `m_request` right
   after the syscall, replies staged in `g_reply` and copied into TLS just before sending —
   keep it that way. Tell: a wrong `aruid` in the log, or `SFCO` inside a request.
-- **ams flavour runtime budget:** it must define `__libnx_alloc`/`__libnx_aligned_alloc`/
-  `__libnx_free` and call `init::InitializeAllocator` (`AmsRuntime.cpp`; libstratosphere's
-  stubs abort, and without them `socketInitialize` → `ENOMEM`), hence
-  `-Wl,--require-defined,__libnx_alloc`. Heap stays at 512 KiB (1 MiB → pm refuses the
-  launch, `0x00010801`). MITM thread stack stays at 16 KiB (4 KiB overflows in
-  `CreateAppletResource` → fatal `0xFFD`, console down).
 - **A MITM registration on `hid` survives sys-con's death until reboot.** sm never reclaims
   it and refuses `UninstallMitm` from non-owners, so after `devtools stop`/`restart` the next
-  sys-con gets `0x815` and runs without a MITM. Never wrap `RegisterMitmServer` in
-  `R_ABORT_UNLESS` (the abort fatals the console). **Test mitm mode after a reboot, never a
+  sys-con gets `0x815` and runs without a MITM. Never abort on a failed
+  `smMitmInstall` (the abort fatals the console). **Test mitm mode after a reboot, never a
   restart.**
 - **Only the application and the Album are mitm'd** (`HidSharedMemoryManager::ShouldMitm`;
   "application" covers Nintendo's `0x01…` range from `0x0100000000010000` and homebrew

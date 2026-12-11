@@ -73,7 +73,6 @@ All configuration is environment variables:
 | `SYSCON_AUTOPILOT_USER` / `_PASS` | *(none; used for HTTP Basic)* |
 | `SYSCON_MSYS2_BASH` | `C:\msys64\usr\bin\bash.exe` |
 | `SYSCON_DEVKITPRO_WIN` | `C:\msys64\opt\devkitpro` |
-| `SYSCON_ATMOSPHERE` | `0`; `1` builds the libstratosphere (`ATMOSPHERE=1`) flavour |
 
 The device build runs through MSYS2 because `make` and devkitPro are not on the
 Windows PATH. The title ID always comes from `make print-title-id`, with the

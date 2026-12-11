@@ -1,8 +1,7 @@
 #include "controller_handler.h"
 #include <switch.h>
 
-// Both handlers are compiled into both build flavours; the active one is chosen at
-// runtime from the config `mode` (see SetMode / g_mode below).
+// The active handler is chosen at runtime from the config `mode` (see SetMode / g_mode below).
 #include "SwitchMITMHandler.h"
 #include "SwitchHDLHandler.h"
 #include "SwitchKeyboardMouseHandler.h"

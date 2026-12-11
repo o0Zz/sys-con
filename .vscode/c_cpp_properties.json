@@ -9,18 +9,12 @@
                 "${DEVKITPRO}/libnx/include",
                 "src/controllerlib",
                 "src/platform",
+                "src/platform/libnx",
                 "external/HIDDataInterpreter/inc",
-                "external/Atmosphere-libs/libstratosphere/include",
-                "external/Atmosphere-libs/libvapours/include",
             ],
             "defines": [
                 "SWITCH",
-                "__SWITCH__",
-                "ATMOSPHERE_BOARD_NINTENDO_SWITCH",
-                "ATMOSPHERE_IS_STRATOSPHERE",
-                "ATMOSPHERE_ARCH_ARM64",
-                "ATMOSPHERE_OS_HORIZON",
-                "ATMOSPHERE"
+                "__SWITCH__"
             ],
             "compilerPath": "${DEVKITPRO}/devkitA64/bin/aarch64-none-elf-g++",
             "cStandard": "gnu18",

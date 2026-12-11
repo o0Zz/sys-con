@@ -27,8 +27,8 @@ namespace syscon
 
         This is emphatically not socketInitializeDefault(): that asks for ~2.2 MiB of transfer
         memory (sb_efficiency * page_round(tcp_tx_max + tcp_rx_max + udp_tx + udp_rx), see
-        libnx's bsd.c), which tmemCreate takes from the process heap -- 256 KiB in the libnx
-        flavour, 512 KiB in the ams one. Minimal TCP buffers and sb_efficiency 1 bring it down
+        libnx's bsd.c), which tmemCreate takes from the 256 KiB process heap. Minimal TCP
+        buffers and sb_efficiency 1 bring it down
         to 60 KiB (see g_socketInitConfig).
 
         Also brings up nifm, which each endpoint needs for its network request.

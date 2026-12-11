@@ -1,10 +1,7 @@
 /*
- * libnx (ATMOSPHERE=0) runtime overhead: the libnx application hooks and the entry point.
- * The flavour-agnostic program lives in src/app/main.cpp; this file only does the SM/FS
- * bring-up that libnx does differently, then hands control to syscon::RunApp().
- *
- * NOTE: this is the libnx build only. The Atmosphere build must NOT define __appInit / main;
- * libstratosphere provides those and calls ams::Main() instead (see AmsRuntime.cpp).
+ * Runtime overhead: the libnx application hooks and the entry point. The program lives in
+ * src/app/main.cpp; this file only does the SM/FS bring-up, then hands control to
+ * syscon::RunApp().
  */
 #include <switch.h>
 #include "main.h"

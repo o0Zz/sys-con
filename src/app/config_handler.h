@@ -71,7 +71,7 @@ namespace syscon::config
     //  - MITM:   the same hiddbg devices, plus a hid MITM on the application and the Album
     //            for rumble and motion (SwitchMITMHandler + SwitchMITMManager).
     //  - DISABLED: sys-con exits right after reading the config.
-    // Selected at runtime; both mechanisms are compiled into both build flavours.
+    // Selected at runtime.
     enum class VirtualPadMode
     {
         DISABLED = 0,

@@ -1,9 +1,8 @@
 /*
  * HidMitmServer - a hand-written, libnx-native HID MITM server.
  *
- * This is the ATMOSPHERE=0 counterpart of src/platform/ams/HidMitm{Service,Module}, which
- * rely on libstratosphere's sf::hipc::ServerManager. libstratosphere is not available in the
- * libnx build, so this reimplements exactly what sys-con needs on plain libnx primitives:
+ * Reimplements on plain libnx primitives what sys-con needs from libstratosphere's
+ * sf::hipc::ServerManager:
  *
  *   - install a MITM on the "hid" service via Atmosphere's sm tipc extensions (sm_mitm.*),
  *   - run a single-thread svcReplyAndReceive loop over: the mitm port, the ShouldMitm query
@@ -19,10 +18,9 @@
  * CloneCurrentObject(Ex) is still forwarded verbatim: the client gets a clone of the real
  * session and only loses the MITM on it, which is a hole but never a protocol mismatch.
  *
- * The fake shared-memory data plane (HidSharedMemoryManager) is shared unchanged with the
- * ams build. Reference: libstratosphere sf_hipc_server_session_manager.cpp (ForwardRequest /
- * PreProcessCommandBufferForMitm), sf_hipc_mitm_query_api.cpp (ShouldMitm), and
- * src/platform/ams/HidMitmService.cpp.
+ * Reference: libstratosphere sf_hipc_server_session_manager.cpp (ForwardRequest /
+ * PreProcessCommandBufferForMitm), sf_hipc_mitm_query_api.cpp (ShouldMitm), and the former
+ * libstratosphere implementation kept unbuilt in src/platform/ams/HidMitmService.cpp.
  */
 #include "HidMitm.h"
 #include "sm_mitm.h"
@@ -481,7 +479,6 @@ namespace syscon::hid::mitm
          * Both domains then name the same objects by the same ids, which is what makes every
          * unhooked domain request forwardable verbatim. Forwarding this command instead would
          * leave our side a plain session answering domain requests it cannot parse.
-         * (The ams flavour runs with MaxDomains = 0, so there a conversion is refused.)
          */
         bool Server::HookConvertToDomain(s32 idx)
         {
@@ -529,8 +526,7 @@ namespace syscon::hid::mitm
             std::shared_ptr<HidSharedMemoryEntry> entry =
                 HidSharedMemoryManager::GetHidSharedMemoryManager().CreateIfNotExists(&forward, aruid, process_id, program_id);
             /*
-                Same answer as the ams flavour: the request goes on to the real hid, so the
-                client gets a genuine IAppletResource and only misses sys-con's motion. Failing
+                The request goes on to the real hid, so the client gets a genuine IAppletResource and only misses sys-con's motion. Failing
                 the command leaves it with no HID shared memory at all, which breaks it.
             */
             if (!entry)

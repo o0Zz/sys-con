@@ -15,13 +15,6 @@ DEBUG := 0
 
 all: $(VERSION_HEADER) $(TARGETS)
 
-libstratosphere:
-ifeq ($(ATMOSPHERE),1) 
-ifeq ($(ATMOSPHERE_BUILD_ENABLED),1) 
-	$(MAKE) -C ../external/Atmosphere-libs/libstratosphere -j8 ATMOSPHERE_BUILD_FOR_DEBUGGING=$(DEBUG)
-endif
-endif
-
 libhiddatainterpreter:
 	$(MAKE) -C ../external/HIDDataInterpreter/build/switch
 
@@ -39,15 +32,12 @@ $(VERSION_HEADER): ../.git/HEAD ../.git/index
 	@echo "}" >> $@.tmp
 	@if [ -f $@ ] && cmp -s $@.tmp $@; then rm $@.tmp; else mv $@.tmp $@; fi
 
-app: libstratosphere libhiddatainterpreter $(VERSION_HEADER)
-	$(MAKE) -C app DEBUG=$(DEBUG) ATMOSPHERE_BUILD_FOR_DEBUGGING=$(DEBUG)
+app: libhiddatainterpreter $(VERSION_HEADER)
+	$(MAKE) -C app DEBUG=$(DEBUG)
 
 clean:
 	$(MAKE) -C companion clean
 	$(MAKE) -C app clean
 	
 mrproper: clean
-ifeq ($(ATMOSPHERE),1)
-	$(MAKE) -C ../external/Atmosphere-libs/libstratosphere clean
-endif
 	$(MAKE) -C ../external/HIDDataInterpreter/build/switch clean

@@ -29,8 +29,7 @@ namespace syscon
                 sb_efficiency * page_round(tcp_tx_max + tcp_rx_max + udp_tx + udp_rx)
             (a zero max size reuses the initial one) and tmemCreate takes it from the process
             heap with __libnx_aligned_alloc. The heap is 256 KiB (INNER_HEAP_SIZE in
-            LibnxRuntime.cpp) or 512 KiB (g_heap_memory in AmsRuntime.cpp), so the libnx
-            defaults -- 0x234000, about 2.2 MiB -- do not merely waste memory, they fail
+            LibnxRuntime.cpp), so the libnx defaults -- 0x234000, about 2.2 MiB -- do not merely waste memory, they fail
             outright. Do not reach for them.
         */
         constexpr SocketInitConfig g_socketInitConfig = {
@@ -57,9 +56,8 @@ namespace syscon
             return 0;
 
         /*
-            bsd:u is fetched through libnx's sm. The Atmosphere runtime brings up
-            libstratosphere's sm rather than libnx's, and libnx's guard is reference counted,
-            so opening and closing around this call is safe whichever build we are in.
+            bsd:u is fetched through libnx's sm. libnx's guard is reference counted, so
+            opening and closing around this call is safe.
         */
         Result rc = smInitialize();
         if (R_FAILED(rc))

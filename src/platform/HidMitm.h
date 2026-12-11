@@ -4,10 +4,7 @@
 /*
  * HID MITM lifecycle facade, used only when the config `mode` is MITM.
  *
- * Both build flavours implement it behind the same signature, so main.cpp starts and stops
- * the MITM identically:
- *   - libnx (ATMOSPHERE=0): hand-written HidMitmServer (src/platform/libnx/HidMitmServer.cpp)
- *   - ams   (ATMOSPHERE=1): libstratosphere HidMitmModule (src/platform/ams/HidMitmModule.cpp)
+ * Implemented by HidMitmServer (src/platform/libnx/HidMitmServer.cpp).
  *
  * Initialize() also starts the shared HidSharedMemoryManager; Finalize() stops it.
  */

@@ -80,39 +80,17 @@ def _write(path, chunks):
 def run_build(cfg, jobs=4, clean=False, log_path=None):
     """`make all` through the MSYS2 login shell, which is where devkitPro lives.
 
-    ATMOSPHERE=0 is the shipped flavour and the one CI builds, so it is what
-    the loop tests by default. SYSCON_ATMOSPHERE=1 switches to the
-    libstratosphere flavour; both flavours have a working HID MITM.
     Note `make clean` also deletes src/app/build/sys-con.elf, which is exactly
     why archiving happens immediately after a build.
     """
-    ams = os.environ.get("SYSCON_ATMOSPHERE", "0") == "1"
-
-    # Both flavours compile into the same src/app/build, and make cannot tell them apart:
-    # after building one, the other finds every object "up to date" and silently relinks the
-    # wrong binary -- a build labelled as one flavour that is really the other -- so switching
-    # flavour forces a clean.
-    marker = os.path.join(repo.ROOT, "src", "app", "build", ".flavour")
-    previous = None
-    if os.path.exists(marker):
-        with open(marker) as f:
-            previous = f.read().strip()
-    flavour = "ams" if ams else "libnx"
-    if previous != flavour:
-        clean = True
-
     root = repo.to_msys_path(repo.ROOT)
     cmd = "cd %s && " % root
     if clean:
         cmd += "make clean && "
-    cmd += "make all ATMOSPHERE=%d ATMOSPHERE_BUILD_ENABLED=%d -j%d" % (ams, ams, jobs)
+    cmd += "make all -j%d" % jobs
 
     try:
         p = repo.run_in_msys2(cfg, cmd, timeout=config.BUILD)
-        if p.returncode == 0:
-            os.makedirs(os.path.dirname(marker), exist_ok=True)
-            with open(marker, "w") as f:
-                f.write(flavour)
     except subprocess.TimeoutExpired:
         _write(log_path, ["$ " + cmd, "TIMEOUT after %ds" % config.BUILD])
         return False, "build timed out after %ds" % config.BUILD

@@ -3,9 +3,7 @@
 #include <switch.h>
 
 /*
- * Vibration routing shared by both MITM flavours (src/platform/libnx/HidMitmServer.cpp and
- * src/platform/ams/HidMitmService.cpp), so the handle decoding and the ownership rule are
- * written once.
+ * Vibration routing for the MITM server (src/platform/libnx/HidMitmServer.cpp).
  *
  * A HidVibrationDeviceHandle is {npad_style_index, player_number, device_idx, pad}, and
  * player_number is the very index HidSharedMemoryController is attached on - so a vibration

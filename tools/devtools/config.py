@@ -63,8 +63,6 @@ HTTP_ATTEMPTS = 3
 TOUCH_READ = 30.0
 
 CTEST = 180
-# Generous because a flavour switch forces `make clean`, and the Atmosphere build then
-# relinks everything through LTO, which takes minutes rather than the libnx build's seconds.
 BUILD = 600
 
 STOP_SETTLE = 5  # stop -> /process reports running=false

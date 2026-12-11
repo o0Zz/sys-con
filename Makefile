@@ -12,9 +12,6 @@ endif
 # via the print-title-id target below.
 TITLE_ID			:= 690000000000000D
 
-ATMOSPHERE			?= 0
-ATMOSPHERE_BUILD_ENABLED ?= 0
-ATMOSPHERE_VERSION	?= 1.7.x
 SOURCE_DIR			:= src
 OUT_DIR				:= out
 OUT_ZIP				:= sys-con-$(GIT_TAG)$(GIT_TAG_COMMIT_COUNT).zip
@@ -32,7 +29,7 @@ all: build
 	@echo [DONE] sys-con compiled successfully. All files have been placed in $(OUT_DIR)/
 
 build:
-	$(MAKE) -C $(SOURCE_DIR) ATMOSPHERE=$(ATMOSPHERE) ATMOSPHERE_BUILD_ENABLED=$(ATMOSPHERE_BUILD_ENABLED)
+	$(MAKE) -C $(SOURCE_DIR)
 
 # Single source of truth for the release version string. The CI workflow reads this rather
 # than reimplementing the `git describe` logic above, which it used to duplicate verbatim.
@@ -55,15 +52,5 @@ mrproper: clean
 dist: clean all
 	cd $(OUT_DIR)/ && zip -r ../$(OUT_ZIP) .
 	
-# Discards ALL local changes in the Atmosphere-libs submodule working tree.
-# Opt-in only: `make distclean RESET_ATMOSPHERE=1`. It used to run unconditionally as part
-# of distclean, which silently destroyed any work in progress in that submodule.
-atmosphere_$(ATMOSPHERE_VERSION):
-ifeq ($(RESET_ATMOSPHERE),1)
-	cd external/Atmosphere-libs && git reset --hard
-else
-	@echo "[SKIP] Not resetting external/Atmosphere-libs (pass RESET_ATMOSPHERE=1 to force)"
-endif
-
-distclean: mrproper atmosphere_$(ATMOSPHERE_VERSION) all
+distclean: mrproper all
 	cd $(OUT_DIR)/ && zip -r ../$(OUT_ZIP) .

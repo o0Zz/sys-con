@@ -134,8 +134,8 @@ public:
 
     /*
         The vibration side of the manager takes no lock, and nothing below may be made to.
-        It is called from the MITM server thread, which runs at kernel priority 0x20 (32) in
-        both flavours while the pad threads run at 41 and the mirror thread at 38 - all three
+        It is called from the MITM server thread, which runs at kernel priority 0x20 (32)
+        while the pad threads run at 41 and the mirror thread at 38 - all three
         pinned to CPU 3. Blocking
         the MITM thread behind a pad thread that the mirror thread keeps preempting stalls
         every hid client it serves.

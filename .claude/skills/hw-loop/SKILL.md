@@ -207,9 +207,6 @@ looks exactly the same: run `doctor` and read its `keep_awake` check.
   carries it on purpose for mitm; leave that one alone, too.)
 - Sync `out/` wholesale to the console. `make all` puts `boot2.flag` in it.
 - Deploy a build whose host tests failed.
-- `make distclean RESET_ATMOSPHERE=1` — it `git reset --hard`s the
-  Atmosphere-libs submodule. Plain `distclean` skips the reset, and `mrproper`
-  only cleans (including the libstratosphere and HIDDataInterpreter builds).
 - Commit or push (see CLAUDE.md).
 
 ## Housekeeping

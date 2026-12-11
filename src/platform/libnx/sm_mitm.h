@@ -4,7 +4,7 @@
  * libnx ships no wrappers for Atmosphère's MITM commands (InstallMitm, Acknowledge
  * MitmSession, ...), so this is a faithful C port of the relevant parts of
  * libstratosphere's source/sm/sm_ams.os.horizon.c, written on plain libnx tipc
- * primitives. It lets the ATMOSPHERE=0 build install a MITM without libstratosphere.
+ * primitives.
  *
  * A single dedicated `sm:` tipc session is opened at Initialize() (RegisterClient via
  * cmd 0 with the PID descriptor) and used from the MITM server thread only.

@@ -38,7 +38,7 @@ startup entries, at the default log level (Info).
 **If this test fails, investigate:**
 [logger.cpp](../src/app/logger.cpp) (`Initialize` / `LogWriteToFile` —
 directory creation and file open) and the file-manager backend
-[AMSFileManager.h](../src/platform/ams/AMSFileManager.h).
+[StdFileManager.h](../src/platform/libnx/StdFileManager.h).
 
 ---
 
@@ -257,12 +257,10 @@ A crash here means `psc_thread_stack` is likely undersized.
 3. Move the selection with the controller.
 
 **Expected result:**
-The log shows the applet (`0x0100000000001007`) being intercepted (libnx build:
-`HidMitm: CreateAppletResource hooked for program ...`; ams build: `HidMitmService::CreateAppletResource...`
-at `log_level=1` or lower), the selection follows the
+The log shows the applet (`0x0100000000001007`) being intercepted (`HidMitm: CreateAppletResource hooked for program ...`), the selection follows the
 controller, and the console stays stable.
 
 **If this test fails, investigate:**
 [SwitchMITMHandler.cpp](../src/platform/SwitchMITMHandler.cpp),
-[SwitchMITMManager.cpp](../src/platform/SwitchMITMManager.cpp) and the MITM server of the
-flavour under test ([ams](../src/platform/ams/) or [libnx](../src/platform/libnx/)).
+[SwitchMITMManager.cpp](../src/platform/SwitchMITMManager.cpp) and the MITM server
+[HidMitmServer.cpp](../src/platform/libnx/HidMitmServer.cpp).
