@@ -654,11 +654,6 @@ void HidSharedMemoryManager::Mirror(HidSharedMemoryEntry &entry)
         HidNpadSharedMemoryEntry *fake_npad = &fake->npad.entries[npad];
         const HidNpadSharedMemoryEntry *real_npad = &real->npad.entries[npad];
 
-        // An npad the console never populated stays zeroed on both sides. Skipping those
-        // is what keeps the mirror cheap enough to run at the 200 Hz hid itself ticks at.
-        if (real_npad->internal_state.style_set == 0 && fake_npad->internal_state.style_set == 0)
-            continue;
-
         const bool six_axis_is_ours = npad < m_controller_list.size() && m_controller_list[npad] != nullptr && m_controller_list[npad]->HasMotion();
         if (!six_axis_is_ours)
         {
