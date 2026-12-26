@@ -250,6 +250,9 @@ namespace syscon::hid::mitm
             void SaveRequest() { std::memcpy(m_request, armGetTls(), sizeof(m_request)); }
             void RestoreRequest() { std::memcpy(armGetTls(), m_request, sizeof(m_request)); }
             bool ProcessSession(s32 idx); // returns true if a reply was staged in TLS
+            bool DispatchSession(s32 idx, const HipcParsedRequest &r);
+            u32 CommandIdOf(const HipcParsedRequest &r, bool domain);
+            void ReleaseRequestCopyHandles(const HipcParsedRequest &r, u64 program_id, u32 command_id);
             bool ProcessRequest(s32 idx, const HipcParsedRequest &r);
             bool ProcessDomainRequest(s32 idx, const HipcParsedRequest &r);
             bool ForwardAndReply(const HipcParsedRequest &r, Handle forward_session, bool domain_reply);
@@ -875,18 +878,63 @@ namespace syscon::hid::mitm
             return ForwardAndReply(r, forward_session, true);
         }
 
+        u32 Server::CommandIdOf(const HipcParsedRequest &r, bool domain)
+        {
+            switch (r.meta.type)
+            {
+                case CmifCommandType_Request:
+                case CmifCommandType_RequestWithContext:
+                    if (domain)
+                        return reinterpret_cast<const CmifInHeader *>(GetDomainInHeader(r, m_request) + 1)->command_id;
+                    return GetInHeader(r, m_request)->command_id;
+                case CmifCommandType_Control:
+                case CmifCommandType_ControlWithContext:
+                    return GetInHeader(r, m_request)->command_id;
+                default:
+                    return 0;
+            }
+        }
+
+        /*
+         * The kernel copies a request's copy handles into our table, and forwarding only copies
+         * them once more into hid's, so ours have to be closed. A transfer memory holds its
+         * creator's process: leaked, it kept the game's memory allocated past its exit and the
+         * next application never launched (#143, InitializeSevenSixAxisSensor passes two).
+         */
+        void Server::ReleaseRequestCopyHandles(const HipcParsedRequest &r, u64 program_id, u32 command_id)
+        {
+            if (r.meta.num_copy_handles == 0)
+                return;
+
+            for (u32 i = 0; i < r.meta.num_copy_handles; i++)
+                svcCloseHandle(r.data.copy_handles[i]);
+
+            ::syscon::logger::LogInfo("HidMitm: released %u copy handle(s) of command %u from program 0x%016lX",
+                                      r.meta.num_copy_handles, command_id, program_id);
+        }
+
         bool Server::ProcessSession(s32 idx)
         {
             HipcParsedRequest r = hipcParseRequest(m_request);
 
+            if (r.meta.type == CmifCommandType_Close || r.meta.type == TipcCommandType_Close)
+            {
+                ::syscon::logger::LogDebug("HidMitm: close [%s]", KindName(m_sessions[idx - 2].kind));
+                CloseSessionAt(idx);
+                return false;
+            }
+
+            const u64 program_id = m_sessions[idx - 2].info.program_id;
+            const u32 command_id = CommandIdOf(r, m_sessions[idx - 2].is_domain);
+            const bool replied = DispatchSession(idx, r);
+            ReleaseRequestCopyHandles(r, program_id, command_id);
+            return replied;
+        }
+
+        bool Server::DispatchSession(s32 idx, const HipcParsedRequest &r)
+        {
             switch (r.meta.type)
             {
-                case CmifCommandType_Close:
-                case TipcCommandType_Close:
-                    ::syscon::logger::LogDebug("HidMitm: close [%s]", KindName(m_sessions[idx - 2].kind));
-                    CloseSessionAt(idx);
-                    return false;
-
                 case CmifCommandType_Request:
                 case CmifCommandType_RequestWithContext:
                     if (m_sessions[idx - 2].is_domain)
