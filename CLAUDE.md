@@ -2,7 +2,12 @@
 
 ## Git
 
-- **Never commit and never push changes.** Leave all modifications in the working tree for the user to review and commit themselves. This applies even if a task seems to naturally end in a commit — stop before it and report what changed instead. Only commit or push if the user explicitly asks in that message.
+- **Commit and push every finished piece of work.** One commit per logical change, straight
+  to `master`, Conventional Commits style, then `git push origin master`. Do not wait to be
+  asked.
+- **No Claude sign-off.** No `Co-Authored-By`, no session line, no "Generated with" footer.
+- **Never commit a change whose device build or host tests failed.** When hardware
+  verification is still pending, commit anyway and say so in the report.
 
 ## Changelog
 

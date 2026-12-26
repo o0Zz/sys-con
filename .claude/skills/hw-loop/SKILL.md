@@ -207,7 +207,7 @@ looks exactly the same: run `doctor` and read its `keep_awake` check.
   carries it on purpose for mitm; leave that one alone, too.)
 - Sync `out/` wholesale to the console. `make all` puts `boot2.flag` in it.
 - Deploy a build whose host tests failed.
-- Commit or push (see CLAUDE.md).
+- Commit a change whose host tests or device build failed (see CLAUDE.md).
 
 ## Housekeeping
 
