@@ -43,7 +43,7 @@ namespace syscon::psc
                             case PscPmState_ReadyAwaken:
                                 ::syscon::logger::LogDebug("Power management: Awake");
                                 if (pscState == PscPmState_Awake)
-                                    ::syscon::networkpad::OnWake();
+                                    ::syscon::networkpad::RecreatePad();
                                 break;
                             case PscPmState_ReadyShutdown:
                             case PscPmState_ReadySleep:

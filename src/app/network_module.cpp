@@ -23,7 +23,7 @@ namespace syscon::networkpad
         constexpr int SocketInitRetries = 10;
         constexpr s64 SocketInitRetryDelayNs = 500000000LL; // 500 ms, matching svcSleepThread's s64
 
-        // Builds the pad and hands it to the controller handler. Shared by Initialize and OnWake.
+        // Builds the pad and hands it to the controller handler. Shared by Initialize and RecreatePad.
         bool CreatePad()
         {
             ControllerConfig config;
@@ -89,17 +89,17 @@ namespace syscon::networkpad
         g_enabled = true;
     }
 
-    void OnWake()
+    void RecreatePad()
     {
         if (!g_enabled)
             return;
 
-        syscon::logger::LogDebug("NetworkPad: re-creating the network controller after wake ...");
+        syscon::logger::LogDebug("NetworkPad: re-creating the network controller ...");
 
-        // The handler, and with it the bound socket, went away with controllers::Clear() on the
-        // way into sleep. The socket *driver* is still up, so only the pad has to come back.
+        // The handler, and with it the bound socket, went away with controllers::Clear(). The
+        // socket *driver* is still up, so only the pad has to come back.
         if (!CreatePad())
-            syscon::logger::LogError("NetworkPad: could not re-create the network controller after wake");
+            syscon::logger::LogError("NetworkPad: could not re-create the network controller");
     }
 
     void Exit()

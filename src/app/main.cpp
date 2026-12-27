@@ -8,6 +8,7 @@
 #include "config_handler.h"
 #include "psc_module.h"
 #include "network_module.h"
+#include "control_module.h"
 #include "version.h"
 #include "SwitchHDLHandler.h"
 #include "HidMitm.h"
@@ -126,6 +127,10 @@ namespace syscon
         if (R_FAILED(psc_rc))
             ::syscon::logger::LogError("Power management failed to start (Error: 0x%08X): controllers are not released on sleep or shutdown", psc_rc);
 
+        const Result control_rc = ::syscon::control::Initialize(globalConfig);
+        if (R_FAILED(control_rc))
+            ::syscon::logger::LogError("The syscon service failed to start (Error: 0x%08X): Ultrahand cannot reload, reconnect or stop sys-con", control_rc);
+
         // newlib's mallinfo() reports nonsense on this toolchain; how far sbrk has moved into the
         // static heap is the high-water mark that actually decides INNER_HEAP_SIZE.
         ::syscon::logger::LogInfo("Heap after startup: %ld bytes claimed", static_cast<long>(static_cast<char *>(sbrk(0)) - fake_heap_start));
@@ -133,10 +138,12 @@ namespace syscon
         // Without power management nothing ever reports a shutdown; run until the console stops us.
         while (R_FAILED(psc_rc) || ::syscon::psc::IsRunning())
         {
-            svcSleepThread(1e+8L);
+            if (::syscon::control::WaitForExitRequest(1e+8L))
+                break;
         }
 
-        ::syscon::logger::LogDebug("Shutting down sys-con ...");
+        ::syscon::logger::LogInfo("Shutting down sys-con ...");
+        ::syscon::control::Exit();
         ::syscon::psc::Exit();
         ::syscon::usb::Exit();
         ::syscon::networkpad::Exit();

@@ -1,5 +1,7 @@
 {
 	"name"  : "sys-con",
 	"tid"   : "690000000000000D",
-	"requires_reboot": true
+	"requires_reboot": true,
+	"shutdown_service": "syscon",
+	"shutdown_cmd": 2
 }

@@ -48,8 +48,10 @@ namespace syscon::usb
         std::vector<syscon::config::ControllerVidPid> g_excluded_vidpid;
 
         Event g_usbEvent[MaxUsbEvents] = {};
-        Waiter g_usbWaiters[MaxUsbEvents] = {};
+        // The usb events, then g_rescanEvent: Rescan() wakes the sweep without a usb event.
+        Waiter g_usbWaiters[MaxUsbEvents + 1] = {};
         size_t g_usbEventCount = 0;
+        UEvent g_rescanEvent;
 
         s32 QueryAcquiredInterfaces(UsbHsInterface *interfaces, size_t interfaces_maxsize);
         s32 QueryAvailableInterfaces(UsbHsInterface *interfaces, size_t interfaces_maxsize, const UsbHsInterfaceFilter &filter);
@@ -272,7 +274,7 @@ namespace syscon::usb
                     So, we need to use the timeout=1ms to avoid being stuck in this function the first call, and then we can use the UINT64_MAX
                 */
                 s32 idx_out = 0;
-                Result rc = waitObjects(&idx_out, g_usbWaiters, g_usbEventCount, timeoutNs);
+                Result rc = waitObjects(&idx_out, g_usbWaiters, g_usbEventCount + 1, timeoutNs);
                 if (R_FAILED(rc) && R_VALUE(rc) != KERNELRESULT(TimedOut))
                 {
                     if (is_usb_event_thread_running)
@@ -292,6 +294,8 @@ namespace syscon::usb
                 */
                 SwitchUSBLock usbLock;
 
+                if (R_SUCCEEDED(rc) && static_cast<size_t>(idx_out) == g_usbEventCount)
+                    g_rejected_interface_ids.clear();
                 ForgetUnpluggedRejections();
 
                 s32 count = 0;
@@ -418,6 +422,8 @@ namespace syscon::usb
         const syscon::config::DiscoveryMode discovery_mode = config.discovery_mode;
         const std::vector<syscon::config::ControllerVidPid> &discovery_vidpid = config.discovery_vidpid;
 
+        ueventCreate(&g_rescanEvent, true);
+
         g_file_manager = &fileManager;
         g_auto_add_controller = config.auto_add_controller;
         g_excluded_vidpid = config.discovery_exclude_vidpid;
@@ -507,6 +513,8 @@ namespace syscon::usb
             }
         }
 
+        g_usbWaiters[g_usbEventCount] = waiterForUEvent(&g_rescanEvent);
+
         is_usb_event_thread_running = true;
         Result rc = threadCreate(&g_usb_event_thread, &UsbEventThreadFunc, nullptr, usb_event_thread_stack, sizeof(usb_event_thread_stack), 0x3A, -2);
         if (R_FAILED(rc))
@@ -546,6 +554,11 @@ namespace syscon::usb
         }
 
         controllers::Clear();
+    }
+
+    void Rescan()
+    {
+        ueventSignal(&g_rescanEvent);
     }
 
 } // namespace syscon::usb

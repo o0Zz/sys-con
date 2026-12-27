@@ -23,11 +23,9 @@ namespace syscon::networkpad
     void Exit();
 
     /*
-        Re-creates the pad after a sleep/wake cycle.
-
-        Waking is not a USB event, so nothing else brings it back: psc_module calls
-        controllers::Clear() on the way into sleep, which destroys every handler including
-        this one. Called from the PSC thread.
+        Re-creates the pad after controllers::Clear(), which destroys every handler including
+        this one: on wake (PSC thread) and on a reconnect (control thread). Nothing else brings
+        it back, since it is not a USB device.
     */
-    void OnWake();
+    void RecreatePad();
 } // namespace syscon::networkpad

@@ -31,6 +31,7 @@ and becomes a fourth submodule, exactly as HIDDataInterpreter did.
       src/app/     │  main · usb_module · controller_handler     │  program body, discovery
                    │  config_handler · logger · psc_module       │  config, logging, sleep/wake
                    │  network_module                             │  the network pad (opt-in)
+                   │  control_module                             │  the "syscon" service (Ultrahand)
                    └───────────────┬─────────────────────────────┘
                                    │ IController, ILogger, IFileManager
                    ┌───────────────┴─────────────────────────────┐
@@ -139,6 +140,7 @@ Two consequences to be careful about:
 | USB interface change | `usb_module.cpp` | `0x2C`, any core | notices unplugs, calls `RemoveAllNonPlugged` |
 | per-controller polling | `SwitchVirtualGamepadHandler::InitThread` | config `polling_thread_priority`, **core 3** | the pipeline above, one thread per controller |
 | PSC | `psc_module.cpp` | `0x2C`, any core | sleep/wake; calls `controllers::Clear()` |
+| control | `control_module.cpp` | `0x2C`, any core | serves the `syscon` service: reload config, reconnect controllers (`controllers::Clear()`), exit |
 | HID MITM | `HidMitmServer.cpp`; `mode=mitm` only | `0x20`, core 3 | serves the MITM'd `hid` IPC |
 | MITM shared-memory mirror | `HidSharedMemoryManager::Start` (`SwitchMITMManager.cpp`); `mode=mitm` only | `38`, core 3 | mirrors the real hid shared memory into the fake ones at 200 Hz |
 
@@ -146,13 +148,13 @@ Shared state and its lock:
 
 - `controllerHandlers` (the live controller set) is guarded by `controllerMutex` in
   `controller_handler.cpp`. It is touched by the USB event thread (insert), the interface
-  change thread (remove) and the PSC thread (clear); at shutdown `usb::Exit()` clears it.
+  change thread (remove), the PSC and control threads (clear); at shutdown `usb::Exit()` clears it.
 - All USB access is serialised by `SwitchUSBLock`, a RAII wrapper over one process-wide
   `std::recursive_mutex`.
 - Polling threads run on **core 3**, which is the core Horizon reserves for input; this is
   deliberate and affects latency.
 
-**Stack sizes are tight.** Polling threads get 8 KiB, PSC, USB and MITM threads 16 KiB.
+**Stack sizes are tight.** Polling threads get 8 KiB, PSC, control, USB and MITM threads 16 KiB.
 Config parsing puts inih's ~1.1 KiB line buffer (`INI_MAX_LINE`) on the caller's stack,
 and the logger formats through `vsnprintf`.
 A stack overflow here presents as a hang or a crash on sleep/wake — see TC10 below.
@@ -302,6 +304,7 @@ Three things about it are easy to get wrong:
 - **The pad opts out of `RemoveAllNonPlugged`** (`SwitchVirtualGamepadHandler::SetRemovable`).
   That function decides "unplugged" by looking for usbHs interface IDs, which this pad has
   none of, so it would otherwise be destroyed the first time a real device was plugged in.
-- **Sleep destroys it and nothing re-creates it.** Real controllers come back because
-  re-acquiring them raises a USB event; this one has no such event, so `psc_module` calls
-  `networkpad::OnWake()` explicitly.
+- **`controllers::Clear()` destroys it and nothing re-creates it.** Real controllers come
+  back because re-acquiring them raises a USB event (or `usb::Rescan()`); this one has no such
+  event, so `psc_module` on wake and `control_module` on a reconnect call
+  `networkpad::RecreatePad()` explicitly.

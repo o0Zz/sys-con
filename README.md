@@ -46,6 +46,16 @@ log_level=0
 Reboot the Nintendo Switch.
 **Note**: Verbose logging introduces significant input lag. Use it only for debugging.
 
+## Ultrahand
+The release ships an [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) package (`/switch/.packages/sys-con/`):
+- **Reload config**: reads `log_level` and `polling_*` again, then reconnects every controller so their `[VID-PID]` and profile settings are read again.
+- **Reconnect controllers**: drops and re-detects every controller.
+- **Debug log**: switches `log_level` between Debug and Info, live.
+- **Mode**: writes `mode=` (applies after a console restart).
+- **sys-con running**: stops or starts sys-con. `mode=hiddbg` only: in `mitm` mode sys-con only stops with the console.
+
+Reload, Reconnect and Debug log show only while sys-con runs.
+
 ## Features
 - [x] HID joystick/gamepad/wheels supported (PC Controller compatible)
 - [x] PS and XBOXs controllers supported
