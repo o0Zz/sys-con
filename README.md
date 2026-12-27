@@ -47,7 +47,8 @@ Reboot the Nintendo Switch.
 **Note**: Verbose logging introduces significant input lag. Use it only for debugging.
 
 ## Ultrahand
-The release ships an [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) package (`/switch/.packages/sys-con/`):
+The release ships an [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) package (`/switch/.packages/sys-con/`). It needs Ultrahand 2.4.5 or later: older versions show the items but only Mode and Restart console do anything.
+
 - **Reload config**: reads `log_level` and `polling_*` again, then reconnects every controller so their `[VID-PID]` and profile settings are read again.
 - **Reconnect controllers**: drops and re-detects every controller.
 - **Debug log**: switches `log_level` between Debug and Info, live.
