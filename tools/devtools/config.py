@@ -36,6 +36,7 @@ DUMP_DIR = "/config/sys-con/"
 CRASH_REPORT_DIR = "/atmosphere/crash_reports/"
 FATAL_ERROR_DIR = "/atmosphere/fatal_errors/"
 SYSTEM_SETTINGS_PATH = "/atmosphere/config/system_settings.ini"
+ULTRAHAND_PACKAGE_PATH = "/switch/.packages/sys-con/package.ini"
 
 
 def contents_dir(title_id):

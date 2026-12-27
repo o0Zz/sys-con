@@ -85,6 +85,11 @@ def check_read(path):
 def check_write(path, title_id, allow_config=False, allow_system_settings=False):
     path = normalize(path)
 
+    # The one file under /switch this tool may write: sys-con's own Ultrahand
+    # package, which is how the syscon service is driven on the console.
+    if path == config.ULTRAHAND_PACKAGE_PATH:
+        return path
+
     pattern = _forbidden(path)
     if pattern:
         raise FenceError("refusing to write %s (matches %s)" % (path, pattern))
