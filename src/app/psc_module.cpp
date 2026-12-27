@@ -10,7 +10,8 @@ namespace syscon::psc
     namespace
     {
         PscPmModule pscModule;
-        Waiter pscModuleWaiter;
+        // libnx's waits retry on svcCancelSynchronization, so the thread is stopped through this.
+        UEvent g_stop_event;
         const uint32_t dependencies[] = {PscPmModuleId_Fs};
 
         // Thread to check for psc:pm state change (console waking up/going to sleep)
@@ -29,9 +30,14 @@ namespace syscon::psc
         void PscThreadFunc(void *arg)
         {
             (void)arg;
+            const Waiter waiters[] = {waiterForEvent(&pscModule.event), waiterForUEvent(&g_stop_event)};
             do
             {
-                if (R_SUCCEEDED(waitSingle(pscModuleWaiter, UINT64_MAX)))
+                s32 idx = 0;
+                const Result rc = waitObjects(&idx, waiters, 2, UINT64_MAX);
+                if (R_SUCCEEDED(rc) && idx == 1)
+                    break;
+                if (R_SUCCEEDED(rc))
                 {
                     PscPmState pscState;
                     u32 out_flags;
@@ -72,7 +78,7 @@ namespace syscon::psc
             return rc;
 
         is_psc_module_open = true;
-        pscModuleWaiter = waiterForEvent(&pscModule.event);
+        ueventCreate(&g_stop_event, false);
         rc = threadCreate(&g_psc_thread, &PscThreadFunc, nullptr, psc_thread_stack, sizeof(psc_thread_stack), 0x2C, -2);
         if (R_FAILED(rc))
             return rc;
@@ -101,7 +107,7 @@ namespace syscon::psc
 
         if (g_psc_thread.handle != INVALID_HANDLE)
         {
-            svcCancelSynchronization(g_psc_thread.handle);
+            ueventSignal(&g_stop_event);
             threadWaitForExit(&g_psc_thread);
             threadClose(&g_psc_thread);
             g_psc_thread = Thread{};

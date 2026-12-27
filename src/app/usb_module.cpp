@@ -49,9 +49,11 @@ namespace syscon::usb
 
         Event g_usbEvent[MaxUsbEvents] = {};
         // The usb events, then g_rescanEvent: Rescan() wakes the sweep without a usb event.
-        Waiter g_usbWaiters[MaxUsbEvents + 1] = {};
+        Waiter g_usbWaiters[MaxUsbEvents + 2] = {};
         size_t g_usbEventCount = 0;
         UEvent g_rescanEvent;
+        // Stops both threads: libnx's waits retry on svcCancelSynchronization. Never cleared.
+        UEvent g_stopEvent;
 
         s32 QueryAcquiredInterfaces(UsbHsInterface *interfaces, size_t interfaces_maxsize);
         s32 QueryAvailableInterfaces(UsbHsInterface *interfaces, size_t interfaces_maxsize, const UsbHsInterfaceFilter &filter);
@@ -274,7 +276,9 @@ namespace syscon::usb
                     So, we need to use the timeout=1ms to avoid being stuck in this function the first call, and then we can use the UINT64_MAX
                 */
                 s32 idx_out = 0;
-                Result rc = waitObjects(&idx_out, g_usbWaiters, g_usbEventCount + 1, timeoutNs);
+                Result rc = waitObjects(&idx_out, g_usbWaiters, g_usbEventCount + 2, timeoutNs);
+                if (R_SUCCEEDED(rc) && static_cast<size_t>(idx_out) == g_usbEventCount + 1)
+                    break;
                 if (R_FAILED(rc) && R_VALUE(rc) != KERNELRESULT(TimedOut))
                 {
                     if (is_usb_event_thread_running)
@@ -340,10 +344,15 @@ namespace syscon::usb
         {
             (void)arg;
             UsbHsInterface interfaces[MaxUsbHsInterfacesSize] = {};
+            const Waiter waiters[] = {waiterForEvent(usbHsGetInterfaceStateChangeEvent()), waiterForUEvent(&g_stopEvent)};
 
             do
             {
-                if (R_SUCCEEDED(eventWait(usbHsGetInterfaceStateChangeEvent(), UINT64_MAX)))
+                s32 idx = 0;
+                const Result rc = waitObjects(&idx, waiters, 2, UINT64_MAX);
+                if (R_SUCCEEDED(rc) && idx == 1)
+                    break;
+                if (R_SUCCEEDED(rc))
                 {
                     eventClear(usbHsGetInterfaceStateChangeEvent());
 
@@ -423,6 +432,7 @@ namespace syscon::usb
         const std::vector<syscon::config::ControllerVidPid> &discovery_vidpid = config.discovery_vidpid;
 
         ueventCreate(&g_rescanEvent, true);
+        ueventCreate(&g_stopEvent, false);
 
         g_file_manager = &fileManager;
         g_auto_add_controller = config.auto_add_controller;
@@ -514,6 +524,7 @@ namespace syscon::usb
         }
 
         g_usbWaiters[g_usbEventCount] = waiterForUEvent(&g_rescanEvent);
+        g_usbWaiters[g_usbEventCount + 1] = waiterForUEvent(&g_stopEvent);
 
         is_usb_event_thread_running = true;
         Result rc = threadCreate(&g_usb_event_thread, &UsbEventThreadFunc, nullptr, usb_event_thread_stack, sizeof(usb_event_thread_stack), 0x3A, -2);
@@ -539,11 +550,10 @@ namespace syscon::usb
         is_usb_event_thread_running = false;
         is_usb_interface_change_thread_running = false;
 
-        svcCancelSynchronization(g_usb_event_thread.handle);
+        ueventSignal(&g_stopEvent);
         threadWaitForExit(&g_usb_event_thread);
         threadClose(&g_usb_event_thread);
 
-        svcCancelSynchronization(g_usb_interface_change_thread.handle);
         threadWaitForExit(&g_usb_interface_change_thread);
         threadClose(&g_usb_interface_change_thread);
 
