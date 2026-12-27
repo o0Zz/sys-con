@@ -37,8 +37,8 @@ AFE_PARSER = os.path.join(ROOT, "tools", "AFE_Parser.exe")
 
 
 def _run(args, timeout=60):
-    return subprocess.run(args, capture_output=True, text=True, timeout=timeout,
-                          cwd=ROOT)
+    return subprocess.run(args, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", timeout=timeout, cwd=ROOT)
 
 
 @functools.cache
