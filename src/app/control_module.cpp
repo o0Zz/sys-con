@@ -14,6 +14,7 @@ namespace syscon::control
         constexpr s32 MaxSessions = 2;
 
         const Result ResultUnknownCommand = MAKERESULT(ModuleSysCon, 20);
+        constexpr u32 ControlQueryPointerBufferSize = 3;
         // A MITM registration on hid outlives sys-con, and stopping sys-con while a client holds
         // it aborts sm: in mitm mode sys-con only stops with the console.
         const Result ResultExitRefusedInMitm = MAKERESULT(ModuleSysCon, 21);
@@ -30,6 +31,13 @@ namespace syscon::control
         // The request is copied out of TLS right after the receive: a log line is an fs IPC and
         // reuses the same buffer.
         alignas(0x10) u8 g_request[0x100];
+
+        struct Reply
+        {
+            Result rc = 0;
+            u32 data_size = 0;
+            u16 data = 0;
+        };
 
         void ReconnectControllers()
         {
@@ -75,17 +83,28 @@ namespace syscon::control
             return ResultUnknownCommand;
         }
 
-        void WriteReply(Result rc)
+        void WriteReply(const Reply &reply)
         {
             void *base = armGetTls();
             HipcRequest req = hipcMakeRequestInline(base,
                                                     .type = CmifCommandType_Invalid,
-                                                    .num_data_words = (16 + static_cast<u32>(sizeof(CmifOutHeader)) + 3) / 4, );
+                                                    .num_data_words = (16 + static_cast<u32>(sizeof(CmifOutHeader)) + reply.data_size + 3) / 4, );
             CmifOutHeader *hdr = static_cast<CmifOutHeader *>(cmifGetAlignedDataStart(req.data_words, base));
             hdr->magic = CMIF_OUT_HEADER_MAGIC;
             hdr->version = 0;
-            hdr->result = rc;
+            hdr->result = reply.rc;
             hdr->token = 0;
+            std::memcpy(hdr + 1, &reply.data, reply.data_size);
+        }
+
+        // libnx's serviceCreate asks every new session for its pointer buffer size; sys-con's
+        // commands take no buffers, so it is 0.
+        Reply Control(u32 command_id)
+        {
+            if (command_id == ControlQueryPointerBufferSize)
+                return Reply{.rc = 0, .data_size = sizeof(u16), .data = 0};
+            ::syscon::logger::LogWarning("Control: unsupported control command %u", command_id);
+            return Reply{.rc = ResultUnknownCommand};
         }
 
         void CloseSessionAt(s32 idx)
@@ -106,10 +125,11 @@ namespace syscon::control
             g_handles.push_back(session);
         }
 
-        // Returns true when the request gets a reply, with *rc its result.
-        bool ProcessRequest(s32 idx, Result *rc, bool *exit_after_reply)
+        // Returns true when the request gets a reply.
+        bool ProcessRequest(s32 idx, Reply *reply, bool *exit_after_reply)
         {
             const HipcParsedRequest r = hipcParseRequest(g_request);
+            const CmifInHeader *in = static_cast<const CmifInHeader *>(cmifGetAlignedDataStart(r.data.data_words, g_request));
             switch (r.meta.type)
             {
                 case CmifCommandType_Close:
@@ -117,11 +137,12 @@ namespace syscon::control
                     return false;
                 case CmifCommandType_Request:
                 case CmifCommandType_RequestWithContext:
-                {
-                    const CmifInHeader *in = static_cast<const CmifInHeader *>(cmifGetAlignedDataStart(r.data.data_words, g_request));
-                    *rc = Dispatch(in->command_id, exit_after_reply);
+                    *reply = Reply{.rc = Dispatch(in->command_id, exit_after_reply)};
                     return true;
-                }
+                case CmifCommandType_Control:
+                case CmifCommandType_ControlWithContext:
+                    *reply = Control(in->command_id);
+                    return true;
                 default:
                     ::syscon::logger::LogWarning("Control: unsupported message type %u, closing the session", r.meta.type);
                     CloseSessionAt(idx);
@@ -132,14 +153,14 @@ namespace syscon::control
         void ServerThreadFunc(void *)
         {
             Handle reply_target = INVALID_HANDLE;
-            Result reply_rc = 0;
+            Reply reply;
             bool exit_after_reply = false;
 
             while (!g_stop)
             {
                 if (reply_target != INVALID_HANDLE)
                 {
-                    WriteReply(reply_rc);
+                    WriteReply(reply);
                     s32 unused = 0;
                     const Result rc = svcReplyAndReceive(&unused, nullptr, 0, reply_target, 0);
                     if (R_FAILED(rc) && R_VALUE(rc) != KERNELRESULT(TimedOut))
@@ -175,7 +196,7 @@ namespace syscon::control
                 }
 
                 const Handle session = g_handles[idx];
-                if (ProcessRequest(idx, &reply_rc, &exit_after_reply))
+                if (ProcessRequest(idx, &reply, &exit_after_reply))
                     reply_target = session;
             }
         }
