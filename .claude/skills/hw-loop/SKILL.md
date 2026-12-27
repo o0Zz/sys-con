@@ -142,6 +142,12 @@ It stops on its own: build/test failure, deploy failure, 3 consecutive
 
 ## The console only has one sound start per boot
 
+Measured 2026-12-27: each hard stop (`devtools stop`, a pm terminate) leaks one
+HDLS work buffer in hid, and the 4th start in a boot aborts `0xFA4` in
+`hiddbgAttachHdlsWorkBuffer`. A graceful exit releases it: Ultrahand's
+"sys-con running" toggle sends `Exit` (command 2) to the `syscon` service, and
+6 starts in one boot all drove input. The budget below is for hard stops.
+
 `hiddbgInitialize` leaks across launches. On this console the **second** start
 in a boot already fails with `LimitReached`; past the budget the call can also
 quietly do nothing, and sys-con either fails to start or comes up unable to
