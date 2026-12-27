@@ -37,6 +37,15 @@ CRASH_REPORT_DIR = "/atmosphere/crash_reports/"
 FATAL_ERROR_DIR = "/atmosphere/fatal_errors/"
 SYSTEM_SETTINGS_PATH = "/atmosphere/config/system_settings.ini"
 ULTRAHAND_PACKAGE_PATH = "/switch/.packages/sys-con/package.ini"
+# Ultrahand itself and the nx-ovlloader it ships with: the package needs
+# Ultrahand 2.4.5 or later, so the rig must be able to install a release.
+ULTRAHAND_INSTALL_PATHS = (
+    "/switch/.overlays/ovlmenu.ovl",
+    "/atmosphere/contents/420000000007E51A/exefs.nsp",
+    "/atmosphere/contents/420000000007E51A/toolbox.json",
+    "/atmosphere/contents/420000000007E51B/exefs.nsp",
+)
+ULTRAHAND_LANG_DIR = "/config/ultrahand/lang/"
 
 
 def contents_dir(title_id):

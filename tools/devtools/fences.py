@@ -85,9 +85,12 @@ def check_read(path):
 def check_write(path, title_id, allow_config=False, allow_system_settings=False):
     path = normalize(path)
 
-    # The one file under /switch this tool may write: sys-con's own Ultrahand
-    # package, which is how the syscon service is driven on the console.
+    # sys-con's Ultrahand package, and an Ultrahand release to drive it with.
     if path == config.ULTRAHAND_PACKAGE_PATH:
+        return path
+    if path in config.ULTRAHAND_INSTALL_PATHS:
+        return path
+    if re.match(re.escape(config.ULTRAHAND_LANG_DIR) + r"[a-z-]+\.json$", path):
         return path
 
     pattern = _forbidden(path)
