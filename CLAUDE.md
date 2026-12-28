@@ -26,6 +26,15 @@
   external API to preserve and no deprecation period; update every call site in the same
   change and say in the report what broke.
 - **Avoid comments.** Code must speak for itself — use clear names and structure instead of explaining what the code does. Only comment non-obvious things: a hardware quirk, a protocol constraint, a workaround, or a "why" that cannot be read off the code. Do not add comments that restate the line below them, and do not leave narration of changes in the code.
+- **Naming.** Types, functions and methods PascalCase; members `m_snake_case`; struct fields,
+  parameters and locals snake_case; constants and enumerators PascalCase (`constexpr`, never
+  `#define`); enums are `enum class`. File-scope state sits in an anonymous namespace as
+  `g_name`. App and platform code live in `namespace syscon`, the library in `controllerlib`.
+  A file is named after the class it holds.
+- **Services are objects.** Something with a lifetime (a thread, a service handle, a session)
+  is a class whose constructor or `Start()` acquires it and whose destructor releases it, owned
+  by `App`; no `Initialize()`/`Exit()` free-function modules over file-scope globals. Threads
+  are `syscon::Thread`.
 
 ## Working with me
 
