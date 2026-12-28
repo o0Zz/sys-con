@@ -2,8 +2,8 @@
 
 #include <switch.h>
 #include "IController.h"
-#include "SwitchVirtualGamepadHandler.h"
-#include "SwitchMotion.h"
+#include "GamepadHandler.h"
+#include "MotionIntegrator.h"
 #include <cstring>
 
 // Virtual pads through hiddbg's HDLS (HID Device List Setting) API, firmware 7.0.0+.

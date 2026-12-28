@@ -1,4 +1,4 @@
-#include "SwitchMITMManager.h"
+#include "HidSharedMemoryManager.h"
 #include "Log.h"
 #include <string.h> // memcpy
 #include <algorithm>

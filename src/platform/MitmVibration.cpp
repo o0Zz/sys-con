@@ -1,5 +1,5 @@
-#include "SwitchMITMVibration.h"
-#include "SwitchMITMManager.h"
+#include "MitmVibration.h"
+#include "HidSharedMemoryManager.h"
 
 namespace syscon::vibration
 {

@@ -24,8 +24,8 @@
  */
 #include "HidMitm.h"
 #include "sm_mitm.h"
-#include "SwitchMITMManager.h"
-#include "SwitchMITMVibration.h"
+#include "HidSharedMemoryManager.h"
+#include "MitmVibration.h"
 #include "Log.h"
 
 #include <vector>

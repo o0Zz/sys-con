@@ -1,7 +1,7 @@
 #pragma once
 
-#include "SwitchVirtualGamepadHandler.h"
-#include "SwitchMITMManager.h"
+#include "GamepadHandler.h"
+#include "HidSharedMemoryManager.h"
 
 class SwitchMITMHandler : public SwitchVirtualGamepadHandler
 {

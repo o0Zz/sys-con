@@ -1,4 +1,4 @@
-#include "SwitchVirtualGamepadHandler.h"
+#include "GamepadHandler.h"
 #include "HorizonResult.h"
 #include "Log.h"
 #include <chrono>

@@ -1,8 +1,8 @@
 #pragma once
 #include <switch.h>
 #include "IController.h"
-#include "SwitchPadState.h"
-#include "SwitchDeviceHandler.h"
+#include "PadState.h"
+#include "DeviceHandler.h"
 #include "Thread.h"
 #include <atomic>
 #include <memory>

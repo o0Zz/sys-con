@@ -1,4 +1,4 @@
-#include "SwitchMotion.h"
+#include "MotionIntegrator.h"
 #include <cmath>
 
 namespace

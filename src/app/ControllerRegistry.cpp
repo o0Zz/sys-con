@@ -1,8 +1,8 @@
 #include "ControllerRegistry.h"
 #include "Log.h"
-#include "SwitchHDLHandler.h"
-#include "SwitchKeyboardMouseHandler.h"
-#include "SwitchMITMHandler.h"
+#include "HdlsGamepadHandler.h"
+#include "KeyboardMouseHandler.h"
+#include "MitmGamepadHandler.h"
 #include "SwitchUSBInterface.h"
 #include <algorithm>
 

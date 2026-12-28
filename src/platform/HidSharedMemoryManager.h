@@ -3,8 +3,8 @@
 #include <switch.h>
 
 #include "IController.h"
-#include "SwitchMotion.h"
-#include "SwitchPadState.h"
+#include "MotionIntegrator.h"
+#include "PadState.h"
 #include "Thread.h"
 
 #include <array>

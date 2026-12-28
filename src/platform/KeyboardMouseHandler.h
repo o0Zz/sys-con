@@ -1,7 +1,7 @@
 #pragma once
 
 #include <switch.h>
-#include "SwitchDeviceHandler.h"
+#include "DeviceHandler.h"
 #include "HidKeyboardMouse.h"
 #include "Thread.h"
 #include <memory>
