@@ -3,7 +3,7 @@
 #include "HdlsGamepadHandler.h"
 #include "KeyboardMouseHandler.h"
 #include "MitmGamepadHandler.h"
-#include "SwitchUSBInterface.h"
+#include "UsbInterface.h"
 #include <algorithm>
 
 using namespace controllerlib;

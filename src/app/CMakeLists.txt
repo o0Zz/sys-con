@@ -14,8 +14,8 @@ set(SRC_FILES
 set(HEADER_FILES
     Config.h
     Log.h
-    ../platform/IFileManager.h
-    ../platform/libnx/StdFileManager.h
+    ../platform/system/IFileManager.h
+    ../platform/system/StdFileManager.h
 )
 
 add_library(SysConModule ${SRC_FILES} ${HEADER_FILES})
@@ -29,8 +29,7 @@ target_link_libraries(SysConModule PRIVATE SysConIni)
 target_include_directories(SysConModule PUBLIC
     ${PROJECT_SOURCE_DIR}
     # IFileManager.h is the app<->platform seam and is reached from Config.h, so it has
-    # to be public. StdFileManager.h is the host implementation the
-    # tests inject; the libnx-only headers next to it are never compiled here.
-    ${PROJECT_SOURCE_DIR}/../platform
-    ${PROJECT_SOURCE_DIR}/../platform/libnx
+    # to be public. StdFileManager.h is the host implementation the tests inject; the
+    # libnx-only headers next to it are never compiled here.
+    ${PROJECT_SOURCE_DIR}/../platform/system
 )

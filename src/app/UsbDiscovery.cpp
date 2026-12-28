@@ -3,7 +3,7 @@
 #include "HidKeyboardMouse.h"
 #include "HorizonResult.h"
 #include "Log.h"
-#include "SwitchUSBDevice.h"
+#include "UsbDevice.h"
 #include "UsbHsLock.h"
 #include <algorithm>
 #include <cstring>

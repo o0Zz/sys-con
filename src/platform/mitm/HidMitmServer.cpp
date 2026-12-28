@@ -22,7 +22,7 @@
  * PreProcessCommandBufferForMitm), sf_hipc_mitm_query_api.cpp (ShouldMitm), and the former
  * libstratosphere implementation kept unbuilt in src/platform/ams/HidMitmService.cpp.
  */
-#include "HidMitm.h"
+#include "HidMitmServer.h"
 #include "sm_mitm.h"
 #include "HidSharedMemoryManager.h"
 #include "MitmVibration.h"

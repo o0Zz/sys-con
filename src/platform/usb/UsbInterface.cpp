@@ -1,5 +1,5 @@
-#include "SwitchUSBInterface.h"
-#include "SwitchUSBEndpoint.h"
+#include "UsbInterface.h"
+#include "UsbEndpoint.h"
 #include "UsbHsLock.h"
 #include "Log.h"
 #include <cstring>

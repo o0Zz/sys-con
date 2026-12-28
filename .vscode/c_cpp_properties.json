@@ -8,8 +8,11 @@
                 "${DEVKITPRO}/portlibs/switch/include",
                 "${DEVKITPRO}/libnx/include",
                 "src/controllerlib",
-                "src/platform",
-                "src/platform/libnx",
+                "src/app",
+                "src/platform/system",
+                "src/platform/usb",
+                "src/platform/input",
+                "src/platform/mitm",
                 "external/HIDDataInterpreter/inc",
             ],
             "defines": [

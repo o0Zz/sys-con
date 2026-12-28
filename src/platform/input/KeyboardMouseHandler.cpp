@@ -1,7 +1,7 @@
 #include "KeyboardMouseHandler.h"
 #include "HorizonResult.h"
 #include "Log.h"
-#include "SwitchUSBInterface.h"
+#include "UsbInterface.h"
 #include "ControllerTypes.h"
 #include <algorithm>
 

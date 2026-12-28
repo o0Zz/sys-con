@@ -1,7 +1,7 @@
 #pragma once
 #include <switch.h>
 #include "IUSBDevice.h"
-#include "SwitchUSBInterface.h"
+#include "UsbInterface.h"
 
 namespace syscon
 {

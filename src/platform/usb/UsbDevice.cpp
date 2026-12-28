@@ -1,4 +1,4 @@
-#include "SwitchUSBDevice.h"
+#include "UsbDevice.h"
 
 using namespace controllerlib;
 

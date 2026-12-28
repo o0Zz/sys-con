@@ -39,9 +39,9 @@ include $(DEVKITPRO)/libnx/switch_rules
 #---------------------------------------------------------------------------------
 TARGET		:=	sys-con
 BUILD		:=	build
-SOURCES		:=	. ../controllerlib ../controllerlib/drivers ../platform ../platform/libnx ../../external/ini
+SOURCES		:=	. ../controllerlib ../controllerlib/drivers ../platform/system ../platform/usb ../platform/input ../platform/mitm ../../external/ini
 DATA		:=	data
-INCLUDES	:=	. ../controllerlib ../platform ../platform/libnx
+INCLUDES	:=	. ../controllerlib ../platform/system ../platform/usb ../platform/input ../platform/mitm
 # Code we do not own: -isystem, so its headers do not flood the build with our warning set.
 THIRDPARTY_INCLUDES	:=	../../external/ini ../../external/HIDDataInterpreter/inc
 #ROMFS	:=	romfs

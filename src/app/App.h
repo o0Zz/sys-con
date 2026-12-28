@@ -4,7 +4,7 @@
 #include "ControlService.h"
 #include "ControllerRegistry.h"
 #include "HdlsSession.h"
-#include "HidMitm.h"
+#include "HidMitmServer.h"
 #include "IFileManager.h"
 #include "NetworkPad.h"
 #include "PowerManager.h"

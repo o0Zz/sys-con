@@ -1,4 +1,4 @@
-#include "SwitchUSBEndpoint.h"
+#include "UsbEndpoint.h"
 #include "UsbHsLock.h"
 #include "Log.h"
 #include <algorithm>

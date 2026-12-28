@@ -1,5 +1,5 @@
 #pragma once
-#include "SwitchUSBEndpoint.h"
+#include "UsbEndpoint.h"
 #include "IUSBInterface.h"
 #include <memory>
 
