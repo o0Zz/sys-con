@@ -41,6 +41,7 @@ src/controllerlib/ │  BaseController  +  11 drivers (drivers/)   │  standalo
                                    │ implemented by
                    ┌───────────────┴─────────────────────────────┐
    src/platform/   │  usb/     UsbDevice/Interface/Endpoint      │  usbHs
+                   │           UsbHsLock                         │  serialises usbHs calls
                    │           UdpDevice/Interface/Endpoint      │  a socket, shaped like USB
                    │  input/   GamepadHandler                    │  the polling thread
                    │           HdlsGamepadHandler                │  pads through hiddbg
@@ -48,7 +49,7 @@ src/controllerlib/ │  BaseController  +  11 drivers (drivers/)   │  standalo
                    │  mitm/    HidMitmServer · sm_mitm           │  the hid MITM (mode=mitm)
                    │           HidSharedMemoryManager            │  its data plane
                    │           MitmGamepadHandler                │  pads with motion, rumble
-                   │  system/  Runtime · Thread · UsbHsLock      │  entry point, threads, locks
+                   │  system/  Runtime · Thread                  │  entry point, threads
                    │           IFileManager · HorizonResult      │  files, Result codes
                    └─────────────────────────────────────────────┘
 ```
