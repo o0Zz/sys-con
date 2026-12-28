@@ -1,6 +1,6 @@
 #include "UdpDevice.h"
 #include "Log.h"
-#include "drivers/NetworkController.h"
+#include "controllerlib/drivers/NetworkController.h"
 
 #include <sys/types.h>
 #include <sys/socket.h>

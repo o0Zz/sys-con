@@ -291,7 +291,7 @@ plugged in, which is the only way to test anything below `src/controllerlib/` au
 
 It is **not** a special case in the pipeline. It is a UDP socket wearing the `IUSBDevice` /
 `IUSBInterface` / `IUSBEndpoint` interfaces (`src/platform/usb/UdpDevice.h`), feeding an
-ordinary `BaseController` subclass (`src/controllerlib/drivers/NetworkController.h`) that
+ordinary `BaseController` subclass (`src/controllerlib/include/controllerlib/drivers/NetworkController.h`) that
 decodes a 44-byte packet (`NetworkPadReport`). So it goes through the same
 `ReadNextBuffer` → `ParseData` → `MapRawInputToNormalized` → handler path as a real pad,
 and `UsbDiscovery`, `ControllerRegistry` and both virtual-pad handlers need to know nothing about it.

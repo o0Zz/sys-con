@@ -1,5 +1,5 @@
 #pragma once
-#include "IUSBEndpoint.h"
+#include "controllerlib/IUSBEndpoint.h"
 #include <gmock/gmock.h>
 
 class MockUSBEndpoint : public controllerlib::IUSBEndpoint

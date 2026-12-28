@@ -1,4 +1,4 @@
-#include "drivers/GenericHIDController.h"
+#include "controllerlib/drivers/GenericHIDController.h"
 #include "HIDReportDescriptor.h"
 #include "HIDJoystick.h"
 #include <string.h>

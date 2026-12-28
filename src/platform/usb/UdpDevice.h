@@ -1,15 +1,15 @@
 #pragma once
 #include <switch.h>
-#include "IUSBDevice.h"
-#include "IUSBInterface.h"
-#include "IUSBEndpoint.h"
+#include "controllerlib/IUSBDevice.h"
+#include "controllerlib/IUSBInterface.h"
+#include "controllerlib/IUSBEndpoint.h"
 #include <memory>
 
 /*
     A UDP socket dressed up as a USB device, so a software-driven controller reaches the
     console through exactly the same path a real one does.
 
-    NetworkController (src/controllerlib/drivers/NetworkController.h) decodes the datagrams,
+    NetworkController (src/controllerlib/include/controllerlib/drivers/NetworkController.h) decodes the datagrams,
     and it is an ordinary BaseController: it wants an IUSBDevice with one IN endpoint it can
     Read() from. Satisfying that interface here, rather than special-casing the pipeline, is what
     keeps UsbDiscovery, ControllerRegistry and both virtual-pad handlers untouched -- and means

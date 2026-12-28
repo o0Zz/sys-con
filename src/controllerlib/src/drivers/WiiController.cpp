@@ -1,4 +1,4 @@
-#include "drivers/WiiController.h"
+#include "controllerlib/drivers/WiiController.h"
 #include <cstring>
 
 namespace controllerlib

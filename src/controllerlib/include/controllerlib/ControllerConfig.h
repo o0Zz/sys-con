@@ -1,7 +1,7 @@
 #pragma once
-#include "AnalogAxis.h"
-#include "GamepadButton.h"
-#include "PinId.h"
+#include "controllerlib/AnalogAxis.h"
+#include "controllerlib/GamepadButton.h"
+#include "controllerlib/PinId.h"
 
 #include <array>
 #include <cstdint>

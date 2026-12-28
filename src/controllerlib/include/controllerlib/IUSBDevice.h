@@ -1,5 +1,5 @@
 #pragma once
-#include "IUSBInterface.h"
+#include "controllerlib/IUSBInterface.h"
 #include <memory>
 #include <vector>
 

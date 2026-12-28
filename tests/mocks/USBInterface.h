@@ -1,5 +1,5 @@
 #pragma once
-#include "IUSBInterface.h"
+#include "controllerlib/IUSBInterface.h"
 #include <gmock/gmock.h>
 
 class MockUSBInterface : public controllerlib::IUSBInterface

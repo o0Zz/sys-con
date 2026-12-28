@@ -2,7 +2,7 @@
 #include "HorizonResult.h"
 #include "Log.h"
 #include "UsbInterface.h"
-#include "ControllerTypes.h"
+#include "controllerlib/ControllerTypes.h"
 #include <algorithm>
 
 using namespace controllerlib;

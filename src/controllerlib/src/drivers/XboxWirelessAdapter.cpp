@@ -1,5 +1,6 @@
-#include "drivers/XboxWirelessAdapter.h"
-#include "drivers/XboxOneController.h"
+#include "controllerlib/drivers/XboxWirelessAdapter.h"
+#include "controllerlib/drivers/XboxOneController.h"
+#include "Mt76.h"
 #include <cstring>
 
 namespace controllerlib

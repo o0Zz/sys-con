@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 
-#include "drivers/GenericHIDController.h"
+#include "controllerlib/drivers/GenericHIDController.h"
 #include "Config.h"
 #include "mocks/Device.h"
 #include "mocks/Logger.h"

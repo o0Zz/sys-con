@@ -8,11 +8,11 @@
 */
 #include <gtest/gtest.h>
 
-#include "drivers/SteamController2026.h"
-#include "drivers/WiiController.h"
-#include "drivers/Xbox360Controller.h"
-#include "drivers/Xbox360WirelessController.h"
-#include "drivers/XboxOneController.h"
+#include "controllerlib/drivers/SteamController2026.h"
+#include "controllerlib/drivers/WiiController.h"
+#include "controllerlib/drivers/Xbox360Controller.h"
+#include "controllerlib/drivers/Xbox360WirelessController.h"
+#include "controllerlib/drivers/XboxOneController.h"
 #include "mocks/Device.h"
 #include "mocks/Logger.h"
 

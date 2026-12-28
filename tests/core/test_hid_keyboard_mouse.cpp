@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "HidKeyboardMouse.h"
+#include "controllerlib/HidKeyboardMouse.h"
 
 using namespace controllerlib;
 

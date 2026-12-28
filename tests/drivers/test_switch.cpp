@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
-#include "drivers/SwitchController.h"
+#include "controllerlib/drivers/SwitchController.h"
 #include "mocks/Device.h"
 #include "mocks/Logger.h"
 #include "mocks/USBEndpoint.h"

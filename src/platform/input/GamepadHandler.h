@@ -1,6 +1,6 @@
 #pragma once
 #include <switch.h>
-#include "IController.h"
+#include "controllerlib/IController.h"
 #include "PadState.h"
 #include "DeviceHandler.h"
 #include "Thread.h"

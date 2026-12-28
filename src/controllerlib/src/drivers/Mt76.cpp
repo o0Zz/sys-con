@@ -5,7 +5,7 @@
  * (https://github.com/medusalix/xow). Register definitions derive from the Linux mt76
  * driver, Copyright (C) Felix Fietkau, Lorenzo Bianconi and others, ISC license.
  */
-#include "drivers/Mt76.h"
+#include "Mt76.h"
 #include <algorithm>
 #include <chrono>
 #include <cstring>

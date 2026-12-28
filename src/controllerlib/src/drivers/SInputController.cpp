@@ -1,4 +1,4 @@
-#include "drivers/SInputController.h"
+#include "controllerlib/drivers/SInputController.h"
 #include <cstring>
 
 namespace controllerlib

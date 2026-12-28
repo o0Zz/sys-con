@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "drivers/NetworkController.h"
+#include "controllerlib/drivers/NetworkController.h"
 #include "mocks/Device.h"
 #include "mocks/Logger.h"
 #include <cstring>

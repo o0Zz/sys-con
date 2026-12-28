@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "drivers/Dualshock3Controller.h"
+#include "controllerlib/drivers/Dualshock3Controller.h"
 #include "mocks/Device.h"
 #include "mocks/Logger.h"
 

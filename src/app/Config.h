@@ -1,8 +1,8 @@
 #pragma once
 
-#include "ControllerConfig.h"
+#include "controllerlib/ControllerConfig.h"
 #include "IFileManager.h"
-#include "ILogger.h"
+#include "controllerlib/ILogger.h"
 #include <cstdint>
 #include <optional>
 #include <string>

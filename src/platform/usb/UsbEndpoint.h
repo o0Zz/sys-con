@@ -1,6 +1,6 @@
 #pragma once
 #include <switch.h>
-#include "IUSBEndpoint.h"
+#include "controllerlib/IUSBEndpoint.h"
 #include "PageAligned.h"
 #include <memory>
 

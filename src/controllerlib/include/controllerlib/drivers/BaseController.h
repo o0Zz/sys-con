@@ -1,6 +1,6 @@
 #pragma once
 
-#include "IController.h"
+#include "controllerlib/IController.h"
 #include <vector>
 
 namespace controllerlib

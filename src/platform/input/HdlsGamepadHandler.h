@@ -1,7 +1,7 @@
 #pragma once
 
 #include <switch.h>
-#include "IController.h"
+#include "controllerlib/IController.h"
 #include "GamepadHandler.h"
 #include "MotionIntegrator.h"
 

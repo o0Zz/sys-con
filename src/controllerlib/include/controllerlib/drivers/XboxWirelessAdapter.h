@@ -1,7 +1,7 @@
 #pragma once
 
-#include "BaseController.h"
-#include "drivers/Mt76.h"
+#include "controllerlib/drivers/BaseController.h"
+#include "controllerlib/IFirmwareSource.h"
 #include <array>
 #include <chrono>
 #include <memory>
@@ -9,6 +9,10 @@
 
 namespace controllerlib
 {
+    class Mt76;
+    struct FirmwareInfo;
+    using MacAddress = std::array<uint8_t, 6>;
+
     // Microsoft's Xbox Wireless Adapter for Windows: an MT7612U radio that speaks GIP to
     // Xbox One and Series controllers over a proprietary 802.11 link. One input per client.
     // Contributed by hagenbui (https://github.com/hagenbui/sys-con-wireless-adapter-xbox).

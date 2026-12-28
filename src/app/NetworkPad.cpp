@@ -1,6 +1,6 @@
 #include "NetworkPad.h"
 #include "Log.h"
-#include "drivers/NetworkController.h"
+#include "controllerlib/drivers/NetworkController.h"
 #include <switch.h>
 
 using namespace controllerlib;

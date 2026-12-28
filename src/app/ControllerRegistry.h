@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Config.h"
-#include "IController.h"
-#include "IUSBDevice.h"
+#include "controllerlib/IController.h"
+#include "controllerlib/IUSBDevice.h"
 #include <switch.h>
 #include <atomic>
 #include <memory>

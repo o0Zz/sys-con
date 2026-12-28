@@ -5,7 +5,7 @@
 */
 #include <gtest/gtest.h>
 
-#include "Status.h"
+#include "controllerlib/Status.h"
 
 #include <cstring>
 #include <set>

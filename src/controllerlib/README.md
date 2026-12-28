@@ -31,7 +31,8 @@ add_subdirectory(path/to/controllerlib)
 target_link_libraries(MyApp PRIVATE ControllerLib)
 ```
 
-That is the whole contract. The target carries its own include path and its own C++20
+That is the whole contract. The target carries its own include path (`include/`, so every
+header is reached as `"controllerlib/..."` and cannot collide with one of the host's) and its own C++20
 requirement, and its warning flags are `PRIVATE`, so a host keeps its own warning policy.
 Nothing in `CMakeLists.txt` reads a variable, macro or target defined by a parent project —
 if that ever stops being true, the standalone configure above breaks and says so.
@@ -58,6 +59,7 @@ If the search fails, the error lists every location it tried.
 | `IUSBInterface` | a claimed interface on that device |
 | `IUSBEndpoint` | a bulk/interrupt endpoint, read and write |
 | `ILogger` | wherever its logs go |
+| `IFirmwareSource` | the firmware image `XboxWirelessAdapter` uploads (only that driver needs one) |
 
 Nothing else crosses the boundary. This is what lets the drivers be unit-tested on a PC
 against gmock fakes, with no hardware and no emulator.
@@ -65,7 +67,7 @@ against gmock fakes, with no hardware and no emulator.
 ## What the host gets
 
 ```cpp
-#include "Controllers.h"
+#include "controllerlib/Controllers.h"
 
 controllerlib::ControllerConfig config;   // pin/axis mapping, deadzones, combos
 auto controller = std::make_unique<controllerlib::Xbox360Controller>(
@@ -92,24 +94,30 @@ into everything downstream.
 
 ```
 controllerlib/
-  Status.h/.cpp         the library's only error type
-  IController.h         the driver interface + normalized output
-  ControllerTypes.h     buffer-size limits, ControllerFeature, rumble types
-  IUSBDevice/Interface/Endpoint.h, ILogger.h    what the host implements
-  ControllerConfig.h    mapping, deadzones, combos
-  PinId.h               physical input pin (what a driver reports)
-  GamepadButton.h       normalized button (what the host consumes)
-  AnalogAxis.h          normalized axis
-  EnumArray.h           array indexable only by one enum type
-  Controllers.h         convenience header: every driver
-  drivers/              BaseController + one file per controller family
+  include/controllerlib/        the public API, the only include path a host gets
+    Status.h                    the library's only error type
+    IController.h               the driver interface + normalized output
+    ControllerTypes.h           buffer-size limits, ControllerFeature, rumble types
+    IUSBDevice/Interface/Endpoint.h, ILogger.h, IFirmwareSource.h
+                                what the host implements
+    ControllerConfig.h          mapping, deadzones, combos
+    PinId.h                     physical input pin (what a driver reports)
+    GamepadButton.h             normalized button (what the host consumes)
+    AnalogAxis.h                normalized axis
+    EnumArray.h                 array indexable only by one enum type
+    HidKeyboardMouse.h          boot/report-protocol keyboard and mouse decoders
+    Controllers.h               convenience header: every driver
+    drivers/                    BaseController + one class per controller family
+  src/                          the implementation; nothing here is reachable from a host
+    drivers/                    the drivers, and Mt76 (the adapter's radio, private)
 ```
 
 ## Adding a driver
 
 Add the new code inside `namespace controllerlib`, like everything else here. Subclass
 `BaseController`, implement `ParseData()` to decode the device's report into
-`RawInputData` (buttons by **pin**, analog by **axis**), and add the `.cpp` to `SRC_FILES`
-in `CMakeLists.txt` and the header to `Controllers.h`. `BaseController` does the rest:
+`RawInputData` (buttons by **pin**, analog by **axis**), put the header in
+`include/controllerlib/drivers/` and the `.cpp` in `src/drivers/`, and add the `.cpp` to
+`SRC_FILES` in `CMakeLists.txt` and the header to `Controllers.h`. `BaseController` does the rest:
 endpoint selection, draining to the freshest report, deadzone, scaling, pin-to-button
 mapping and combo simulation.

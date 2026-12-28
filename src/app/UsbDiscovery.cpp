@@ -1,6 +1,6 @@
 #include "UsbDiscovery.h"
-#include "Controllers.h"
-#include "HidKeyboardMouse.h"
+#include "controllerlib/Controllers.h"
+#include "controllerlib/HidKeyboardMouse.h"
 #include "HorizonResult.h"
 #include "Log.h"
 #include "UsbDevice.h"

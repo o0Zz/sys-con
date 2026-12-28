@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 
-#include "drivers/BaseController.h"
+#include "controllerlib/drivers/BaseController.h"
 #include "mocks/Device.h"
 #include "mocks/Logger.h"
 #include "mocks/USBEndpoint.h"

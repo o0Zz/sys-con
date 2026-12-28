@@ -1,6 +1,6 @@
 #pragma once
 
-#include "EnumArray.h"
+#include "controllerlib/EnumArray.h"
 
 #include <array>
 #include <cstddef>

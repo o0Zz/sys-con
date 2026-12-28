@@ -15,7 +15,7 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 
-#include "drivers/NetworkController.h"
+#include "controllerlib/drivers/NetworkController.h"
 #include "Config.h"
 #include "StdFileManager.h"
 #include "mocks/Device.h"

@@ -127,7 +127,7 @@ Read the result from `signals`, not from the fact that the command returned:
 about the build once `doctor` says the pad is enabled.
 
 The wire format comes from `tools/networkpad.py` and must agree with
-`src/controllerlib/drivers/NetworkController.h` — if a pad stops registering
+`src/controllerlib/include/controllerlib/drivers/NetworkController.h` — if a pad stops registering
 after a change to that header, suspect the struct, not the console.
 
 ## 5. Repeating

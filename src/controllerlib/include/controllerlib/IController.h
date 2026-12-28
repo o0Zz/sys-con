@@ -1,9 +1,9 @@
 #pragma once
-#include "IUSBDevice.h"
-#include "ILogger.h"
-#include "ControllerTypes.h"
-#include "ControllerConfig.h"
-#include "Status.h"
+#include "controllerlib/IUSBDevice.h"
+#include "controllerlib/ILogger.h"
+#include "controllerlib/ControllerTypes.h"
+#include "controllerlib/ControllerConfig.h"
+#include "controllerlib/Status.h"
 
 namespace controllerlib
 {

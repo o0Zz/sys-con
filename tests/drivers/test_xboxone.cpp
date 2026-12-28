@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
-#include "drivers/XboxOneController.h"
+#include "controllerlib/drivers/XboxOneController.h"
 #include "mocks/Logger.h"
 #include "mocks/Device.h"
 #include "mocks/USBInterface.h"

@@ -2,7 +2,7 @@
 
 #include <switch.h>
 
-#include "IController.h"
+#include "controllerlib/IController.h"
 #include "MotionIntegrator.h"
 #include "PadState.h"
 #include "Thread.h"

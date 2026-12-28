@@ -74,7 +74,7 @@ Controller connects, all buttons/sticks/triggers map correctly per the `[xbox360
 no crash.
 
 **If this test fails, investigate:**
-[Xbox360Controller.cpp](../src/controllerlib/drivers/Xbox360Controller.cpp).
+[Xbox360Controller.cpp](../src/controllerlib/src/drivers/Xbox360Controller.cpp).
 
 ---
 
@@ -90,9 +90,9 @@ Controller is detected as a generic HID device, dpad and sticks work, buttons ar
 reported. No crash.
 
 **If this test fails, investigate:**
-[GenericHIDController.cpp](../src/controllerlib/drivers/GenericHIDController.cpp)
+[GenericHIDController.cpp](../src/controllerlib/src/drivers/GenericHIDController.cpp)
 (HID report-descriptor parsing) and the shared
-[BaseController.cpp](../src/controllerlib/drivers/BaseController.cpp).
+[BaseController.cpp](../src/controllerlib/src/drivers/BaseController.cpp).
 
 ---
 
@@ -108,7 +108,7 @@ reported. No crash.
 The paired pad appears as a connected controller and all inputs work. No crash.
 
 **If this test fails, investigate:**
-[Xbox360WirelessController.cpp](../src/controllerlib/drivers/Xbox360WirelessController.cpp)
+[Xbox360WirelessController.cpp](../src/controllerlib/src/drivers/Xbox360WirelessController.cpp)
 and the device-attach path in [UsbDiscovery.cpp](../src/app/UsbDiscovery.cpp).
 
 ---
@@ -141,7 +141,7 @@ The controller reconnects and works exactly as in TC5. No crash, no duplicate en
 **If this test fails, investigate:**
 [ControllerRegistry.cpp](../src/app/ControllerRegistry.cpp) (stale state
 not released on TC6) and
-[Xbox360WirelessController.cpp](../src/controllerlib/drivers/Xbox360WirelessController.cpp).
+[Xbox360WirelessController.cpp](../src/controllerlib/src/drivers/Xbox360WirelessController.cpp).
 
 ---
 
@@ -158,8 +158,8 @@ no truncated/garbled input.
 
 **If this test fails, investigate:**
 Report/buffer sizing in
-[GenericHIDController.cpp](../src/controllerlib/drivers/GenericHIDController.cpp)
-and [ControllerConfig.h](../src/controllerlib/ControllerConfig.h) (undersized input
+[GenericHIDController.cpp](../src/controllerlib/src/drivers/GenericHIDController.cpp)
+and [ControllerConfig.h](../src/controllerlib/include/controllerlib/ControllerConfig.h) (undersized input
 buffer would truncate the large DS4 report).
 
 ---
@@ -244,7 +244,7 @@ A crash here means that stack is likely undersized.
 **If this test fails, investigate:**
 [NetworkPad.cpp](../src/app/NetworkPad.cpp) (`AddPad`),
 [UdpDevice.cpp](../src/platform/usb/UdpDevice.cpp) and
-[NetworkController.cpp](../src/controllerlib/drivers/NetworkController.cpp).
+[NetworkController.cpp](../src/controllerlib/src/drivers/NetworkController.cpp).
 
 ---
 

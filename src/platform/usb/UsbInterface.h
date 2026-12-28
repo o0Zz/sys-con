@@ -1,6 +1,6 @@
 #pragma once
 #include "UsbEndpoint.h"
-#include "IUSBInterface.h"
+#include "controllerlib/IUSBInterface.h"
 #include <memory>
 
 namespace syscon

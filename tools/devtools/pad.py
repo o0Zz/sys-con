@@ -3,7 +3,7 @@
 sys-con can create a virtual pad that is driven over UDP (`network_controller=1`
 in config.ini). The wire format lives in tools/networkpad.py, which is imported
 rather than reimplemented here: the packet layout has to agree with
-src/controllerlib/drivers/NetworkController.h, and two copies of that struct
+src/controllerlib/include/controllerlib/drivers/NetworkController.h, and two copies of that struct
 would drift.
 
 What this buys the loop is a much stronger definition of "healthy". Without it

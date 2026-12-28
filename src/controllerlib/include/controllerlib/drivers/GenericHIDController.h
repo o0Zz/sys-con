@@ -1,6 +1,6 @@
 #pragma once
 
-#include "BaseController.h"
+#include "controllerlib/drivers/BaseController.h"
 #include <memory>
 
 // HIDJoystick belongs to HIDDataInterpreter and lives in the global namespace. The

@@ -4,7 +4,7 @@
 #include <cstring>
 #include <thread>
 
-#include "drivers/SteamController2026.h"
+#include "controllerlib/drivers/SteamController2026.h"
 #include "mocks/Device.h"
 #include "mocks/Logger.h"
 #include "mocks/USBInterface.h"

@@ -1,6 +1,6 @@
 #pragma once
 #include <switch.h>
-#include "IUSBDevice.h"
+#include "controllerlib/IUSBDevice.h"
 #include "UsbInterface.h"
 
 namespace syscon

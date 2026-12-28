@@ -62,7 +62,11 @@ target_compile_definitions(SysConTests PRIVATE
     CONFIG_FULLPATH_PROJECT="${CMAKE_CURRENT_SOURCE_DIR}/../src/app/config.ini"
 )
 
-target_include_directories(SysConTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+# The library's private sources too: the adapter test drives Mt76, which is not public API.
+target_include_directories(SysConTests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/controllerlib/src
+)
 
 include(GoogleTest)
 gtest_discover_tests(SysConTests) # discovers tests by asking the compiled test executable to enumerate its tests

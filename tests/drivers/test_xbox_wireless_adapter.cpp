@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
-#include "drivers/XboxWirelessAdapter.h"
+#include "controllerlib/drivers/XboxWirelessAdapter.h"
+#include "drivers/Mt76.h"
 #include "mocks/Logger.h"
 #include <algorithm>
 #include <cstring>

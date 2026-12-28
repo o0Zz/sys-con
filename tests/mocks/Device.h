@@ -1,5 +1,5 @@
 #pragma once
-#include "IUSBDevice.h"
+#include "controllerlib/IUSBDevice.h"
 #include "USBInterface.h"
 
 class MockDevice : public controllerlib::IUSBDevice

@@ -1,4 +1,4 @@
-#include "drivers/XboxController.h"
+#include "controllerlib/drivers/XboxController.h"
 
 namespace controllerlib
 {

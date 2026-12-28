@@ -2,7 +2,7 @@
 
 #include <switch.h>
 #include "DeviceHandler.h"
-#include "HidKeyboardMouse.h"
+#include "controllerlib/HidKeyboardMouse.h"
 #include "Thread.h"
 #include <memory>
 

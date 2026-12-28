@@ -138,6 +138,7 @@ set(HEADER_FILES
     include/controllerlib/EnumArray.h
     include/controllerlib/GamepadButton.h
     include/controllerlib/HidKeyboardMouse.h
+    include/controllerlib/IFirmwareSource.h
     include/controllerlib/IController.h
     include/controllerlib/ILogger.h
     include/controllerlib/IUSBDevice.h
@@ -175,9 +176,9 @@ set_target_properties(ControllerLib PROPERTIES
 # and includes HIDJoystick.h, so the include path has to reach consumers.
 target_link_libraries(ControllerLib PUBLIC HIDDataInterpreterLib)
 
-target_include_directories(ControllerLib
-    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include/controllerlib ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
+# Consumers include "controllerlib/...": only include/ is exposed, so a library header can
+# never collide with one of the host's, and nothing under src/ is reachable from outside.
+target_include_directories(ControllerLib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 # Warnings are PRIVATE and owned by this library: a host that embeds it keeps its own
 # warning policy rather than inheriting this one, and this one applies whether the library

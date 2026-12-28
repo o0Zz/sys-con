@@ -1,4 +1,4 @@
-#include "drivers/Dualshock3Controller.h"
+#include "controllerlib/drivers/Dualshock3Controller.h"
 
 #define LED_PERMANENT 0xff, 0x27, 0x00, 0x00, 0x32
 

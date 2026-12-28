@@ -1,4 +1,4 @@
-#include "HidKeyboardMouse.h"
+#include "controllerlib/HidKeyboardMouse.h"
 #include "HIDReportDescriptor.h"
 #include "HIDKeyboard.h"
 #include "HIDMouse.h"

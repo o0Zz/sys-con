@@ -1,7 +1,7 @@
 #pragma once
 
-#include "BaseController.h"
-#include "drivers/Xbox360Controller.h"
+#include "controllerlib/drivers/BaseController.h"
+#include "controllerlib/drivers/Xbox360Controller.h"
 
 namespace controllerlib
 {

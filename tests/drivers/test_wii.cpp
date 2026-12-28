@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "drivers/WiiController.h"
+#include "controllerlib/drivers/WiiController.h"
 #include "mocks/Device.h"
 #include "mocks/Logger.h"
 

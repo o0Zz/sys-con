@@ -1,4 +1,4 @@
-#include "drivers/SteamController2026.h"
+#include "controllerlib/drivers/SteamController2026.h"
 
 namespace controllerlib
 {

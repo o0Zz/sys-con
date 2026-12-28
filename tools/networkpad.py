@@ -33,7 +33,7 @@ becomes the pad -- arrows are the d-pad, WASD/ZQSD the left stick, IJKL the righ
 Enter is A and Backspace is B. Press ? there for the full map.
 
 The wire format is defined by NetworkPadReport in
-src/controllerlib/drivers/NetworkController.h, which is also where the button numbering
+src/controllerlib/include/controllerlib/drivers/NetworkController.h, which is also where the button numbering
 below comes from. The two have to agree; test_network_report_is_44_bytes pins the size.
 
 Motion uses SDL's sensor convention (+X right, +Y up, +Z toward the player; accel in
@@ -51,7 +51,7 @@ MAGIC = 0x504E4353  # 'SCNP'
 VERSION = 1
 DEFAULT_PORT = 56789
 
-# GamepadButton, from src/controllerlib/GamepadButton.h. The value is both the bit
+# GamepadButton, from src/controllerlib/include/controllerlib/GamepadButton.h. The value is both the bit
 # position in the packet and the pin number the [network] profile maps.
 BUTTONS = {
     "X": 1,

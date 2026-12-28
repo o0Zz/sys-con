@@ -1,4 +1,4 @@
-#include "drivers/Xbox360WirelessController.h"
+#include "controllerlib/drivers/Xbox360WirelessController.h"
 
 namespace controllerlib
 {

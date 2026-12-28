@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "drivers/Xbox360WirelessController.h"
+#include "controllerlib/drivers/Xbox360WirelessController.h"
 #include "mocks/Logger.h"
 #include "mocks/USBEndpoint.h"
 #include "mocks/USBInterface.h"
