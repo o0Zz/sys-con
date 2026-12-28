@@ -8,7 +8,8 @@
 namespace syscon
 {
     /*
-        A libnx thread that owns its stack and is stopped and joined by its destructor.
+        A libnx thread that owns its stack, allocated by the first Start(), and is stopped and
+        joined by its destructor.
 
         The body polls IsStopRequested() or waits on StopWaiter(). Stop() signals both and also
         cancels the thread's current wait, for a body blocked in svcReplyAndReceive or a USB

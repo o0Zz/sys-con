@@ -14,8 +14,7 @@ namespace syscon
     }
 
     Thread::Thread(size_t stack_size, int priority, int core)
-        : m_stack(static_cast<u8 *>(::operator new[](stack_size, StackAlignment))),
-          m_stack_size(stack_size),
+        : m_stack_size(stack_size),
           m_priority(priority),
           m_core(core)
     {
@@ -29,6 +28,9 @@ namespace syscon
 
     Result Thread::Start(std::function<void()> body)
     {
+        if (!m_stack)
+            m_stack.reset(static_cast<u8 *>(::operator new[](m_stack_size, StackAlignment)));
+
         m_body = std::move(body);
         m_stop_requested = false;
         ueventClear(&m_stop_event);
