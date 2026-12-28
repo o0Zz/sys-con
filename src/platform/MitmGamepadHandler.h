@@ -9,12 +9,12 @@ namespace syscon
     {
     private:
         // Null for a sideways Joy-Con, which has neither motion nor rumble here.
-        std::array<std::shared_ptr<HidSharedMemoryController>, CONTROLLER_MAX_INPUTS> m_controllers;
-        std::array<controllerlib::RumbleValue, CONTROLLER_MAX_INPUTS> m_last_rumble{};
+        std::array<std::shared_ptr<HidSharedMemoryController>, controllerlib::MaxControllerInputs> m_controllers;
+        std::array<controllerlib::RumbleValue, controllerlib::MaxControllerInputs> m_last_rumble{};
 
         // The hiddbg device behind each input: the pad every client sees, through the real hid.
-        std::array<HiddbgHdlsHandle, CONTROLLER_MAX_INPUTS> m_hdls_handles{};
-        std::array<HiddbgHdlsState, CONTROLLER_MAX_INPUTS> m_hdls_states{};
+        std::array<HiddbgHdlsHandle, controllerlib::MaxControllerInputs> m_hdls_handles{};
+        std::array<HiddbgHdlsState, controllerlib::MaxControllerInputs> m_hdls_states{};
 
     protected:
         bool IsControllerAttached(uint16_t input_idx) override;

@@ -7,14 +7,14 @@
 #include <cstdint>
 #include <string>
 
-#define MAX_PIN_BY_BUTTONS 2
-
-#define MAX_CONTROLLER_COMBO 16
-
-#define MAX_RUMBLE_PACKET_SIZE 64
-
 namespace controllerlib
 {
+    constexpr int MaxPinsPerButton = 2;
+
+    constexpr int MaxCombos = 16;
+
+    constexpr int MaxRumblePacketSize = 64;
+
     union RGBAColor
     {
         struct
@@ -69,7 +69,7 @@ namespace controllerlib
 
     struct ControllerRumbleConfig
     {
-        std::array<uint8_t, MAX_RUMBLE_PACKET_SIZE> packet{};
+        std::array<uint8_t, MaxRumblePacketSize> packet{};
         uint8_t packetSize{0};
         ControllerRumbleField low;
         ControllerRumbleField high;
@@ -98,8 +98,8 @@ namespace controllerlib
         AnalogPercentages analogDeadzonePercent{0};
         AnalogPercentages analogFactorPercent{100};
 
-        // Each button can be driven by up to MAX_PIN_BY_BUTTONS pins; 0 means unmapped.
-        EnumArray<GamepadButton, std::array<PinId, MAX_PIN_BY_BUTTONS>, GamepadButtonCount> buttonsPin{};
+        // Each button can be driven by up to MaxPinsPerButton pins; 0 means unmapped.
+        EnumArray<GamepadButton, std::array<PinId, MaxPinsPerButton>, GamepadButtonCount> buttonsPin{};
 
         bool buttonsAnalogUsed{false};
         EnumArray<GamepadButton, ControllerAnalogConfig, GamepadButtonCount> buttonsAnalog{};
@@ -108,7 +108,7 @@ namespace controllerlib
         // or deflects fully while a pin-bound button is held; the button then sends no press.
         EnumArray<GamepadButton, GamepadButton, GamepadButtonCount> stickSource{};
 
-        ControllerComboConfig simulateCombos[MAX_CONTROLLER_COMBO];
+        ControllerComboConfig simulateCombos[MaxCombos];
 
         // Only used by drivers that have no rumble of their own, GenericHIDController above all.
         ControllerRumbleConfig rumble;
@@ -128,13 +128,13 @@ namespace controllerlib
             buttonsAnalogUsed = other.buttonsAnalogUsed;
             buttonsAnalog = other.buttonsAnalog;
             stickSource = other.stickSource;
-            for (int i = 0; i < MAX_CONTROLLER_COMBO; i++)
+            for (int i = 0; i < MaxCombos; i++)
                 simulateCombos[i] = other.simulateCombos[i];
         }
 
         ControllerConfig()
         {
-            for (int i = 0; i < MAX_CONTROLLER_COMBO; i++)
+            for (int i = 0; i < MaxCombos; i++)
             {
                 simulateCombos[i].buttonSimulated = GamepadButton::NONE;
                 for (int j = 0; j < 2; j++)

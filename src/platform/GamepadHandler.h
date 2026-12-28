@@ -22,7 +22,7 @@ namespace syscon
     class GamepadHandler : public DeviceHandler
     {
     protected:
-        GamepadInput m_inputs[CONTROLLER_MAX_INPUTS];
+        GamepadInput m_inputs[controllerlib::MaxControllerInputs];
         std::unique_ptr<controllerlib::IController> m_controller;
         int32_t m_polling_timeout_ms;
         Thread m_thread;

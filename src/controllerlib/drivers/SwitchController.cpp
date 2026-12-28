@@ -3,16 +3,16 @@
 #include <cmath>
 #include <cstring>
 
-#define SWITCH_INPUT_BUFFER_SIZE 64
-
-#define SWITCH_OUTPUT_ID_SUBCOMMAND    0x01
-#define SWITCH_OUTPUT_ID_RUMBLE        0x10
-#define SWITCH_SUBCMD_ENABLE_IMU       0x40
-#define SWITCH_SUBCMD_ENABLE_VIBRATION 0x48
-
 namespace controllerlib
 {
-    static_assert(SWITCH_INPUT_BUFFER_SIZE == 64, "Input byte for switch as to be 64 bytes long");
+    constexpr size_t InputBufferSize = 64;
+
+    constexpr uint8_t OutputIdSubcommand = 0x01;
+    constexpr uint8_t OutputIdRumble = 0x10;
+    constexpr uint8_t SubcommandEnableImu = 0x40;
+    constexpr uint8_t SubcommandEnableVibration = 0x48;
+
+    static_assert(InputBufferSize == 64, "Input byte for switch as to be 64 bytes long");
 
     SwitchController::SwitchController(std::unique_ptr<IUSBDevice> &&device, const ControllerConfig &config, std::unique_ptr<ILogger> &&logger)
         : BaseController(std::move(device), config, std::move(logger))
@@ -41,15 +41,15 @@ namespace controllerlib
            it (the old pre-handshake flush) makes usb:hs stall the very first OUT for ~33 s on
            pads that already stream 0x30 reports at enumeration (HOJA). Stale 81 xx / 0x30
            reports need no draining: ParseData discards anything that is not 0x30. */
-        uint8_t initPacket1[SWITCH_INPUT_BUFFER_SIZE]{0x80, 0x02};
+        uint8_t initPacket1[InputBufferSize]{0x80, 0x02};
         (void)m_outPipe[0]->Write(initPacket1, sizeof(initPacket1));
 
-        uint8_t buffer[SWITCH_INPUT_BUFFER_SIZE]{0x00};
+        uint8_t buffer[InputBufferSize]{0x00};
         size_t size = sizeof(buffer);
         (void)m_inPipe[0]->Read(buffer, &size, 500 * 1000 /*timeout_us*/);
 
         // Forces the Joy-Con or Pro Controller to only talk over USB HID without any timeouts.
-        uint8_t initPacket2_ForceToUSB[SWITCH_INPUT_BUFFER_SIZE]{0x80, 0x04};
+        uint8_t initPacket2_ForceToUSB[InputBufferSize]{0x80, 0x04};
         (void)m_outPipe[0]->Write(initPacket2_ForceToUSB, sizeof(initPacket2_ForceToUSB));
 
         size = sizeof(buffer);
@@ -57,10 +57,10 @@ namespace controllerlib
 
         // The motors ignore every rumble report until this subcommand turns them on.
         uint8_t enableVibration[]{
-            SWITCH_OUTPUT_ID_SUBCOMMAND, (uint8_t)(m_packet_counter++ & 0x0F),
+            OutputIdSubcommand, (uint8_t)(m_packet_counter++ & 0x0F),
             0x00, 0x01, 0x40, 0x40,
             0x00, 0x01, 0x40, 0x40,
-            SWITCH_SUBCMD_ENABLE_VIBRATION, 0x01};
+            SubcommandEnableVibration, 0x01};
         (void)m_outPipe[0]->Write(enableVibration, sizeof(enableVibration));
 
         size = sizeof(buffer);
@@ -68,10 +68,10 @@ namespace controllerlib
 
         // 0x30 reports carry zeroed IMU samples until this subcommand turns the sensor on.
         uint8_t enableIMU[]{
-            SWITCH_OUTPUT_ID_SUBCOMMAND, (uint8_t)(m_packet_counter++ & 0x0F),
+            OutputIdSubcommand, (uint8_t)(m_packet_counter++ & 0x0F),
             0x00, 0x01, 0x40, 0x40,
             0x00, 0x01, 0x40, 0x40,
-            SWITCH_SUBCMD_ENABLE_IMU, 0x01};
+            SubcommandEnableImu, 0x01};
         (void)m_outPipe[0]->Write(enableIMU, sizeof(enableIMU));
 
         return Status::Success;
@@ -150,7 +150,7 @@ namespace controllerlib
         if (m_outPipe.empty())
             return Status::InvalidEndpoint;
 
-        uint8_t rumblePacket[10]{SWITCH_OUTPUT_ID_RUMBLE, (uint8_t)(m_packet_counter++ & 0x0F)};
+        uint8_t rumblePacket[10]{OutputIdRumble, (uint8_t)(m_packet_counter++ & 0x0F)};
         EncodeRumble(&rumblePacket[2], rumble.left);
         EncodeRumble(&rumblePacket[6], rumble.right);
 
@@ -236,6 +236,6 @@ namespace controllerlib
 
     size_t SwitchController::GetMaxInputBufferSize()
     {
-        return SWITCH_INPUT_BUFFER_SIZE;
+        return InputBufferSize;
     }
 } // namespace controllerlib

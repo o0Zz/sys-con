@@ -237,7 +237,7 @@ Condensed from [TestPlan.md](TestPlan.md), which carries the full manual test ma
 | Unknown pad not auto-added to `config.ini` | `Config.cpp` (`ConfigFile::AppendController`), `ini.h` |
 | A specific pad misreports buttons/axes | that driver's `ParseData`, then `BaseController` |
 | Generic/HID pad not detected | `GenericHIDController.cpp` (report-descriptor parsing) |
-| Large reports truncated (e.g. DS4) | `CONTROLLER_INPUT_BUFFER_SIZE`, `GetMaxInputBufferSize()` |
+| Large reports truncated (e.g. DS4) | `ControllerInputBufferSize`, `GetMaxInputBufferSize()` |
 | Pad not detected on plug | `UsbDiscovery.cpp` (`WatchArrivals`, `StartDevice`) |
 | Pad stays after unplug / ghost pad | `UsbDiscovery.cpp` (`WatchRemovals`), `ControllerRegistry.cpp` |
 | Replug leaves stale state | `ControllerRegistry.cpp`, `Xbox360WirelessController.cpp` |

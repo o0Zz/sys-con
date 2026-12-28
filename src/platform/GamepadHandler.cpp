@@ -269,10 +269,10 @@ namespace syscon
 
         Status read_rc = m_controller->ReadInput(&buttonData, &input_idx, timeout_us);
 
-        if (input_idx >= CONTROLLER_MAX_INPUTS)
+        if (input_idx >= MaxControllerInputs)
         {
             /*
-                Input_idx can be bigger than CONTROLLER_MAX_INPUTS if the controller has more usb endpoint than CONTROLLER_MAX_INPUTS.
+                Input_idx can be bigger than MaxControllerInputs if the controller has more usb endpoint than MaxControllerInputs.
                 This case happen with Steam Controller and puck that report 5 usb Endpoint
             */
             LogDebug("GamepadHandler[%04x-%04x] Invalid input index: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);

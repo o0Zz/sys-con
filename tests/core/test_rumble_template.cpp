@@ -172,14 +172,14 @@ TEST(RumbleTemplate, test_packet_cannot_exceed_the_buffer)
     // A placeholder run is the one thing that is not a byte-at-a-time append, so it is the
     // one that can walk past the end.
     EXPECT_TRUE(syscon::ParseRumbleTemplate("00*62 LLLL", &rumble));
-    EXPECT_EQ(rumble.packetSize, MAX_RUMBLE_PACKET_SIZE);
+    EXPECT_EQ(rumble.packetSize, MaxRumblePacketSize);
 
     EXPECT_FALSE(syscon::ParseRumbleTemplate("00*63 LLLL", &rumble));
     EXPECT_FALSE(syscon::ParseRumbleTemplate("00*62 LLLL RR", &rumble));
     EXPECT_FALSE(syscon::ParseRumbleTemplate("00*63 LL 00*2", &rumble));
 
     EXPECT_TRUE(syscon::ParseRumbleTemplate("LL AB*63", &rumble));
-    EXPECT_EQ(rumble.packetSize, MAX_RUMBLE_PACKET_SIZE);
+    EXPECT_EQ(rumble.packetSize, MaxRumblePacketSize);
 }
 
 TEST(RumbleTemplate, test_repeat_count_cannot_overflow)

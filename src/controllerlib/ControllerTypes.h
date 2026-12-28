@@ -3,12 +3,12 @@
 #include <algorithm>
 #include <stdint.h>
 
-#define CONTROLLER_MAX_INPUTS             4
-#define CONTROLLER_INPUT_BUFFER_SIZE      256
-#define CONTROLLER_HID_REPORT_BUFFER_SIZE 512
-
 namespace controllerlib
 {
+    constexpr int MaxControllerInputs = 4;
+    constexpr size_t ControllerInputBufferSize = 256;
+    constexpr size_t HidReportBufferSize = 512;
+
     // What a driver can do beyond reporting buttons and axes. Queried through IController::Support().
     enum ControllerFeature : uint8_t
     {

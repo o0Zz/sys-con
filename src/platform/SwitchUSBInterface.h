@@ -3,15 +3,16 @@
 #include "IUSBInterface.h"
 #include <memory>
 
-#define SWITCH_USB_MAX_ENDPOINTS 15
-
 class SwitchUSBInterface : public controllerlib::IUSBInterface
 {
+public:
+    static constexpr size_t MaxEndpoints = 15;
+
 private:
     UsbHsClientIfSession m_session;
     UsbHsInterface m_interface;
-    std::unique_ptr<controllerlib::IUSBEndpoint> m_in_endpoints[SWITCH_USB_MAX_ENDPOINTS];
-    std::unique_ptr<controllerlib::IUSBEndpoint> m_out_endpoints[SWITCH_USB_MAX_ENDPOINTS];
+    std::unique_ptr<controllerlib::IUSBEndpoint> m_in_endpoints[MaxEndpoints];
+    std::unique_ptr<controllerlib::IUSBEndpoint> m_out_endpoints[MaxEndpoints];
 
 public:
     SwitchUSBInterface(UsbHsInterface &interface);

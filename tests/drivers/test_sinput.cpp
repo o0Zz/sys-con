@@ -30,17 +30,17 @@ namespace
         Report()
         {
             memset(m_bytes, 0, sizeof(m_bytes));
-            Data()->report_id = SINPUT_REPORT_ID_INPUT;
+            Data()->report_id = SInputReportIdInput;
             Data()->trigger_l = INT16_MIN;
             Data()->trigger_r = INT16_MIN;
         }
 
         SInputButtonData *Data() { return reinterpret_cast<SInputButtonData *>(m_bytes); }
         uint8_t *Bytes() { return m_bytes; }
-        static constexpr size_t Size = SINPUT_INPUT_BUFFER_SIZE;
+        static constexpr size_t Size = SInputInputBufferSize;
 
     private:
-        uint8_t m_bytes[SINPUT_INPUT_BUFFER_SIZE];
+        uint8_t m_bytes[SInputInputBufferSize];
     };
 } // namespace
 
@@ -142,7 +142,7 @@ TEST(Controller, test_sinput_command_reply_is_ignored)
     SInputController controller = MakeController();
 
     Report report;
-    report.Data()->report_id = SINPUT_REPORT_ID_REPLY;
+    report.Data()->report_id = SInputReportIdReply;
 
     EXPECT_EQ(controller.ParseData(report.Bytes(), Report::Size, &rawData, &input_idx), Status::NothingTodo);
 }
@@ -151,7 +151,7 @@ namespace
 {
     void FeedFeaturesReply(SInputController &controller, uint8_t feature_flags, uint16_t accel_range_g, uint16_t gyro_range_dps)
     {
-        uint8_t reply[SINPUT_INPUT_BUFFER_SIZE]{SINPUT_REPORT_ID_REPLY, SINPUT_COMMAND_FEATURES};
+        uint8_t reply[SInputInputBufferSize]{SInputReportIdReply, SInputCommandFeatures};
         SInputFeatures features{};
         features.feature_flags_0 = feature_flags;
         features.accel_range_g = accel_range_g;
@@ -185,7 +185,7 @@ TEST(Controller, test_sinput_motion_scaled_by_reported_ranges)
     uint16_t input_idx = 0;
     SInputController controller = MakeController();
 
-    FeedFeaturesReply(controller, SINPUT_FEATURE_ACCELEROMETER | SINPUT_FEATURE_GYROSCOPE, 8, 2000);
+    FeedFeaturesReply(controller, SInputFeatureAccelerometer | SInputFeatureGyroscope, 8, 2000);
     EXPECT_TRUE(controller.Support(SUPPORTS_MOTION));
 
     Report report;
@@ -232,7 +232,7 @@ TEST(Controller, test_sinput_rumble)
     EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
     EXPECT_CALL(*mockUSBEndpointOut, Open).WillOnce(testing::Return(Status::Success));
 
-    uint8_t featuresCommand[SINPUT_COMMAND_BUFFER_SIZE]{SINPUT_REPORT_ID_COMMAND, SINPUT_COMMAND_FEATURES};
+    uint8_t featuresCommand[SInputCommandBufferSize]{SInputReportIdCommand, SInputCommandFeatures};
     EXPECT_CALL(*mockUSBEndpointOut, Write(BufferMatches(featuresCommand, sizeof(featuresCommand)), sizeof(featuresCommand)))
         .Times(1)
         .WillOnce(testing::Return(Status::Success));
@@ -246,9 +246,9 @@ TEST(Controller, test_sinput_rumble)
             return Status::Success;
         }))
         .WillOnce(testing::Invoke([](uint8_t *outBuffer, size_t *size, uint64_t) {
-            uint8_t reply[SINPUT_INPUT_BUFFER_SIZE]{SINPUT_REPORT_ID_REPLY, SINPUT_COMMAND_FEATURES};
+            uint8_t reply[SInputInputBufferSize]{SInputReportIdReply, SInputCommandFeatures};
             SInputFeatures features{};
-            features.feature_flags_0 = SINPUT_FEATURE_GYROSCOPE;
+            features.feature_flags_0 = SInputFeatureGyroscope;
             features.accel_range_g = 8;
             features.gyro_range_dps = 2000;
             memcpy(reply + 2, &features, sizeof(features));
@@ -257,8 +257,8 @@ TEST(Controller, test_sinput_rumble)
             return Status::Success;
         }));
 
-    uint8_t expected[SINPUT_COMMAND_BUFFER_SIZE]{
-        SINPUT_REPORT_ID_COMMAND, SINPUT_COMMAND_HAPTIC, SINPUT_HAPTIC_TYPE_RUMBLE, 0x7f, 0x00, 0xff, 0x00};
+    uint8_t expected[SInputCommandBufferSize]{
+        SInputReportIdCommand, SInputCommandHaptic, SInputHapticTypeRumble, 0x7f, 0x00, 0xff, 0x00};
 
     EXPECT_CALL(*mockUSBEndpointOut, Write(BufferMatches(expected, sizeof(expected)), sizeof(expected)))
         .Times(1)

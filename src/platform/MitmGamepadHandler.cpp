@@ -281,7 +281,7 @@ namespace syscon
         if (!m_controller->Support(SUPPORTS_RUMBLE))
             return 0;
 
-        const uint16_t input_count = std::min<uint16_t>(m_controller->GetInputCount(), CONTROLLER_MAX_INPUTS);
+        const uint16_t input_count = std::min<uint16_t>(m_controller->GetInputCount(), MaxControllerInputs);
         for (uint16_t input_idx = 0; input_idx < input_count; input_idx++)
         {
             if (!IsControllerAttached(input_idx) || m_controllers[input_idx] == nullptr)

@@ -42,7 +42,7 @@ TEST(ReportBounds, test_xbox360w_rejects_report_shorter_than_receiver_header)
     // The 4-byte receiver header was read unconditionally before being bounds-checked.
     uint8_t buffer[4] = {0x00, 0x01, 0x00, 0xf0};
 
-    for (size_t size = 0; size < XBOX360_WIRELESS_HEADER_SIZE; size++)
+    for (size_t size = 0; size < Xbox360WirelessHeaderSize; size++)
         EXPECT_EQ(controller.ParseData(buffer, size, &rawData, &input_idx), Status::UnexpectedData) << "size=" << size;
 }
 
@@ -73,14 +73,14 @@ TEST(ReportBounds, test_xbox360w_payload_size_accounts_for_receiver_header)
 
     Xbox360WirelessController controller = MakeController<Xbox360WirelessController>(config);
 
-    uint8_t buffer[XBOX360_WIRELESS_HEADER_SIZE + sizeof(Xbox360ButtonData)] = {0x00, 0x01, 0x00, 0xf0};
+    uint8_t buffer[Xbox360WirelessHeaderSize + sizeof(Xbox360ButtonData)] = {0x00, 0x01, 0x00, 0xf0};
 
     /*
         The payload starts at buffer + 4, so a full report is 4 + sizeof(Xbox360ButtonData).
         The check used to compare against sizeof(Xbox360ButtonData) alone, so the last four
         bytes of the struct were read out of bounds for any size in this range.
     */
-    for (size_t size = XBOX360_WIRELESS_HEADER_SIZE; size < XBOX360_WIRELESS_HEADER_SIZE + sizeof(Xbox360ButtonData); size++)
+    for (size_t size = Xbox360WirelessHeaderSize; size < Xbox360WirelessHeaderSize + sizeof(Xbox360ButtonData); size++)
         EXPECT_EQ(controller.ParseData(buffer, size, &rawData, &input_idx), Status::UnexpectedData) << "size=" << size;
 }
 
@@ -152,12 +152,12 @@ TEST(ReportBounds, test_xbox360w_rejects_out_of_range_input_idx)
     Xbox360WirelessController controller = MakeController<Xbox360WirelessController>(config);
 
     // 0x08 selects the connect/disconnect path, which indexes m_is_connected[*input_idx].
-    uint8_t buffer[XBOX360_WIRELESS_HEADER_SIZE + sizeof(Xbox360ButtonData)] = {0x08, 0x80, 0x00, 0x00};
+    uint8_t buffer[Xbox360WirelessHeaderSize + sizeof(Xbox360ButtonData)] = {0x08, 0x80, 0x00, 0x00};
 
-    uint16_t in_range = XBOX360_MAX_INPUTS - 1;
+    uint16_t in_range = Xbox360MaxInputs - 1;
     EXPECT_NE(controller.ParseData(buffer, sizeof(buffer), &rawData, &in_range), Status::InvalidIndex);
 
-    for (uint16_t input_idx = XBOX360_MAX_INPUTS; input_idx < XBOX360_MAX_INPUTS + 4; input_idx++)
+    for (uint16_t input_idx = Xbox360MaxInputs; input_idx < Xbox360MaxInputs + 4; input_idx++)
         EXPECT_EQ(controller.ParseData(buffer, sizeof(buffer), &rawData, &input_idx), Status::InvalidIndex) << "input_idx=" << input_idx;
 }
 
@@ -171,9 +171,9 @@ TEST(ReportBounds, test_wii_rejects_out_of_range_input_idx)
     // Writes m_rumble_supported[*input_idx] and m_is_connected[*input_idx].
     uint8_t buffer[9] = {0x10, 0x10, 0x00, 0x82, 0x82, 0x7B, 0x81, 0x17, 0x1A};
 
-    uint16_t in_range = WII_MAX_INPUTS - 1;
+    uint16_t in_range = WiiMaxInputs - 1;
     EXPECT_NE(controller.ParseData(buffer, sizeof(buffer), &rawData, &in_range), Status::InvalidIndex);
 
-    for (uint16_t input_idx = WII_MAX_INPUTS; input_idx < WII_MAX_INPUTS + 4; input_idx++)
+    for (uint16_t input_idx = WiiMaxInputs; input_idx < WiiMaxInputs + 4; input_idx++)
         EXPECT_EQ(controller.ParseData(buffer, sizeof(buffer), &rawData, &input_idx), Status::InvalidIndex) << "input_idx=" << input_idx;
 }

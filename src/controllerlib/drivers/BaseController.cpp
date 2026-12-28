@@ -39,7 +39,7 @@ namespace controllerlib
 
     size_t BaseController::GetMaxInputBufferSize()
     {
-        return CONTROLLER_INPUT_BUFFER_SIZE;
+        return ControllerInputBufferSize;
     }
 
     Status BaseController::OpenInterfaces()
@@ -145,7 +145,7 @@ namespace controllerlib
         if (!config.IsValid())
             return Status::NotImplemented;
 
-        uint8_t packet[MAX_RUMBLE_PACKET_SIZE];
+        uint8_t packet[MaxRumblePacketSize];
         memcpy(packet, config.packet.data(), config.packetSize);
 
         StoreAmplitude(packet, config.low, rumble.LowAmplitude());
@@ -179,7 +179,7 @@ namespace controllerlib
          socket). A USB endpoint keeps a single transfer posted, so the next read always waits
          for a new report and this loop ends at once.
         */
-        uint8_t drainBuffer[CONTROLLER_INPUT_BUFFER_SIZE];
+        uint8_t drainBuffer[ControllerInputBufferSize];
         for (;;)
         {
             size_t drainSize = std::min(capacity, sizeof(drainBuffer));
@@ -244,7 +244,7 @@ namespace controllerlib
     Status BaseController::ReadInput(NormalizedButtonData *normalData, uint16_t *input_idx, uint32_t timeout_us)
     {
         RawInputData rawData;
-        uint8_t input_bytes[CONTROLLER_INPUT_BUFFER_SIZE];
+        uint8_t input_bytes[ControllerInputBufferSize];
         size_t size = std::min(sizeof(input_bytes), GetMaxInputBufferSize());
 
         auto read_start = std::chrono::high_resolution_clock::now();
@@ -415,7 +415,7 @@ namespace controllerlib
                 normalData->buttons[source] = false;
         }
 
-        for (int i = 0; i < MAX_CONTROLLER_COMBO; i++)
+        for (int i = 0; i < MaxCombos; i++)
         {
             const ControllerComboConfig *combo = &GetConfig().simulateCombos[i];
             if (combo->buttonSimulated == GamepadButton::NONE)

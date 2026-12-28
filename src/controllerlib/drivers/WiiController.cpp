@@ -1,12 +1,12 @@
 #include "drivers/WiiController.h"
 #include <cstring>
 
-#define STATE_EXTRA_POWER 0x04
-#define STATE_NORMAL      0x10
-#define STATE_WAVEBIRD    0x20
-
 namespace controllerlib
 {
+    constexpr uint8_t StateExtraPower = 0x04;
+    constexpr uint8_t StateNormal = 0x10;
+    constexpr uint8_t StateWavebird = 0x20;
+
     // Ref https://github.com/ToadKing/wii-u-gc-adapter/blob/master/wii-u-gc-adapter.c
     // Ref2 https://github.com/SternXD/dolphin/blob/master/Source/Core/InputCommon/GCAdapter.cpp
     // Reverse ING: https://gbatemp.net/threads/wii-u-gamecube-adapter-reverse-engineering-cont.388169/
@@ -16,7 +16,7 @@ namespace controllerlib
                                  std::unique_ptr<ILogger> &&logger)
         : BaseController(std::move(device), config, std::move(logger))
     {
-        for (int i = 0; i < WII_MAX_INPUTS; i++)
+        for (int i = 0; i < WiiMaxInputs; i++)
         {
             m_is_connected[i] = false;
             m_rumble_supported[i] = false;
@@ -57,7 +57,7 @@ namespace controllerlib
 
     uint16_t WiiController::GetInputCount()
     {
-        return WII_MAX_INPUTS;
+        return WiiMaxInputs;
     }
 
     Status WiiController::ReadNextBuffer(uint8_t *buffer, size_t *size, uint16_t *input_idx, uint32_t timeout_us)
@@ -65,7 +65,7 @@ namespace controllerlib
         Status result = Status::Success;
         if (m_current_wii_controller_idx == 0)
         {
-            *size = WII_INPUT_BUFFER_SIZE;
+            *size = WiiInputBufferSize;
             uint16_t input_idx_tmp = 0;
 
             result = BaseController::ReadNextBuffer(m_buffer, size, &input_idx_tmp, timeout_us);
@@ -73,7 +73,7 @@ namespace controllerlib
                 return result;
 
             // Anything else is the adapter answering a command (rumble, init), not input.
-            if (m_buffer[0] != 0x21 || *size < WII_INPUT_BUFFER_SIZE)
+            if (m_buffer[0] != 0x21 || *size < WiiInputBufferSize)
                 return Status::NothingTodo;
         }
 
@@ -81,7 +81,7 @@ namespace controllerlib
         *size = 9;
 
         *input_idx = m_current_wii_controller_idx;
-        m_current_wii_controller_idx = (m_current_wii_controller_idx + 1) % WII_MAX_INPUTS;
+        m_current_wii_controller_idx = (m_current_wii_controller_idx + 1) % WiiMaxInputs;
 
         return Status::Success;
     }
@@ -96,14 +96,14 @@ namespace controllerlib
             index m_is_connected / m_rumble_supported, so it must be range-checked first.
             (Same guard as SteamController2026, see #107.)
         */
-        if (*input_idx >= WII_MAX_INPUTS)
+        if (*input_idx >= WiiMaxInputs)
             return Status::InvalidIndex;
 
         uint8_t status = buffer[0];
 
         // Rumble needs the adapter's extra power lead, and a WaveBird has no motor at all.
-        m_rumble_supported[*input_idx] = ((status & STATE_EXTRA_POWER) != 0) && ((status & STATE_WAVEBIRD) == 0);
-        m_is_connected[*input_idx] = (status & (STATE_NORMAL | STATE_WAVEBIRD)) != 0;
+        m_rumble_supported[*input_idx] = ((status & StateExtraPower) != 0) && ((status & StateWavebird) == 0);
+        m_is_connected[*input_idx] = (status & (StateNormal | StateWavebird)) != 0;
 
         // The rumble report covers all four ports: a port left rumbling would start the next
         // pad plugged into it.
@@ -133,7 +133,7 @@ namespace controllerlib
 
     bool WiiController::IsControllerConnected(uint16_t input_idx)
     {
-        if (input_idx >= WII_MAX_INPUTS)
+        if (input_idx >= WiiMaxInputs)
             return false;
 
         return m_is_connected[input_idx];
@@ -141,7 +141,7 @@ namespace controllerlib
 
     Status WiiController::SetRumble(uint16_t input_idx, const RumbleValue &rumble)
     {
-        if (input_idx >= WII_MAX_INPUTS)
+        if (input_idx >= WiiMaxInputs)
             return Status::InvalidIndex;
 
         if (m_outPipe.empty())

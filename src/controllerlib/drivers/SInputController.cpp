@@ -26,12 +26,12 @@ namespace controllerlib
         if (m_outPipe.empty() || m_inPipe.empty())
             return Status::InvalidEndpoint;
 
-        uint8_t featuresCommand[SINPUT_COMMAND_BUFFER_SIZE]{SINPUT_REPORT_ID_COMMAND, SINPUT_COMMAND_FEATURES};
+        uint8_t featuresCommand[SInputCommandBufferSize]{SInputReportIdCommand, SInputCommandFeatures};
         (void)m_outPipe[0]->Write(featuresCommand, sizeof(featuresCommand));
 
         for (int read = 0; read < 100 && !m_features_received; read++)
         {
-            uint8_t buffer[SINPUT_INPUT_BUFFER_SIZE];
+            uint8_t buffer[SInputInputBufferSize];
             size_t size = sizeof(buffer);
             RawInputData rawData;
             uint16_t input_idx = 0;
@@ -54,7 +54,7 @@ namespace controllerlib
         memcpy(&features, buffer + 2, sizeof(features));
 
         m_features_received = true;
-        m_motion_supported = (features.feature_flags_0 & (SINPUT_FEATURE_ACCELEROMETER | SINPUT_FEATURE_GYROSCOPE)) != 0;
+        m_motion_supported = (features.feature_flags_0 & (SInputFeatureAccelerometer | SInputFeatureGyroscope)) != 0;
         m_accel_scale = StandardGravity * features.accel_range_g / 32768.0f;
         m_gyro_scale = RadiansPerDegree * features.gyro_range_dps / 32768.0f;
 
@@ -71,10 +71,10 @@ namespace controllerlib
         if (size < 2)
             return Status::UnexpectedData;
 
-        if (buffer[0] == SINPUT_REPORT_ID_REPLY && buffer[1] == SINPUT_COMMAND_FEATURES)
+        if (buffer[0] == SInputReportIdReply && buffer[1] == SInputCommandFeatures)
             return ParseFeatures(buffer, size);
 
-        if (buffer[0] != SINPUT_REPORT_ID_INPUT)
+        if (buffer[0] != SInputReportIdInput)
             return Status::NothingTodo;
 
         if (size < sizeof(SInputButtonData))
@@ -154,10 +154,10 @@ namespace controllerlib
 
         // Haptic type 2 is the ERM model: an amplitude and a brake flag per side, low frequency
         // on the left motor and high frequency on the right.
-        uint8_t rumbleData[SINPUT_COMMAND_BUFFER_SIZE]{
-            SINPUT_REPORT_ID_COMMAND,
-            SINPUT_COMMAND_HAPTIC,
-            SINPUT_HAPTIC_TYPE_RUMBLE,
+        uint8_t rumbleData[SInputCommandBufferSize]{
+            SInputReportIdCommand,
+            SInputCommandHaptic,
+            SInputHapticTypeRumble,
             static_cast<uint8_t>(ScaleAmplitude(rumble.LowAmplitude(), 255)),
             0x00,
             static_cast<uint8_t>(ScaleAmplitude(rumble.HighAmplitude(), 255)),
@@ -168,6 +168,6 @@ namespace controllerlib
 
     size_t SInputController::GetMaxInputBufferSize()
     {
-        return SINPUT_INPUT_BUFFER_SIZE;
+        return SInputInputBufferSize;
     }
 } // namespace controllerlib

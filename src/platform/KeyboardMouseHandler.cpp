@@ -86,7 +86,7 @@ namespace syscon
             return ToHorizonResult(status);
         }
 
-        uint8_t descriptor[CONTROLLER_HID_REPORT_BUFFER_SIZE];
+        uint8_t descriptor[HidReportBufferSize];
         uint16_t descriptorSize = sizeof(descriptor);
         status = interface->ControlTransferInput(HidRequestTypeStandardInterfaceIn, HidRequestGetDescriptor, HidReportDescriptorValue, interfaceNumber, descriptor, &descriptorSize);
         if (Failed(status))
@@ -105,7 +105,7 @@ namespace syscon
             return ToHorizonResult(status);
         }
 
-        for (uint8_t idx = 0; idx < SWITCH_USB_MAX_ENDPOINTS && m_endpoint == nullptr; idx++)
+        for (uint8_t idx = 0; idx < SwitchUSBInterface::MaxEndpoints && m_endpoint == nullptr; idx++)
             m_endpoint = interface->GetEndpoint(IUSBEndpoint::USB_ENDPOINT_IN, idx);
 
         if (m_endpoint == nullptr)

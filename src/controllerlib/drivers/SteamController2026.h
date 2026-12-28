@@ -9,24 +9,24 @@ namespace controllerlib
     // https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/steam/controller_structs.h
     // https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/steam/controller_constants.h
 
-#define STEAMCONTROLLER_MAX_INPUTS 4
+    constexpr int SteamControllerMaxInputs = 4;
 
-#define REPORT_INPUT                  0x42
-#define REPORT_INPUT_BLE              0x45
-#define REPORT_WIRELESS_STATUS_X      0x46
-#define REPORT_WIRELESS_STATUS        0x79
-#define HID_FEATURE_REPORT_BYTES      64
-#define ID_SET_SETTINGS_VALUES        0x87
-#define SETTING_LIZARD_MODE           0x09
-#define LIZARD_MODE_OFF               0x00
-#define SETTING_STEAM_WATCHDOG_ENABLE 0x47
-#define WATCHDOG_DISABLE              0x00
-#define ID_OUT_REPORT_HAPTIC_RUMBLE   0x80
-#define HID_RUMBLE_OUTPUT_REPORT_BYTES 10
+    constexpr uint8_t SteamReportInput = 0x42;
+    constexpr uint8_t SteamReportInputBle = 0x45;
+    constexpr uint8_t SteamReportWirelessStatusX = 0x46;
+    constexpr uint8_t SteamReportWirelessStatus = 0x79;
+    constexpr size_t SteamFeatureReportBytes = 64;
+    constexpr uint8_t SteamIdSetSettingsValues = 0x87;
+    constexpr uint8_t SteamSettingLizardMode = 0x09;
+    constexpr uint8_t SteamLizardModeOff = 0x00;
+    constexpr uint8_t SteamSettingWatchdogEnable = 0x47;
+    constexpr uint8_t SteamWatchdogDisable = 0x00;
+    constexpr uint8_t SteamIdOutReportHapticRumble = 0x80;
+    constexpr size_t SteamRumbleOutputReportBytes = 10;
 
-/* The pad stops the motors around 50 ms after the last haptic report it got, and the resend
-   can only happen on a poll turn, so this has to leave room for a whole polling period. */
-#define STEAMCONTROLLER_RUMBLE_RESEND_MS 25
+    /* The pad stops the motors around 50 ms after the last haptic report it got, and the resend
+       can only happen on a poll turn, so this has to leave room for a whole polling period. */
+    constexpr int SteamRumbleResendMs = 25;
 
     _PACKED(struct FeatureReportHeader {
         unsigned char type;
@@ -39,7 +39,7 @@ namespace controllerlib
     });
 
     _PACKED(struct MsgSetSettingsValues {
-        ControllerSetting settings[(HID_FEATURE_REPORT_BYTES - sizeof(FeatureReportHeader)) / sizeof(ControllerSetting)];
+        ControllerSetting settings[(SteamFeatureReportBytes - sizeof(FeatureReportHeader)) / sizeof(ControllerSetting)];
     });
 
     _PACKED(struct SetSettingsFeatureReportMsg {
@@ -156,8 +156,8 @@ namespace controllerlib
     class SteamController2026 : public BaseController
     {
     private:
-        SteamControllerInfo m_controllerInfo[STEAMCONTROLLER_MAX_INPUTS];
-        SteamControllerRumble m_rumble[STEAMCONTROLLER_MAX_INPUTS]{};
+        SteamControllerInfo m_controllerInfo[SteamControllerMaxInputs];
+        SteamControllerRumble m_rumble[SteamControllerMaxInputs]{};
         uint8_t m_controller_count;
 
         void OnControllerConnect(uint16_t input_idx);

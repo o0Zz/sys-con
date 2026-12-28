@@ -44,7 +44,7 @@ TEST(Controller, test_steam2026_imu_in_sdl_frame)
 
     uint8_t buffer[sizeof(Steam2026InputReport)]{};
     Steam2026InputReport *report = reinterpret_cast<Steam2026InputReport *>(buffer);
-    report->report_id = REPORT_INPUT;
+    report->report_id = SteamReportInput;
     report->imu.sAccelZ = 16384; // 1 g at +/-2 g full scale
     report->imu.sAccelY = 16384;
     report->imu.sGyroX = 16384; // 1000 dps at +/-2000 dps full scale
@@ -116,7 +116,7 @@ TEST(Controller, test_steam2026_rumble_is_a_triton_haptic_report)
     // Nothing is sent while the pad is not connected to the dongle.
     EXPECT_EQ(controller.SetRumble(0, RumbleValue{.left = {.amp_low = 1.0f, .amp_high = 1.0f}}), Status::NothingTodo);
 
-    uint8_t connected[2] = {REPORT_WIRELESS_STATUS, 0x02};
+    uint8_t connected[2] = {SteamReportWirelessStatus, 0x02};
     EXPECT_EQ(controller.ParseData(connected, sizeof(connected), &rawData, &input_idx), Status::NothingTodo);
 
     /*
@@ -161,11 +161,11 @@ TEST(Controller, test_steam2026_rumble_is_resent_before_the_pad_times_out)
     SteamController2026 controller(std::make_unique<MockDevice>(0x28de, 0x1304, std::move(mockUSBInterface)), config, std::make_unique<MockLogger>());
     EXPECT_EQ(controller.Initialize(), Status::Success);
 
-    uint8_t connected[2] = {REPORT_WIRELESS_STATUS, 0x02};
+    uint8_t connected[2] = {SteamReportWirelessStatus, 0x02};
     EXPECT_EQ(controller.ParseData(connected, sizeof(connected), &rawData, &input_idx), Status::NothingTodo);
 
     // One write for the SetRumble itself, then one more once the resend interval has passed.
-    EXPECT_CALL(*outEndpoint, Write(testing::_, HID_RUMBLE_OUTPUT_REPORT_BYTES))
+    EXPECT_CALL(*outEndpoint, Write(testing::_, SteamRumbleOutputReportBytes))
         .Times(2)
         .WillRepeatedly(testing::Return(Status::Success));
 
@@ -174,7 +174,7 @@ TEST(Controller, test_steam2026_rumble_is_resent_before_the_pad_times_out)
     // Polling again straight away must not re-send: the pad is still inside its timeout.
     (void)controller.ReadInput(&buttonData, &input_idx, 0);
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(STEAMCONTROLLER_RUMBLE_RESEND_MS + 10));
+    std::this_thread::sleep_for(std::chrono::milliseconds(SteamRumbleResendMs + 10));
     (void)controller.ReadInput(&buttonData, &input_idx, 0);
 }
 
@@ -204,6 +204,6 @@ TEST(Controller, test_steam2026_idle_rumble_is_not_resent)
 
     EXPECT_CALL(*outEndpoint, Write(testing::_, testing::_)).Times(0);
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(STEAMCONTROLLER_RUMBLE_RESEND_MS + 10));
+    std::this_thread::sleep_for(std::chrono::milliseconds(SteamRumbleResendMs + 10));
     (void)controller.ReadInput(&buttonData, &input_idx, 0);
 }

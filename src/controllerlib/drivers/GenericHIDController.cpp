@@ -3,12 +3,12 @@
 #include "HIDJoystick.h"
 #include <string.h>
 
-#define USB_DT_REPORT              0x22
-#define USB_REQUEST_GET_DESCRIPTOR 0x06
-#define USB_REQUEST_SET_IDLE       0x0A
-
 namespace controllerlib
 {
+    constexpr uint8_t UsbDescriptorTypeReport = 0x22;
+    constexpr uint8_t UsbRequestGetDescriptor = 0x06;
+    constexpr uint8_t UsbRequestSetIdle = 0x0A;
+
     enum usb_request_recipient
     {
         USB_RECIPIENT_DEVICE = 0x00,
@@ -36,14 +36,14 @@ namespace controllerlib
         if (result != Status::Success)
             return result;
 
-        uint8_t buffer[CONTROLLER_HID_REPORT_BUFFER_SIZE];
+        uint8_t buffer[HidReportBufferSize];
         uint16_t size = sizeof(buffer);
 
-        result = m_interfaces[0]->ControlTransferOutput((uint8_t)IUSBEndpoint::USB_ENDPOINT_OUT | 0x20 | (uint8_t)USB_RECIPIENT_INTERFACE, USB_REQUEST_SET_IDLE, 0, m_interfaces[0]->GetDescriptor()->bInterfaceNumber, nullptr, 0);
+        result = m_interfaces[0]->ControlTransferOutput((uint8_t)IUSBEndpoint::USB_ENDPOINT_OUT | 0x20 | (uint8_t)USB_RECIPIENT_INTERFACE, UsbRequestSetIdle, 0, m_interfaces[0]->GetDescriptor()->bInterfaceNumber, nullptr, 0);
         if (result != Status::Success)
             m_logger->Log(LogLevel::Error, "GenericHIDController[%04x-%04x] SET_IDLE failed, continue anyway ...", m_device->GetVendor(), m_device->GetProduct());
 
-        result = m_interfaces[0]->ControlTransferInput((uint8_t)IUSBEndpoint::USB_ENDPOINT_IN | (uint8_t)USB_RECIPIENT_INTERFACE, USB_REQUEST_GET_DESCRIPTOR, (USB_DT_REPORT << 8), m_interfaces[0]->GetDescriptor()->bInterfaceNumber, buffer, &size);
+        result = m_interfaces[0]->ControlTransferInput((uint8_t)IUSBEndpoint::USB_ENDPOINT_IN | (uint8_t)USB_RECIPIENT_INTERFACE, UsbRequestGetDescriptor, (UsbDescriptorTypeReport << 8), m_interfaces[0]->GetDescriptor()->bInterfaceNumber, buffer, &size);
         if (result != Status::Success)
         {
             m_logger->Log(LogLevel::Error, "GenericHIDController[%04x-%04x] Failed to get HID report descriptor", m_device->GetVendor(), m_device->GetProduct());
@@ -76,7 +76,7 @@ namespace controllerlib
 
     uint16_t GenericHIDController::GetInputCount()
     {
-        return std::min((int)m_joystick_count, CONTROLLER_MAX_INPUTS);
+        return std::min((int)m_joystick_count, MaxControllerInputs);
     }
 
     Status GenericHIDController::ParseData(uint8_t *buffer, size_t size, RawInputData *rawData, uint16_t *input_idx)

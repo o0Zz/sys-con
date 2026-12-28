@@ -2,7 +2,7 @@
 
 namespace controllerlib
 {
-    static_assert(sizeof(HapticRumbleOutputReport) == HID_RUMBLE_OUTPUT_REPORT_BYTES);
+    static_assert(sizeof(HapticRumbleOutputReport) == SteamRumbleOutputReportBytes);
 
     SteamController2026::SteamController2026(std::unique_ptr<IUSBDevice> &&device, const ControllerConfig &config, std::unique_ptr<ILogger> &&logger)
         : BaseController(std::move(device), config, std::move(logger))
@@ -11,7 +11,7 @@ namespace controllerlib
         // computed in Initialize(). Until then assume a single controller.
         m_controller_count = 1;
 
-        for (int i = 0; i < STEAMCONTROLLER_MAX_INPUTS; i++)
+        for (int i = 0; i < SteamControllerMaxInputs; i++)
             m_controllerInfo[i].m_is_connected = false;
     }
 
@@ -27,7 +27,7 @@ namespace controllerlib
 
         // Has to happen after BaseController::Initialize(), which is what calls OpenInterfaces()
         // and fills m_interfaces; in the constructor the vector is still empty.
-        m_controller_count = (m_interfaces.size() > 1) ? STEAMCONTROLLER_MAX_INPUTS : 1;
+        m_controller_count = (m_interfaces.size() > 1) ? SteamControllerMaxInputs : 1;
 
         m_logger->Log(LogLevel::Debug, "SteamController2026[%04x-%04x] %d controller(s) detected on %d interface(s)", m_device->GetVendor(), m_device->GetProduct(), m_controller_count, (int)m_interfaces.size());
 
@@ -44,10 +44,10 @@ namespace controllerlib
 
         // The Puck report 5 endpoints but the last seems to be the dongle.
         // The dongle is not a controller and should be ignored.
-        if (*input_idx >= STEAMCONTROLLER_MAX_INPUTS)
+        if (*input_idx >= SteamControllerMaxInputs)
             return Status::NothingTodo;
 
-        if (report_id == REPORT_INPUT || report_id == REPORT_INPUT_BLE)
+        if (report_id == SteamReportInput || report_id == SteamReportInputBle)
         {
             Steam2026InputReport *controllerData = reinterpret_cast<Steam2026InputReport *>(buffer);
             if (size < sizeof(Steam2026InputReport))
@@ -100,7 +100,7 @@ namespace controllerlib
 
             return Status::Success;
         }
-        else if (report_id == REPORT_WIRELESS_STATUS_X || report_id == REPORT_WIRELESS_STATUS)
+        else if (report_id == SteamReportWirelessStatusX || report_id == SteamReportWirelessStatus)
         {
             if (size < sizeof(TritonWirelessStatus))
                 return Status::NothingTodo;
@@ -124,7 +124,7 @@ namespace controllerlib
 
     bool SteamController2026::IsControllerConnected(uint16_t input_idx)
     {
-        if (input_idx >= STEAMCONTROLLER_MAX_INPUTS)
+        if (input_idx >= SteamControllerMaxInputs)
             return false;
 
         return m_controllerInfo[input_idx].m_is_connected;
@@ -157,15 +157,15 @@ namespace controllerlib
         if (input_idx >= m_interfaces.size())
             return Status::NothingTodo;
 
-        uint8_t buffer[HID_FEATURE_REPORT_BYTES] = {1};
+        uint8_t buffer[SteamFeatureReportBytes] = {1};
 
         SetSettingsFeatureReportMsg *msg = reinterpret_cast<SetSettingsFeatureReportMsg *>(buffer + 1);
 
-        msg->header.type = ID_SET_SETTINGS_VALUES;
-        msg->setSettingsValues.settings[0].settingNum = SETTING_LIZARD_MODE;
-        msg->setSettingsValues.settings[0].settingValue = LIZARD_MODE_OFF;
-        msg->setSettingsValues.settings[1].settingNum = SETTING_STEAM_WATCHDOG_ENABLE;
-        msg->setSettingsValues.settings[1].settingValue = WATCHDOG_DISABLE;
+        msg->header.type = SteamIdSetSettingsValues;
+        msg->setSettingsValues.settings[0].settingNum = SteamSettingLizardMode;
+        msg->setSettingsValues.settings[0].settingValue = SteamLizardModeOff;
+        msg->setSettingsValues.settings[1].settingNum = SteamSettingWatchdogEnable;
+        msg->setSettingsValues.settings[1].settingValue = SteamWatchdogDisable;
         msg->header.length = 2 * sizeof(ControllerSetting);
 
         return SendFeatureReport(input_idx, buffer, sizeof(buffer));
@@ -173,7 +173,7 @@ namespace controllerlib
 
     Status SteamController2026::SetRumble(uint16_t input_idx, const RumbleValue &rumble)
     {
-        if (input_idx >= STEAMCONTROLLER_MAX_INPUTS)
+        if (input_idx >= SteamControllerMaxInputs)
             return Status::InvalidIndex;
 
         m_rumble[input_idx].speed_low = static_cast<uint16_t>(ScaleAmplitude(rumble.LowAmplitude(), 65535));
@@ -191,12 +191,12 @@ namespace controllerlib
     {
         const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
 
-        for (uint16_t idx = 0; idx < STEAMCONTROLLER_MAX_INPUTS; idx++)
+        for (uint16_t idx = 0; idx < SteamControllerMaxInputs; idx++)
         {
             if (m_rumble[idx].speed_low == 0 && m_rumble[idx].speed_high == 0)
                 continue;
 
-            if ((now - m_rumble[idx].sent_at) < std::chrono::milliseconds(STEAMCONTROLLER_RUMBLE_RESEND_MS))
+            if ((now - m_rumble[idx].sent_at) < std::chrono::milliseconds(SteamRumbleResendMs))
                 continue;
 
             (void)SendRumble(idx);
@@ -218,7 +218,7 @@ namespace controllerlib
         }
 
         HapticRumbleOutputReport report{};
-        report.report_id = ID_OUT_REPORT_HAPTIC_RUMBLE;
+        report.report_id = SteamIdOutReportHapticRumble;
         report.hapticRumble.left.speed = m_rumble[input_idx].speed_low;
         report.hapticRumble.right.speed = m_rumble[input_idx].speed_high;
 

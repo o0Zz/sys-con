@@ -69,7 +69,7 @@ TEST(ReadNextBuffer, test_read_drains_to_latest_report)
     ReadTestController controller(std::make_unique<MockDevice>(), config, std::make_unique<MockLogger>());
     controller.AddEndpoint(&endpoint);
 
-    uint8_t buffer[CONTROLLER_INPUT_BUFFER_SIZE] = {};
+    uint8_t buffer[ControllerInputBufferSize] = {};
     size_t size = sizeof(buffer);
     uint16_t input_idx = 0xFFFF;
 
@@ -106,7 +106,7 @@ TEST(ReadNextBuffer, test_read_skips_idle_endpoint)
     controller.AddEndpoint(&activeEndpoint); // idx 1
     controller.AddEndpoint(&unusedEndpoint); // idx 2
 
-    uint8_t buffer[CONTROLLER_INPUT_BUFFER_SIZE] = {};
+    uint8_t buffer[ControllerInputBufferSize] = {};
     size_t size = sizeof(buffer);
     uint16_t input_idx = 0xFFFF;
 
@@ -135,7 +135,7 @@ TEST(ReadNextBuffer, test_read_all_idle)
     controller.AddEndpoint(&endpoint0);
     controller.AddEndpoint(&endpoint1);
 
-    uint8_t buffer[CONTROLLER_INPUT_BUFFER_SIZE] = {};
+    uint8_t buffer[ControllerInputBufferSize] = {};
     size_t size = sizeof(buffer);
     uint16_t input_idx = 0xFFFF;
 

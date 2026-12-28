@@ -21,7 +21,7 @@ namespace syscon
     class HdlsGamepadHandler : public GamepadHandler
     {
     private:
-        HdlsDevice m_devices[CONTROLLER_MAX_INPUTS];
+        HdlsDevice m_devices[controllerlib::MaxControllerInputs];
 
     protected:
         bool IsControllerAttached(uint16_t input_idx) override;

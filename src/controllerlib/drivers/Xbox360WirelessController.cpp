@@ -11,7 +11,7 @@ namespace controllerlib
     Xbox360WirelessController::Xbox360WirelessController(std::unique_ptr<IUSBDevice> &&device, const ControllerConfig &config, std::unique_ptr<ILogger> &&logger)
         : BaseController(std::move(device), config, std::move(logger))
     {
-        for (int i = 0; i < XBOX360_MAX_INPUTS; i++)
+        for (int i = 0; i < Xbox360MaxInputs; i++)
             m_is_connected[i] = false;
     }
 
@@ -35,7 +35,7 @@ namespace controllerlib
 
     void Xbox360WirelessController::CloseInterfaces()
     {
-        for (int i = 0; i < XBOX360_MAX_INPUTS; i++)
+        for (int i = 0; i < Xbox360MaxInputs; i++)
         {
             if (m_is_connected[i])
                 OnControllerDisconnect(i);
@@ -50,7 +50,7 @@ namespace controllerlib
         // https://github.com/felis/USB_Host_Shield_2.0/blob/master/XBOXRECV.cpp
 
         // A link status report is only 2 bytes (08 80 / 08 00); everything else carries the 4-byte header.
-        if (size < XBOX360_WIRELESS_STATUS_SIZE)
+        if (size < Xbox360WirelessStatusSize)
             return Status::UnexpectedData;
 
         /*
@@ -58,7 +58,7 @@ namespace controllerlib
             more endpoints than we track slots for, so it must be range-checked before it is used
             to index m_is_connected. (Same guard as SteamController2026, see #107.)
         */
-        if (*input_idx >= XBOX360_MAX_INPUTS)
+        if (*input_idx >= Xbox360MaxInputs)
             return Status::InvalidIndex;
 
         if (buffer[0] & 0x08) // Connect/Disconnect
@@ -76,17 +76,17 @@ namespace controllerlib
             return Status::NothingTodo;
         }
 
-        if (size < XBOX360_WIRELESS_HEADER_SIZE)
+        if (size < Xbox360WirelessHeaderSize)
             return Status::UnexpectedData;
 
         // Only byte 1 marks pad data, as in xpad: generic receivers vary bytes 2-3 (00 01 03 F0, 00 01 00 60, #139).
         if (buffer[0] == 0x00 && buffer[1] == 0x01)
         {
             // The payload starts after the 4-byte header, so that offset counts towards the size.
-            if (size < XBOX360_WIRELESS_HEADER_SIZE + sizeof(Xbox360ButtonData))
+            if (size < Xbox360WirelessHeaderSize + sizeof(Xbox360ButtonData))
                 return Status::UnexpectedData;
 
-            Xbox360ButtonData *buttonData = reinterpret_cast<Xbox360ButtonData *>(buffer + XBOX360_WIRELESS_HEADER_SIZE);
+            Xbox360ButtonData *buttonData = reinterpret_cast<Xbox360ButtonData *>(buffer + Xbox360WirelessHeaderSize);
 
             if (buttonData->type == XBOX360INPUT_BUTTON)
             {
@@ -105,7 +105,7 @@ namespace controllerlib
 
     uint16_t Xbox360WirelessController::GetInputCount()
     {
-        return XBOX360_MAX_INPUTS;
+        return Xbox360MaxInputs;
     }
 
     Status Xbox360WirelessController::SetRumble(uint16_t input_idx, const RumbleValue &rumble)
@@ -124,7 +124,7 @@ namespace controllerlib
 
     bool Xbox360WirelessController::IsControllerConnected(uint16_t input_idx)
     {
-        if (input_idx >= XBOX360_MAX_INPUTS)
+        if (input_idx >= Xbox360MaxInputs)
             return false;
 
         return m_is_connected[input_idx];

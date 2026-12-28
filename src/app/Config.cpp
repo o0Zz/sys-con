@@ -189,23 +189,23 @@ namespace syscon
         {
             auto &combos = config->simulateCombos;
             int slot = 0;
-            while (slot < MAX_CONTROLLER_COMBO && combos[slot].buttonSimulated != GamepadButton::NONE && combos[slot].buttonSimulated != simulated)
+            while (slot < MaxCombos && combos[slot].buttonSimulated != GamepadButton::NONE && combos[slot].buttonSimulated != simulated)
                 slot++;
 
             if (value[0] == '\0')
             {
-                if (slot == MAX_CONTROLLER_COMBO || combos[slot].buttonSimulated == GamepadButton::NONE)
+                if (slot == MaxCombos || combos[slot].buttonSimulated == GamepadButton::NONE)
                     return;
 
-                for (int i = slot; i + 1 < MAX_CONTROLLER_COMBO; i++)
+                for (int i = slot; i + 1 < MaxCombos; i++)
                     combos[i] = combos[i + 1];
-                combos[MAX_CONTROLLER_COMBO - 1] = ControllerComboConfig{};
+                combos[MaxCombos - 1] = ControllerComboConfig{};
                 return;
             }
 
-            if (slot == MAX_CONTROLLER_COMBO)
+            if (slot == MaxCombos)
             {
-                LogError("Too many simulate_ combos (Max: %d) - Ignoring %s", MAX_CONTROLLER_COMBO, value);
+                LogError("Too many simulate_ combos (Max: %d) - Ignoring %s", MaxCombos, value);
                 return;
             }
 
@@ -261,7 +261,7 @@ namespace syscon
         }
 
         // source is null for a button: only a stick direction can follow another button.
-        void ParseBinding(const char *value, std::array<PinId, MAX_PIN_BY_BUTTONS> &button_pin, ControllerAnalogConfig *analogCfg, GamepadButton *source)
+        void ParseBinding(const char *value, std::array<PinId, MaxPinsPerButton> &button_pin, ControllerAnalogConfig *analogCfg, GamepadButton *source)
         {
             int button_pin_idx = 0;
             char *context;
@@ -270,7 +270,7 @@ namespace syscon
             // Reset binding when a new one is found
             analogCfg->bind = AnalogAxis::Unknown;
             analogCfg->sign = 0.0;
-            for (int i = 0; i < MAX_PIN_BY_BUTTONS; i++)
+            for (int i = 0; i < MaxPinsPerButton; i++)
                 button_pin[i] = PinId{};
             if (source != nullptr)
                 *source = GamepadButton::NONE;
@@ -281,7 +281,7 @@ namespace syscon
                 {
                     int pin = atoi(tok);
 
-                    if (button_pin_idx < MAX_PIN_BY_BUTTONS)
+                    if (button_pin_idx < MaxPinsPerButton)
                     {
                         if (pin >= 0 && pin < static_cast<int>(MaxPinCount))
                             button_pin[button_pin_idx++] = pin;
@@ -289,7 +289,7 @@ namespace syscon
                             LogError("Invalid PIN: %d (Max: %d) - Ignoring it !", pin, static_cast<int>(MaxPinCount));
                     }
                     else
-                        LogError("Too many button pin configured (Max: %d) (Ignoring pin: %d)", MAX_PIN_BY_BUTTONS, pin);
+                        LogError("Too many button pin configured (Max: %d) (Ignoring pin: %d)", MaxPinsPerButton, pin);
                 }
                 else if (!ParseAnalogBinding(tok, analogCfg))
                 {
@@ -540,9 +540,9 @@ namespace syscon
             if (*cursor == ' ')
                 continue;
 
-            if (nibble / 2 >= MAX_RUMBLE_PACKET_SIZE)
+            if (nibble / 2 >= MaxRumblePacketSize)
             {
-                LogError("Invalid vibration template: %s (longer than %d bytes)", value, MAX_RUMBLE_PACKET_SIZE);
+                LogError("Invalid vibration template: %s (longer than %d bytes)", value, MaxRumblePacketSize);
                 return false;
             }
 
@@ -572,17 +572,17 @@ namespace syscon
                 /* repeat is bounded before it is added to anything: on the console long is
                    64 bit, so the length check below would be done in signed long and a count
                    near LONG_MAX (what strtol saturates to) would overflow it. */
-                if (hexByteEnd != nibble || !isdigit(static_cast<unsigned char>(*(cursor + 1))) || repeat < 1 || repeat > MAX_RUMBLE_PACKET_SIZE)
+                if (hexByteEnd != nibble || !isdigit(static_cast<unsigned char>(*(cursor + 1))) || repeat < 1 || repeat > MaxRumblePacketSize)
                 {
-                    LogError("Invalid vibration template: %s ('*' repeats the hex byte before it, 1 to %d times)", value, MAX_RUMBLE_PACKET_SIZE);
+                    LogError("Invalid vibration template: %s ('*' repeats the hex byte before it, 1 to %d times)", value, MaxRumblePacketSize);
                     return false;
                 }
 
                 const uint8_t repeated = parsed.packet[(nibble / 2) - 1];
 
-                if (((nibble / 2) + repeat - 1) > MAX_RUMBLE_PACKET_SIZE)
+                if (((nibble / 2) + repeat - 1) > MaxRumblePacketSize)
                 {
-                    LogError("Invalid vibration template: %s (longer than %d bytes)", value, MAX_RUMBLE_PACKET_SIZE);
+                    LogError("Invalid vibration template: %s (longer than %d bytes)", value, MaxRumblePacketSize);
                     return false;
                 }
 
@@ -616,9 +616,9 @@ namespace syscon
                 return false;
             }
 
-            if (((nibble + runLength) / 2) > MAX_RUMBLE_PACKET_SIZE)
+            if (((nibble + runLength) / 2) > MaxRumblePacketSize)
             {
-                LogError("Invalid vibration template: %s (longer than %d bytes)", value, MAX_RUMBLE_PACKET_SIZE);
+                LogError("Invalid vibration template: %s (longer than %d bytes)", value, MaxRumblePacketSize);
                 return false;
             }
 

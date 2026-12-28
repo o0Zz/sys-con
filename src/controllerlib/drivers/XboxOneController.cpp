@@ -3,38 +3,36 @@
 
 namespace controllerlib
 {
-// https://github.com/torvalds/linux/blob/master/drivers/input/joystick/xpad.c
-#define GIP_CMD_ACK           0x01
-#define GIP_CMD_ANNOUNCE      0x02
-#define GIP_CMD_STATUS        0x03
-#define GIP_CMD_IDENTIFY      0x04
-#define GIP_CMD_POWER         0x05
-#define GIP_CMD_AUTHENTICATE  0x06
-#define GIP_CMD_VIRTUAL_KEY   0x07
-#define GIP_CMD_AUDIO_CONTROL 0x08
-#define GIP_CMD_RUMBLE        0x09
-#define GIP_CMD_LED           0x0a
-#define GIP_CMD_FIRMWARE      0x0c
-#define GIP_CMD_INPUT         0x20
+    // https://github.com/torvalds/linux/blob/master/drivers/input/joystick/xpad.c
+    constexpr uint8_t GipCmdAck = 0x01;
+    constexpr uint8_t GipCmdAnnounce = 0x02;
+    constexpr uint8_t GipCmdStatus = 0x03;
+    constexpr uint8_t GipCmdIdentify = 0x04;
+    constexpr uint8_t GipCmdPower = 0x05;
+    constexpr uint8_t GipCmdAuthenticate = 0x06;
+    constexpr uint8_t GipCmdVirtualKey = 0x07;
+    constexpr uint8_t GipCmdAudioControl = 0x08;
+    constexpr uint8_t GipCmdRumble = 0x09;
+    constexpr uint8_t GipCmdLed = 0x0a;
+    constexpr uint8_t GipCmdFirmware = 0x0c;
+    constexpr uint8_t GipCmdInput = 0x20;
 
-#define GIP_SEQ0 0x00
+    constexpr uint8_t GipSeq0 = 0x00;
 
-#define GIP_OPT_ACK      0x10
-#define GIP_OPT_INTERNAL 0x20
+    constexpr uint8_t GipOptAck = 0x10;
+    constexpr uint8_t GipOptInternal = 0x20;
 
-#define GIP_PL_LEN(N) (N)
+    constexpr uint8_t GipPwrOn = 0x00;
+    constexpr uint8_t GipLedOn = 0x01;
 
-#define GIP_PWR_ON 0x00
-#define GIP_LED_ON 0x01
+    constexpr uint8_t GipMotorR = (1 << 0);
+    constexpr uint8_t GipMotorL = (1 << 1);
+    constexpr uint8_t GipMotorRt = (1 << 2);
+    constexpr uint8_t GipMotorLt = (1 << 3);
+    constexpr uint8_t GipMotorAll = (GipMotorR | GipMotorL | GipMotorRt | GipMotorLt);
 
-#define GIP_MOTOR_R   (1 << 0)
-#define GIP_MOTOR_L   (1 << 1)
-#define GIP_MOTOR_RT  (1 << 2)
-#define GIP_MOTOR_LT  (1 << 3)
-#define GIP_MOTOR_ALL (GIP_MOTOR_R | GIP_MOTOR_L | GIP_MOTOR_RT | GIP_MOTOR_LT)
-
-// A vibration level is a percentage, not a byte: anything above 100 is out of protocol.
-#define GIP_MOTOR_LEVEL_MAX 100
+    // A vibration level is a percentage, not a byte: anything above 100 is out of protocol.
+    constexpr uint8_t GipMotorLevelMax = 100;
 
     /*
     How to find correct init sequence ?
@@ -49,42 +47,42 @@ namespace controllerlib
     */
 
     static const uint8_t xboxone_hori_pdp_ack_id_3a[] = {
-        GIP_CMD_ACK, GIP_OPT_INTERNAL, GIP_SEQ0, GIP_PL_LEN(9),
-        0x00, GIP_CMD_IDENTIFY, GIP_OPT_INTERNAL, 0x3a, 0x00, 0x00, 0x00, 0x80, 0x00};
+        GipCmdAck, GipOptInternal, GipSeq0, 9,
+        0x00, GipCmdIdentify, GipOptInternal, 0x3a, 0x00, 0x00, 0x00, 0x80, 0x00};
 
     static const uint8_t xboxone_identify[] = {
-        GIP_CMD_IDENTIFY, GIP_OPT_INTERNAL, GIP_SEQ0, 0x00};
+        GipCmdIdentify, GipOptInternal, GipSeq0, 0x00};
 
     static const uint8_t xboxone_pdp_ack_id_22[] = {
-        GIP_CMD_ACK, GIP_OPT_INTERNAL, GIP_SEQ0, GIP_PL_LEN(9),
-        0x00, GIP_CMD_IDENTIFY, GIP_OPT_INTERNAL, 0x22, 0x01, 0x00, 0x00, 0x12, 0x00};
+        GipCmdAck, GipOptInternal, GipSeq0, 9,
+        0x00, GipCmdIdentify, GipOptInternal, 0x22, 0x01, 0x00, 0x00, 0x12, 0x00};
 
     static const uint8_t xboxone_power_on[] = {
-        GIP_CMD_POWER, GIP_OPT_INTERNAL, GIP_SEQ0, GIP_PL_LEN(1), GIP_PWR_ON};
+        GipCmdPower, GipOptInternal, GipSeq0, 1, GipPwrOn};
 
     static const uint8_t xboxone_s_init[] = {
-        GIP_CMD_POWER, GIP_OPT_INTERNAL, GIP_SEQ0, 0x0f, 0x06};
+        GipCmdPower, GipOptInternal, GipSeq0, 0x0f, 0x06};
 
     static const uint8_t extra_input_packet_init[] = {
-        0x4d, 0x10, GIP_SEQ0, 0x02, 0x07, 0x00};
+        0x4d, 0x10, GipSeq0, 0x02, 0x07, 0x00};
 
     static const uint8_t xboxone_pdp_led_on[] = {
-        GIP_CMD_LED, GIP_OPT_INTERNAL, GIP_SEQ0, GIP_PL_LEN(3), 0x00, GIP_LED_ON, 0x14};
+        GipCmdLed, GipOptInternal, GipSeq0, 3, 0x00, GipLedOn, 0x14};
 
     static const uint8_t xboxone_pdp_auth0[] = {// This one is need for 0e6f:02de and 0e6f:0316 and maybe some others ?
-                                                GIP_CMD_AUTHENTICATE, 0xa0, GIP_SEQ0, 0x00, 0x92, 0x02};
+                                                GipCmdAuthenticate, 0xa0, GipSeq0, 0x00, 0x92, 0x02};
 
     static const uint8_t xboxone_pdp_auth[] = {
-        GIP_CMD_AUTHENTICATE, GIP_OPT_INTERNAL, GIP_SEQ0, GIP_PL_LEN(2), 0x01, 0x00};
+        GipCmdAuthenticate, GipOptInternal, GipSeq0, 2, 0x01, 0x00};
 
     // Seq on rumble can be reset to 1
     static const uint8_t xboxone_rumblebegin_init[] = {
-        GIP_CMD_RUMBLE, 0x00, GIP_SEQ0, GIP_PL_LEN(9),
-        0x00, GIP_MOTOR_ALL, 0x00, 0x00, 0x1D, 0x1D, 0xFF, 0x00, 0x00};
+        GipCmdRumble, 0x00, GipSeq0, 9,
+        0x00, GipMotorAll, 0x00, 0x00, 0x1D, 0x1D, 0xFF, 0x00, 0x00};
 
     static const uint8_t xboxone_rumbleend_init[] = {
-        GIP_CMD_RUMBLE, 0x00, GIP_SEQ0, GIP_PL_LEN(9),
-        0x00, GIP_MOTOR_ALL, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        GipCmdRumble, 0x00, GipSeq0, 9,
+        0x00, GipMotorAll, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
     struct xboxone_init_packet
     {
@@ -185,7 +183,7 @@ namespace controllerlib
 
         XboxOneButtonData *buttonData = reinterpret_cast<XboxOneButtonData *>(buffer);
 
-        if (buttonData->type == GIP_CMD_INPUT) // Button data
+        if (buttonData->type == GipCmdInput) // Button data
         {
             if (size < sizeof(XboxOneButtonData))
             {
@@ -199,7 +197,7 @@ namespace controllerlib
 
             return Status::Success;
         }
-        else if (buttonData->type == GIP_CMD_VIRTUAL_KEY) // Mode button (XBOX center button)
+        else if (buttonData->type == GipCmdVirtualKey) // Mode button (XBOX center button)
         {
             if (size < 6)
             {
@@ -209,7 +207,7 @@ namespace controllerlib
 
             m_rawInput.buttons[12] = buffer[4];
 
-            if (buffer[1] == (GIP_OPT_ACK | GIP_OPT_INTERNAL))
+            if (buffer[1] == (GipOptAck | GipOptInternal))
             {
                 Status result = WriteAckModeReport(*input_idx, buffer[2]);
                 if (result != Status::Success)
@@ -263,9 +261,9 @@ namespace controllerlib
     Status XboxOneController::WriteAckModeReport(uint16_t input_idx, uint8_t sequence)
     {
         uint8_t report[] = {
-            GIP_CMD_ACK, GIP_OPT_INTERNAL,
+            GipCmdAck, GipOptInternal,
             sequence,
-            GIP_PL_LEN(9), 0x00, GIP_CMD_VIRTUAL_KEY, GIP_OPT_INTERNAL, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00};
+            9, 0x00, GipCmdVirtualKey, GipOptInternal, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00};
 
         if (m_outPipe.size() <= input_idx)
             return Status::Success;
@@ -278,17 +276,17 @@ namespace controllerlib
         if (m_outPipe.size() <= input_idx)
             return Status::InvalidIndex;
 
-        if (++m_rumble_sequence == GIP_SEQ0)
+        if (++m_rumble_sequence == GipSeq0)
             m_rumble_sequence++;
 
         /* The last byte is the repeat count: with 0 the effect plays the on-period once and
            dies, and nothing resends it while the game holds the same amplitude. */
         const uint8_t rumble_data[]{
-            GIP_CMD_RUMBLE, 0x00, m_rumble_sequence, GIP_PL_LEN(9),
-            0x00, GIP_MOTOR_ALL,
+            GipCmdRumble, 0x00, m_rumble_sequence, 9,
+            0x00, GipMotorAll,
             0x00, 0x00,
-            (uint8_t)ScaleAmplitude(rumble.LowAmplitude(), GIP_MOTOR_LEVEL_MAX),
-            (uint8_t)ScaleAmplitude(rumble.HighAmplitude(), GIP_MOTOR_LEVEL_MAX),
+            (uint8_t)ScaleAmplitude(rumble.LowAmplitude(), GipMotorLevelMax),
+            (uint8_t)ScaleAmplitude(rumble.HighAmplitude(), GipMotorLevelMax),
             0xff, 0x00, 0xff};
 
         return m_outPipe[input_idx]->Write(rumble_data, sizeof(rumble_data));

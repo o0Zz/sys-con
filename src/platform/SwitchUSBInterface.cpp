@@ -31,22 +31,22 @@ Status SwitchUSBInterface::Open()
         return Status::UsbInterfaceAcquire;
     }
 
-    for (int i = 0; i < SWITCH_USB_MAX_ENDPOINTS; i++)
+    for (size_t i = 0; i < MaxEndpoints; i++)
     {
         usb_endpoint_descriptor &epdesc = m_session.inf.inf.input_endpoint_descs[i];
         if (epdesc.bLength != 0)
         {
-            syscon::LogDebug("SwitchUSBInterface[%04x-%04x] Input endpoint found 0x%x (Idx: %d)", m_interface.device_desc.idVendor, m_interface.device_desc.idProduct, epdesc.bEndpointAddress, i);
+            syscon::LogDebug("SwitchUSBInterface[%04x-%04x] Input endpoint found 0x%x (Idx: %zu)", m_interface.device_desc.idVendor, m_interface.device_desc.idProduct, epdesc.bEndpointAddress, i);
             m_in_endpoints[i] = std::make_unique<SwitchUSBEndpoint>(m_session, epdesc);
         }
     }
 
-    for (int i = 0; i < SWITCH_USB_MAX_ENDPOINTS; i++)
+    for (size_t i = 0; i < MaxEndpoints; i++)
     {
         usb_endpoint_descriptor &epdesc = m_session.inf.inf.output_endpoint_descs[i];
         if (epdesc.bLength != 0)
         {
-            syscon::LogDebug("SwitchUSBInterface[%04x-%04x] Output endpoint found 0x%x (Idx: %d)", m_interface.device_desc.idVendor, m_interface.device_desc.idProduct, epdesc.bEndpointAddress, i);
+            syscon::LogDebug("SwitchUSBInterface[%04x-%04x] Output endpoint found 0x%x (Idx: %zu)", m_interface.device_desc.idVendor, m_interface.device_desc.idProduct, epdesc.bEndpointAddress, i);
             m_out_endpoints[i] = std::make_unique<SwitchUSBEndpoint>(m_session, epdesc);
         }
     }
@@ -60,7 +60,7 @@ void SwitchUSBInterface::Close()
 
     SwitchUSBLock usbLock;
 
-    for (int i = 0; i < SWITCH_USB_MAX_ENDPOINTS; i++)
+    for (size_t i = 0; i < MaxEndpoints; i++)
     {
         if (m_in_endpoints[i])
             m_in_endpoints[i]->Close();
@@ -149,7 +149,7 @@ Status SwitchUSBInterface::ControlTransferOutput(u8 bmRequestType, u8 bmRequest,
 
 IUSBEndpoint *SwitchUSBInterface::GetEndpoint(IUSBEndpoint::Direction direction, uint8_t index)
 {
-    if (index >= SWITCH_USB_MAX_ENDPOINTS)
+    if (index >= MaxEndpoints)
         return NULL;
 
     if (direction == IUSBEndpoint::USB_ENDPOINT_IN)

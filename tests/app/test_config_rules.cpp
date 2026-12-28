@@ -42,7 +42,7 @@ namespace
     int ComboCount(const ControllerConfig &config)
     {
         int count = 0;
-        while (count < MAX_CONTROLLER_COMBO && config.simulateCombos[count].buttonSimulated != GamepadButton::NONE)
+        while (count < MaxCombos && config.simulateCombos[count].buttonSimulated != GamepadButton::NONE)
             count++;
         return count;
     }

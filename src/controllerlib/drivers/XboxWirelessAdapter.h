@@ -23,7 +23,7 @@ namespace controllerlib
 
         Status OpenInterfaces() override;
 
-        uint16_t GetInputCount() override { return CONTROLLER_MAX_INPUTS; }
+        uint16_t GetInputCount() override { return MaxControllerInputs; }
 
         bool Support(ControllerFeature feature) const override { return feature == SUPPORTS_RUMBLE; }
 
@@ -69,7 +69,7 @@ namespace controllerlib
         IUSBEndpoint *m_eventEndpoint = nullptr;
         IUSBEndpoint *m_packetEndpoint = nullptr;
         IUSBEndpoint *m_writeEndpoint = nullptr;
-        std::array<Client, CONTROLLER_MAX_INPUTS> m_clients;
+        std::array<Client, MaxControllerInputs> m_clients;
         std::optional<MacAddress> m_lastRefused;
     };
 } // namespace controllerlib

@@ -4,23 +4,23 @@
 
 namespace controllerlib
 {
+    constexpr size_t SInputInputBufferSize = 64;
+    constexpr size_t SInputCommandBufferSize = 48;
+
+    constexpr uint8_t SInputReportIdInput = 0x01;
+    constexpr uint8_t SInputReportIdReply = 0x02;
+    constexpr uint8_t SInputReportIdCommand = 0x03;
+
+    constexpr uint8_t SInputCommandHaptic = 0x01;
+    constexpr uint8_t SInputCommandFeatures = 0x02;
+    constexpr uint8_t SInputHapticTypeRumble = 0x02;
+
+    constexpr uint8_t SInputFeatureAccelerometer = 0x04;
+    constexpr uint8_t SInputFeatureGyroscope = 0x08;
+
     // References used:
     // https://github.com/HandHeldLegend/SINPUT-LIB-HID
     // https://github.com/libsdl-org/SDL/blob/main/src/joystick/hidapi/SDL_hidapi_sinput.c
-
-#define SINPUT_INPUT_BUFFER_SIZE   64
-#define SINPUT_COMMAND_BUFFER_SIZE 48
-
-#define SINPUT_REPORT_ID_INPUT   0x01
-#define SINPUT_REPORT_ID_REPLY   0x02
-#define SINPUT_REPORT_ID_COMMAND 0x03
-
-#define SINPUT_COMMAND_HAPTIC     0x01
-#define SINPUT_COMMAND_FEATURES   0x02
-#define SINPUT_HAPTIC_TYPE_RUMBLE 0x02
-
-#define SINPUT_FEATURE_ACCELEROMETER 0x04
-#define SINPUT_FEATURE_GYROSCOPE     0x08
 
     _PACKED(struct SInputButtonData {
         uint8_t report_id;
@@ -90,7 +90,7 @@ namespace controllerlib
 
     static_assert(sizeof(SInputButtonData) == 47, "SInput input report layout must stay on the wire offsets SDL uses");
 
-    // Reply to SINPUT_COMMAND_FEATURES, as it follows the report id and command id bytes.
+    // Reply to SInputCommandFeatures, as it follows the report id and command id bytes.
     _PACKED(struct SInputFeatures {
         uint16_t protocol_version;
         uint8_t feature_flags_0;

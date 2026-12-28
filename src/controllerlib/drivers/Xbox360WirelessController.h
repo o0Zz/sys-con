@@ -3,19 +3,19 @@
 #include "BaseController.h"
 #include "drivers/Xbox360Controller.h"
 
-#define XBOX360_MAX_INPUTS 4
-
 namespace controllerlib
 {
-// Every report from the wireless receiver is prefixed with a 4-byte receiver header;
-// the controller payload starts after it.
-#define XBOX360_WIRELESS_HEADER_SIZE 4
-#define XBOX360_WIRELESS_STATUS_SIZE 2
+    constexpr int Xbox360MaxInputs = 4;
+
+    // Every report from the wireless receiver is prefixed with a 4-byte receiver header;
+    // the controller payload starts after it.
+    constexpr size_t Xbox360WirelessHeaderSize = 4;
+    constexpr size_t Xbox360WirelessStatusSize = 2;
 
     class Xbox360WirelessController : public BaseController
     {
     private:
-        bool m_is_connected[XBOX360_MAX_INPUTS];
+        bool m_is_connected[Xbox360MaxInputs];
 
         Status SetLED(uint16_t input_idx, Xbox360LEDValue value);
 
