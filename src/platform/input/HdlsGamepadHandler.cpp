@@ -6,8 +6,8 @@ using namespace controllerlib;
 
 namespace syscon
 {
-    HdlsGamepadHandler::HdlsGamepadHandler(std::unique_ptr<IController> &&controller, int32_t polling_timeout_ms, int8_t thread_priority)
-        : GamepadHandler(std::move(controller), polling_timeout_ms, thread_priority)
+    HdlsGamepadHandler::HdlsGamepadHandler(std::unique_ptr<IController> &&controller, const PadStyle &style, int32_t polling_timeout_ms, int8_t thread_priority)
+        : GamepadHandler(std::move(controller), style, polling_timeout_ms, thread_priority)
     {
     }
 
@@ -28,7 +28,7 @@ namespace syscon
         {
             m_devices[i] = {};
 
-            LogDebug("HdlsGamepadHandler[%04x-%04x] Initializing HDL device idx: %d (Controller type: %d) ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), i, static_cast<int>(m_controller->GetConfig().controller_type));
+            LogDebug("HdlsGamepadHandler[%04x-%04x] Initializing HDL device idx: %d (Controller type: %d) ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), i, static_cast<int>(m_style.type));
 
             m_devices[i].state.battery_level = 4; // Set battery charge to full.
             m_devices[i].state.analog_stick_l.x = 0;

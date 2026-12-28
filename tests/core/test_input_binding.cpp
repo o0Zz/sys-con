@@ -356,19 +356,16 @@ TEST(BaseController, test_stick_follows_a_pin_bound_button)
     EXPECT_FALSE(normalizedData.buttons[GamepadButton::ZR]);
 }
 
-TEST(BaseController, test_set_mapping_keeps_the_driver)
+TEST(BaseController, test_set_mapping_keeps_the_packet_sizes)
 {
     ControllerConfig initial;
-    initial.driver = "xboxone";
-    initial.controller_type = ControllerType::Pro;
+    initial.input_max_packet_size = 64;
     MockBaseController controller(std::make_unique<MockDevice>(), initial, std::make_unique<MockLogger>());
 
     ControllerConfig reloaded = RacingConfig();
-    reloaded.driver = "other";
-    reloaded.controller_type = ControllerType::Snes;
+    reloaded.input_max_packet_size = 32;
     controller.SetMapping(reloaded);
 
-    EXPECT_EQ(controller.GetConfig().driver, "xboxone");
-    EXPECT_EQ(controller.GetConfig().controller_type, ControllerType::Pro);
+    EXPECT_EQ(controller.GetConfig().input_max_packet_size, 64u);
     EXPECT_EQ(controller.GetConfig().stick_source[GamepadButton::RightStickUp], GamepadButton::ZR);
 }

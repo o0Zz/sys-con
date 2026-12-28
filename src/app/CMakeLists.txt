@@ -32,4 +32,6 @@ target_include_directories(SysConModule PUBLIC
     # to be public. StdFileManager.h is the host implementation the tests inject; the
     # libnx-only headers next to it are never compiled here.
     ${PROJECT_SOURCE_DIR}/../platform/system
+    # PadStyle.h, the Switch pad a controller is presented as, is part of ControllerSettings.
+    ${PROJECT_SOURCE_DIR}/../platform/input
 )

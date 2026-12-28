@@ -25,7 +25,7 @@ namespace controllerlib
         if (result != Status::Success)
             return result;
 
-        // The receiver only announces a pad when it links, so pads linked before sys-con opened
+        // The receiver only announces a pad when it links, so pads linked before the host opened
         // it (a restart, a replugged receiver) are asked for, as xpad does.
         for (IUSBEndpoint *out : m_out_pipes)
             (void)out->Write(reconnectPacket, sizeof(reconnectPacket));

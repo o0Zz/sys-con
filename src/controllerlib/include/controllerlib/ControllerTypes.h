@@ -17,9 +17,9 @@ namespace controllerlib
     };
 
     /*
-        One actuator of a Switch pad: a low and a high frequency band, each with an amplitude in
-        [0, 1] and a frequency in Hz. The defaults are the resonant frequencies hid itself uses
-        for a silent actuator.
+        One linear resonant actuator: a low and a high frequency band, each with an amplitude in
+        [0, 1] and a frequency in Hz. The defaults are the resonant frequencies of a silent
+        HD-rumble actuator.
     */
     struct RumbleActuator
     {

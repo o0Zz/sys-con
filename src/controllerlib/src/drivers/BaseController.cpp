@@ -371,8 +371,8 @@ namespace controllerlib
         for (AnalogAxis axis : AllAnalogAxes)
             rawData.analog[axis] = BaseController::ApplyDeadzone(GetConfig().analog_deadzone_percent[axis], rawData.analog[axis]);
 
-        // axis_y follows the HID convention every driver reports in, +Y down; the platform
-        // flips it for the Switch. So UP writes a negative value, for a bound axis and a pin alike.
+        // axis_y follows the HID convention every driver reports in, +Y down, whatever the host
+        // wants. So UP writes a negative value, for a bound axis and a pin alike.
         StickButton sticks_list[] = {
             // button value_addr, sign
             StickButton(GamepadButton::LeftStickLeft, &normalData->sticks[0].axis_x, -1.0f),

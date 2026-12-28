@@ -67,20 +67,20 @@ namespace syscon
     {
         // auto_add is false on purpose: this release ships a [ffff-0001] section, and appending
         // another one to the user's file would be noise, not help.
-        std::optional<ControllerConfig> config = m_config.LoadController(UdpDevice::VendorId, UdpDevice::ProductId, false, "network");
-        if (!config || config->driver != "network")
+        std::optional<ControllerSettings> settings = m_config.LoadController(UdpDevice::VendorId, UdpDevice::ProductId, false, "network");
+        if (!settings || settings->driver != "network")
         {
             LogError("NetworkPad: config.ini has no [network] profile - network controller disabled");
             return false;
         }
 
         auto device = std::make_unique<UdpDevice>(m_port);
-        auto controller = std::make_unique<NetworkController>(std::move(device), *config, std::make_unique<Logger>());
+        auto controller = std::make_unique<NetworkController>(std::move(device), settings->controller, std::make_unique<Logger>());
 
         // removable=false: RemoveUnplugged() looks for usbHs interface IDs, and this pad has
         // none - it would otherwise be destroyed the next time a real device is plugged or
         // unplugged. See DeviceHandler::SetRemovable.
-        const Result rc = m_controllers.AddGamepad(std::move(controller), false);
+        const Result rc = m_controllers.AddGamepad(std::move(controller), settings->style, false);
         if (R_FAILED(rc))
         {
             LogError("NetworkPad: failed to create the network controller (0x%08X)", rc);

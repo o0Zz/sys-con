@@ -27,8 +27,8 @@ namespace
     Loaded LoadController(const std::string &contents)
     {
         MemoryFileManager fileManager(contents);
-        std::optional<ControllerConfig> config = syscon::ConfigFile(fileManager, kConfigPath).LoadController(kVendor, kProduct, false, "");
-        return Loaded{config.has_value(), config.value_or(ControllerConfig{})};
+        std::optional<syscon::ControllerSettings> settings = syscon::ConfigFile(fileManager, kConfigPath).LoadController(kVendor, kProduct, false, "");
+        return Loaded{settings.has_value(), settings.value_or(syscon::ControllerSettings{}).controller};
     }
 
     syscon::GlobalConfig LoadGlobal(const std::string &contents)

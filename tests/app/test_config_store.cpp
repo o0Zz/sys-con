@@ -14,13 +14,14 @@ using namespace controllerlib;
 TEST(Configuration, test_load_config_unknown)
 {
     syscon::StdFileManager fileManager;
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x0000, 0x0000, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x0000, 0x0000, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
-    EXPECT_EQ(config.driver, "");
-    EXPECT_EQ(config.profile, "");
-    EXPECT_EQ(config.controller_type, ControllerType::Pro);
+    EXPECT_EQ(settings.driver, "");
+    EXPECT_EQ(settings.profile, "");
+    EXPECT_EQ(settings.style.type, syscon::ControllerType::Pro);
     EXPECT_EQ(config.buttons_pin[GamepadButton::X][0], 0);
     EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], 0);
     EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], 0);
@@ -30,13 +31,14 @@ TEST(Configuration, test_load_config_unknown)
 TEST(Configuration, test_load_config_no_profile)
 {
     syscon::StdFileManager fileManager;
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x054c, 0x0cda, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x054c, 0x0cda, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
-    EXPECT_EQ(config.driver, "");
-    EXPECT_EQ(config.profile, "");
-    EXPECT_EQ(config.controller_type, ControllerType::Pro);
+    EXPECT_EQ(settings.driver, "");
+    EXPECT_EQ(settings.profile, "");
+    EXPECT_EQ(settings.style.type, syscon::ControllerType::Pro);
     EXPECT_EQ(config.buttons_pin[GamepadButton::X][0], 1);
     EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], 2);
     EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], 3);
@@ -46,13 +48,14 @@ TEST(Configuration, test_load_config_no_profile)
 TEST(Configuration, test_load_config_with_profile_xboxone)
 {
     syscon::StdFileManager fileManager;
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x045e, 0x02dd, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x045e, 0x02dd, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
-    EXPECT_EQ(config.driver, "xboxone");
-    EXPECT_EQ(config.profile, "xboxone");
-    EXPECT_EQ(config.controller_type, ControllerType::Pro);
+    EXPECT_EQ(settings.driver, "xboxone");
+    EXPECT_EQ(settings.profile, "xboxone");
+    EXPECT_EQ(settings.style.type, syscon::ControllerType::Pro);
     EXPECT_EQ(config.buttons_pin[GamepadButton::X][0], 4);
     EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], 2);
     EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], 1);
@@ -67,12 +70,13 @@ TEST(Configuration, test_load_config_xbox_wireless_adapter)
     for (uint16_t product_id : {0x02e6, 0x02fe})
     {
         syscon::StdFileManager fileManager;
-        std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x045e, product_id, false, "");
+        std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x045e, product_id, false, "");
         ASSERT_TRUE(loaded);
-        const ControllerConfig &config = *loaded;
+        const syscon::ControllerSettings &settings = *loaded;
+        const ControllerConfig &config = settings.controller;
 
-        EXPECT_EQ(config.driver, "xboxadapter");
-        EXPECT_EQ(config.profile, "xboxadapter");
+        EXPECT_EQ(settings.driver, "xboxadapter");
+        EXPECT_EQ(settings.profile, "xboxadapter");
         EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], 2);
         EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], 1);
         EXPECT_EQ(config.buttons_pin[GamepadButton::Home][0], 12);
@@ -82,24 +86,26 @@ TEST(Configuration, test_load_config_xbox_wireless_adapter)
 TEST(Configuration, test_load_config_with_profile_wii)
 {
     syscon::StdFileManager fileManager;
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x057e, 0x0337, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x057e, 0x0337, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
-    EXPECT_EQ(config.driver, "wii");
-    EXPECT_EQ(config.profile, "wii");
+    EXPECT_EQ(settings.driver, "wii");
+    EXPECT_EQ(settings.profile, "wii");
     EXPECT_EQ(config.buttons_pin[GamepadButton::ZL][0], 0);
 }
 
 TEST(Configuration, test_load_config_with_profile_sinput)
 {
     syscon::StdFileManager fileManager;
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x2e8a, 0x10df, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x2e8a, 0x10df, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
-    EXPECT_EQ(config.driver, "sinput");
-    EXPECT_EQ(config.profile, "sinput");
+    EXPECT_EQ(settings.driver, "sinput");
+    EXPECT_EQ(settings.profile, "sinput");
     EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], 1);
     EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], 2);
     EXPECT_EQ(config.buttons_pin[GamepadButton::Y][0], 3);
@@ -117,11 +123,12 @@ TEST(Configuration, test_load_config_vibration_template_dualshock4)
 
     // DualShock 4 v2. These assertions track the shipped config.ini and have to be updated
     // with it; the parser itself is covered in tests/core/test_rumble_template.cpp.
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x054c, 0x09cc, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x054c, 0x09cc, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
-    EXPECT_EQ(config.profile, "dualshock4");
+    EXPECT_EQ(settings.profile, "dualshock4");
     EXPECT_TRUE(config.rumble.IsValid());
     EXPECT_EQ(config.rumble.packet_size, 32);
     EXPECT_EQ(config.rumble.packet[0], 0x05);
@@ -138,9 +145,10 @@ TEST(Configuration, test_load_config_vibration_template_stadia)
     syscon::StdFileManager fileManager;
 
     // Google Stadia, whose template sits in its own VID/PID section.
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x18d1, 0x9400, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x18d1, 0x9400, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
     EXPECT_TRUE(config.rumble.IsValid());
     EXPECT_EQ(config.rumble.packet_size, 5);
@@ -154,11 +162,12 @@ TEST(Configuration, test_load_config_vibration_template_dualsense)
 {
     syscon::StdFileManager fileManager;
 
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x054c, 0x0ce6, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x054c, 0x0ce6, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
-    EXPECT_EQ(config.profile, "dualsense5");
+    EXPECT_EQ(settings.profile, "dualsense5");
     EXPECT_EQ(config.rumble.packet_size, 63);
     EXPECT_EQ(config.rumble.packet[0], 0x02);
     EXPECT_EQ(config.rumble.packet[1], 0x03);
@@ -170,9 +179,10 @@ TEST(Configuration, test_load_config_vibration_template_gamecube_adapter)
 {
     syscon::StdFileManager fileManager;
 
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x0079, 0x1846, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x0079, 0x1846, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
     EXPECT_EQ(config.rumble.packet_size, 2);
     EXPECT_EQ(config.rumble.high.offset, 0);
@@ -185,11 +195,12 @@ TEST(Configuration, test_load_config_motorless_stick_on_the_dualshock4_profile)
 
     // Qanba Obsidian: an arcade stick that shares the dualshock4 profile, so the profile must
     // not be the thing that carries the rumble report.
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x2c22, 0x2300, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x2c22, 0x2300, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
-    EXPECT_EQ(config.profile, "dualshock4");
+    EXPECT_EQ(settings.profile, "dualshock4");
     EXPECT_FALSE(config.rumble.IsValid());
 }
 
@@ -198,9 +209,10 @@ TEST(Configuration, test_load_config_without_vibration_template)
     syscon::StdFileManager fileManager;
 
     // A pad with no motors must not claim rumble support.
-    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x0583, 0x2060, false, "");
+    std::optional<syscon::ControllerSettings> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x0583, 0x2060, false, "");
     ASSERT_TRUE(loaded);
-    const ControllerConfig &config = *loaded;
+    const syscon::ControllerSettings &settings = *loaded;
+    const ControllerConfig &config = settings.controller;
 
     EXPECT_FALSE(config.rumble.IsValid());
 }

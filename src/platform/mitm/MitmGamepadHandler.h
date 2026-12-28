@@ -23,7 +23,7 @@ namespace syscon
         Result UpdateControllerState(const PadState &state, uint16_t input_idx) override;
 
     public:
-        MitmGamepadHandler(std::unique_ptr<controllerlib::IController> &&controller, int32_t polling_timeout_ms, int8_t thread_priority);
+        MitmGamepadHandler(std::unique_ptr<controllerlib::IController> &&controller, const PadStyle &style, int32_t polling_timeout_ms, int8_t thread_priority);
         ~MitmGamepadHandler() override;
 
         Result Start() override;

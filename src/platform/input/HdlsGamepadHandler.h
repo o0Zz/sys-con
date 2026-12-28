@@ -30,7 +30,7 @@ namespace syscon
         Result UpdateControllerState(const PadState &state, uint16_t input_idx) override;
 
     public:
-        HdlsGamepadHandler(std::unique_ptr<controllerlib::IController> &&controller, int32_t polling_timeout_ms, int8_t thread_priority);
+        HdlsGamepadHandler(std::unique_ptr<controllerlib::IController> &&controller, const PadStyle &style, int32_t polling_timeout_ms, int8_t thread_priority);
         ~HdlsGamepadHandler() override;
 
         Result Start() override;

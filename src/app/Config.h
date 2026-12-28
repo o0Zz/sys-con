@@ -1,6 +1,7 @@
 #pragma once
 
 #include "controllerlib/ControllerConfig.h"
+#include "PadStyle.h"
 #include "IFileManager.h"
 #include "controllerlib/ILogger.h"
 #include <cstdint>
@@ -77,6 +78,15 @@ namespace syscon
         uint16_t network_controller_port{56789};
     };
 
+    // One controller's sections of config.ini: what sys-con does with it, and what its driver gets.
+    struct ControllerSettings
+    {
+        std::string driver;
+        std::string profile;
+        PadStyle style;
+        controllerlib::ControllerConfig controller;
+    };
+
     // Parses a vibration= value; the format is documented in config.ini.
     bool ParseRumbleTemplate(const char *value, controllerlib::ControllerRumbleConfig *rumble);
 
@@ -94,7 +104,7 @@ namespace syscon
             [global] preset. With auto_add, a controller the file does not list is appended to
             it, under default_profile. Empty when the file cannot be read.
         */
-        std::optional<controllerlib::ControllerConfig> LoadController(uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const;
+        std::optional<ControllerSettings> LoadController(uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const;
 
         // The driver= that [VID-PID] (or its profile) names, without adding the device to the file.
         std::string FindDriver(uint16_t vendor_id, uint16_t product_id) const;
@@ -102,7 +112,7 @@ namespace syscon
     private:
         bool Read(std::string *contents) const;
         bool AppendController(const VidPid &id, const std::string &profile) const;
-        bool LoadLayers(controllerlib::ControllerConfig *config, uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const;
+        bool LoadLayers(ControllerSettings *settings, uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const;
 
         IFileManager &m_files;
         std::string m_path;

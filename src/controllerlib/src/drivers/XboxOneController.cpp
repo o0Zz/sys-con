@@ -101,8 +101,8 @@ namespace controllerlib
     }
 
     static const struct xboxone_init_packet xboxone_init_packets[] = {
-        XBOXONE_INIT_PKT(0x0e6f, 0x02ea, xboxone_identify),      // sys-con add: 0e6f-02ea
-        XBOXONE_INIT_PKT(0x0e6f, 0x02ea, xboxone_pdp_ack_id_22), // sys-con add: 0e6f-02ea
+        XBOXONE_INIT_PKT(0x0e6f, 0x02ea, xboxone_identify),      // not in xpad: 0e6f-02ea
+        XBOXONE_INIT_PKT(0x0e6f, 0x02ea, xboxone_pdp_ack_id_22), // not in xpad: 0e6f-02ea
         XBOXONE_INIT_PKT(0x0e6f, 0x0165, xboxone_hori_pdp_ack_id_3a),
         XBOXONE_INIT_PKT(0x0f0d, 0x0067, xboxone_hori_pdp_ack_id_3a),
         XBOXONE_INIT_PKT(0x0000, 0x0000, xboxone_power_on),
@@ -113,12 +113,12 @@ namespace controllerlib
         XBOXONE_INIT_PKT(0x0f0d, 0x01b2, xboxone_pdp_led_on),
         XBOXONE_INIT_PKT(0x20d6, 0xa01a, xboxone_pdp_led_on),
         XBOXONE_INIT_PKT(0x10f5, 0x7114, xboxone_pdp_led_on),
-        XBOXONE_INIT_PKT(0x0e6f, 0x0000, xboxone_pdp_auth0), // sys-con add: 0e6f-02de and 0e6f-0316
+        XBOXONE_INIT_PKT(0x0e6f, 0x0000, xboxone_pdp_auth0), // not in xpad: 0e6f-02de and 0e6f-0316
         XBOXONE_INIT_PKT(0x0e6f, 0x0000, xboxone_pdp_auth),
         XBOXONE_INIT_PKT(0x0f0d, 0x01b2, xboxone_pdp_auth),
         XBOXONE_INIT_PKT(0x20d6, 0xa01a, xboxone_pdp_auth),
         XBOXONE_INIT_PKT(0x10f5, 0x7114, xboxone_pdp_auth),
-        XBOXONE_INIT_PKT(0x2dc8, 0x0000, xboxone_pdp_auth), // sys-con add: 2dc8-2008
+        XBOXONE_INIT_PKT(0x2dc8, 0x0000, xboxone_pdp_auth), // not in xpad: 2dc8-2008
         XBOXONE_INIT_PKT(0x24c6, 0x541a, xboxone_rumblebegin_init),
         XBOXONE_INIT_PKT(0x24c6, 0x542a, xboxone_rumblebegin_init),
         XBOXONE_INIT_PKT(0x24c6, 0x543a, xboxone_rumblebegin_init),

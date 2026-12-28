@@ -68,13 +68,13 @@ namespace syscon
         return 0;
     }
 
-    Result ControllerRegistry::AddGamepad(std::unique_ptr<IController> &&controller, bool removable)
+    Result ControllerRegistry::AddGamepad(std::unique_ptr<IController> &&controller, const PadStyle &style, bool removable)
     {
         std::unique_ptr<GamepadHandler> handler;
         if (m_mode == VirtualPadMode::Mitm)
-            handler = std::make_unique<MitmGamepadHandler>(std::move(controller), m_polling_timeout_ms, m_polling_thread_priority);
+            handler = std::make_unique<MitmGamepadHandler>(std::move(controller), style, m_polling_timeout_ms, m_polling_thread_priority);
         else
-            handler = std::make_unique<HdlsGamepadHandler>(std::move(controller), m_polling_timeout_ms, m_polling_thread_priority);
+            handler = std::make_unique<HdlsGamepadHandler>(std::move(controller), style, m_polling_timeout_ms, m_polling_thread_priority);
 
         handler->SetRemovable(removable);
         return Add(std::move(handler));
@@ -140,14 +140,14 @@ namespace syscon
                 continue;
 
             IUSBDevice *device = gamepad->GetDevice();
-            std::optional<ControllerConfig> mapping = config.LoadController(device->GetVendor(), device->GetProduct(), false, "");
-            if (!mapping)
+            std::optional<ControllerSettings> settings = config.LoadController(device->GetVendor(), device->GetProduct(), false, "");
+            if (!settings)
             {
                 LogError("Controller[%04x-%04x] mapping not reloaded: config.ini could not be read", device->GetVendor(), device->GetProduct());
                 continue;
             }
 
-            gamepad->QueueMapping(*mapping);
+            gamepad->QueueMapping(settings->controller);
         }
     }
 } // namespace syscon

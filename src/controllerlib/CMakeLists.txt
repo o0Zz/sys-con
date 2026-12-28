@@ -188,8 +188,6 @@ if(MSVC)
         /W4
         /permissive-        # Reject non-conforming constructs stricter toolchains reject.
         /wd4100             # Unreferenced parameter: the code marks these with (void)x.
-        /wd4201             # Anonymous struct in a union (RGBAColor) - deliberate, and
-                            # standard under the gnu++23 the device build uses.
     )
     if(CONTROLLERLIB_WERROR)
         target_compile_options(ControllerLib PRIVATE /WX)

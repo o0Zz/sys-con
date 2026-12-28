@@ -65,8 +65,8 @@ namespace syscon
         }
     } // namespace
 
-    MitmGamepadHandler::MitmGamepadHandler(std::unique_ptr<IController> &&controller, int32_t polling_timeout_ms, int8_t thread_priority)
-        : GamepadHandler(std::move(controller), polling_timeout_ms, thread_priority)
+    MitmGamepadHandler::MitmGamepadHandler(std::unique_ptr<IController> &&controller, const PadStyle &style, int32_t polling_timeout_ms, int8_t thread_priority)
+        : GamepadHandler(std::move(controller), style, polling_timeout_ms, thread_priority)
     {
     }
 

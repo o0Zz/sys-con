@@ -5,7 +5,6 @@
 
 #include <array>
 #include <cstdint>
-#include <string>
 
 namespace controllerlib
 {
@@ -14,43 +13,6 @@ namespace controllerlib
     constexpr int MaxCombos = 16;
 
     constexpr int MaxRumblePacketSize = 64;
-
-    union RGBAColor
-    {
-        struct
-        {
-            uint8_t r;
-            uint8_t g;
-            uint8_t b;
-            uint8_t a;
-        };
-        uint8_t values[4];
-        uint32_t rgba_value;
-    };
-
-    enum class ControllerType
-    {
-        Unknown = 0,
-        Pro,
-        ProWithBattery,
-        Tarragon,
-        Snes,
-        PokeballPlus,
-        Gamecube,
-        ThirdPartyPro,
-        N64,
-        Sega,
-        Nes,
-        Famicom,
-        // Never read from the config: a pad becomes one when re-attached with Left/Right held, then L+R or ZL+ZR.
-        JoyLeft,
-        JoyRight
-    };
-
-    inline bool IsJoyCon(ControllerType type)
-    {
-        return type == ControllerType::JoyLeft || type == ControllerType::JoyRight;
-    }
 
     struct ControllerAnalogConfig
     {
@@ -86,13 +48,9 @@ namespace controllerlib
     class ControllerConfig
     {
     public:
-        std::string driver;
-        std::string profile;
-
         uint32_t input_max_packet_size{0};
         uint32_t output_max_packet_size{0};
 
-        ControllerType controller_type{ControllerType::Pro};
         // EnumArray, so these can only be indexed with an AnalogAxis, and the braced value
         // initializes every element (a plain array would set only element 0).
         AnalogPercentages analog_deadzone_percent{0};
@@ -113,13 +71,8 @@ namespace controllerlib
         // Only used by drivers that have no rumble of their own, GenericHIDController above all.
         ControllerRumbleConfig rumble;
 
-        RGBAColor body_color{0, 0, 0, 255};
-        RGBAColor buttons_color{0, 0, 0, 255};
-        RGBAColor left_grip_color{0, 0, 0, 255};
-        RGBAColor right_grip_color{0, 0, 0, 255};
-
         // What a running controller can take over from a reloaded config: the input mapping, not
-        // the driver, the pad's type or colours, which are fixed when the pad is attached.
+        // the packet sizes or the rumble template, which the driver set itself up with.
         void CopyMappingFrom(const ControllerConfig &other)
         {
             analog_deadzone_percent = other.analog_deadzone_percent;

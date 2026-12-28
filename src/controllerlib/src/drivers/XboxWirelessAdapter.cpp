@@ -189,10 +189,10 @@ namespace controllerlib
         }
         else
         {
-            m_logger->Log(LogLevel::Error, "XboxWirelessAdapter: '%s' is not a firmware sys-con knows (built '%s').", m_firmware->GetName(), firmware->build_time);
+            m_logger->Log(LogLevel::Error, "XboxWirelessAdapter: '%s' is not a firmware this driver knows (built '%s').", m_firmware->GetName(), firmware->build_time);
         }
 
-        m_logger->Log(LogLevel::Error, "  Microsoft does not allow sys-con to ship it, install it once for the %s adapter (045e-%04x):", model->name, model->productId);
+        m_logger->Log(LogLevel::Error, "  Microsoft does not allow it to be redistributed, install it once for the %s adapter (045e-%04x):", model->name, model->productId);
         m_logger->Log(LogLevel::Error, "  1. On a PC, download Microsoft's driver package: %s", model->packageUrl);
         m_logger->Log(LogLevel::Error, "  2. Extract FW_ACC_00U.bin from the .cab (Windows: double-click it, or 'expand -F:FW_ACC_00U.bin <file>.cab .'; Linux/macOS: 'cabextract -F FW_ACC_00U.bin <file>.cab')");
         m_logger->Log(LogLevel::Error, "  3. Copy it as is to '%s', then replug the adapter", m_firmware->GetName());

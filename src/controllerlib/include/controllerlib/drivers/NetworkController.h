@@ -8,11 +8,11 @@ namespace controllerlib
         A controller whose reports are produced by software rather than by hardware, used to
         script input for testing.
 
-        There is no wire format to reverse-engineer here: this one is defined by sys-con, and it
-        is deliberately the simplest thing that can express a gamepad. A sender fills in
-        NetworkPadReport and the transport delivers it to an IUSBEndpoint; on the console that
-        transport is a UDP socket (see src/platform/usb/UdpDevice.h), but nothing in this file
-        knows that, which is what keeps it testable on a PC.
+        There is no wire format to reverse-engineer here: this one is defined by this library, and
+        it is deliberately the simplest thing that can express a gamepad. A sender fills in
+        NetworkPadReport and the host's transport (a UDP socket, say) delivers it to an
+        IUSBEndpoint; nothing in this file knows which transport, which is what keeps it
+        testable on a PC.
 
         Unlike every other driver, the pin numbers this reports are not dictated by a device --
         so they are the identity: bit N of NetworkPadReport::buttons lands on pin N, and N is a
@@ -20,7 +20,7 @@ namespace controllerlib
         (a=2, b=3, ... home=26) rather than leaving it implicit, so it still passes through the
         normal pin -> button mapping, deadzones and combos like any other controller.
 
-        Note this puts the d-pad on pins 21..24 (the GamepadButton::DPAD_* values) rather than
+        Note this puts the d-pad on pins 21..24 (the GamepadButton::Dpad* values) rather than
         the 32..35 pseudo-pins a HID hat reports through. Both are legal -- a pin number is only
         ever what a driver chose to write -- and the identity mapping is worth more here than
         matching a convention that exists for hardware reasons this device does not have.
@@ -58,11 +58,10 @@ namespace controllerlib
         /*
             False until the first valid report arrives, then whatever that report said.
 
-            Starting disconnected is what makes the pad appear on the console exactly when a
-            test starts driving it, rather than as a phantom pad at boot. It costs nothing in
-            latency: GamepadHandler::UpdateInput runs its connect-edge detection
-            after ReadInput returns, so the first report attaches the pad and applies its state
-            in the same tick.
+            Starting disconnected is what makes the pad appear to the host exactly when a test
+            starts driving it, rather than as a phantom pad at boot. It costs nothing in latency
+            for a host that checks IsControllerConnected after ReadInput returns: the first
+            report then connects the pad and delivers its state in the same tick.
         */
         bool IsControllerConnected(uint16_t input_idx) override;
 

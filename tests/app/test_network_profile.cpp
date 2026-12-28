@@ -37,16 +37,21 @@ using testing::Return;
 
 namespace
 {
-    // The VID/PID src/platform/UdpDevice.h reports, and the section config.ini ships.
+    // The VID/PID src/platform/usb/UdpDevice.h reports, and the section config.ini ships.
     constexpr uint16_t kNetworkVendorId = 0xFFFF;
     constexpr uint16_t kNetworkProductId = 0x0001;
 
-    ControllerConfig LoadNetworkProfile()
+    syscon::ControllerSettings LoadNetworkSettings()
     {
         syscon::StdFileManager fileManager;
-        std::optional<ControllerConfig> config = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(kNetworkVendorId, kNetworkProductId, false, "network");
-        EXPECT_TRUE(config.has_value());
-        return config.value_or(ControllerConfig{});
+        std::optional<syscon::ControllerSettings> settings = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(kNetworkVendorId, kNetworkProductId, false, "network");
+        EXPECT_TRUE(settings.has_value());
+        return settings.value_or(syscon::ControllerSettings{});
+    }
+
+    ControllerConfig LoadNetworkProfile()
+    {
+        return LoadNetworkSettings().controller;
     }
 
     std::vector<uint8_t> MakePacket(uint32_t buttons, int16_t lx = 0, int16_t ly = 0, int16_t rx = 0, int16_t ry = 0)
@@ -124,12 +129,12 @@ namespace
 
 TEST(NetworkProfile, test_config_ini_ships_a_network_profile)
 {
-    ControllerConfig config = LoadNetworkProfile();
+    syscon::ControllerSettings settings = LoadNetworkSettings();
 
     // If this fails, [ffff-0001] or [network] went missing from config.ini and the pad would
     // silently fall back to [default], where every pin is 0 and no button does anything.
-    EXPECT_EQ(config.driver, "network");
-    EXPECT_EQ(config.profile, "network");
+    EXPECT_EQ(settings.driver, "network");
+    EXPECT_EQ(settings.profile, "network");
 }
 
 TEST(NetworkProfile, test_profile_pins_match_the_identity_mapping)

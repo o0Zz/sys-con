@@ -34,7 +34,7 @@ namespace syscon
 
         // removable=false keeps RemoveUnplugged() away from the handler, for a controller that
         // did not come from USB and so has no usbHs interface to be found among the plugged ones.
-        Result AddGamepad(std::unique_ptr<controllerlib::IController> &&controller, bool removable = true);
+        Result AddGamepad(std::unique_ptr<controllerlib::IController> &&controller, const PadStyle &style, bool removable = true);
         Result AddKeyboard(std::unique_ptr<controllerlib::IUSBDevice> &&device);
         Result AddMouse(std::unique_ptr<controllerlib::IUSBDevice> &&device);
 

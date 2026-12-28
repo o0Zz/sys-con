@@ -439,15 +439,15 @@ namespace syscon
         }
 
         // A config.ini that cannot be read leaves the controller on the built-in defaults.
-        const ControllerConfig config = m_config.LoadController(interface->device_desc.idVendor, interface->device_desc.idProduct, m_auto_add, default_profile).value_or(ControllerConfig{});
+        const ControllerSettings settings = m_config.LoadController(interface->device_desc.idVendor, interface->device_desc.idProduct, m_auto_add, default_profile).value_or(ControllerSettings{});
 
-        const auto *driver = std::find_if(std::begin(Drivers), std::end(Drivers), [&config](const auto &candidate)
-                                          { return config.driver == candidate.driver; });
+        const auto *driver = std::find_if(std::begin(Drivers), std::end(Drivers), [&settings](const auto &candidate)
+                                          { return settings.driver == candidate.driver; });
 
         if (driver != std::end(Drivers))
         {
             LogInfo("Initializing %s controller (Interface count: %d) ...", driver->name, count);
-            if (R_FAILED(m_controllers.AddGamepad(driver->Make(std::make_unique<UsbDevice>(interfaces, count), config, m_files))))
+            if (R_FAILED(m_controllers.AddGamepad(driver->Make(std::make_unique<UsbDevice>(interfaces, count), settings.controller, m_files), settings.style)))
                 Reject(interfaces, count);
             return;
         }
@@ -455,7 +455,7 @@ namespace syscon
         // A generic HID device is driven through its first interface only; the others are
         // probed on their own.
         LogInfo("Initializing Generic controller ...");
-        if (R_FAILED(m_controllers.AddGamepad(std::make_unique<GenericHIDController>(std::make_unique<UsbDevice>(interfaces, 1), config, std::make_unique<Logger>()))))
+        if (R_FAILED(m_controllers.AddGamepad(std::make_unique<GenericHIDController>(std::make_unique<UsbDevice>(interfaces, 1), settings.controller, std::make_unique<Logger>()), settings.style)))
             Reject(interfaces, 1);
     }
 } // namespace syscon

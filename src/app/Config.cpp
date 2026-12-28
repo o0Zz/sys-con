@@ -37,11 +37,11 @@ namespace syscon
         // One section of config.ini, and the config its lines are parsed into.
         struct IniSection
         {
-            IniSection(const std::string &section_name, ControllerConfig *config) : name(ToLower(section_name)), controller(config) {}
+            IniSection(const std::string &section_name, ControllerSettings *config) : name(ToLower(section_name)), controller(config) {}
             IniSection(const std::string &section_name, GlobalConfig *config) : name(ToLower(section_name)), global(config) {}
 
             std::string name;
-            ControllerConfig *controller = nullptr;
+            ControllerSettings *controller = nullptr;
             GlobalConfig *global = nullptr;
             bool found = false;
         };
@@ -92,22 +92,20 @@ namespace syscon
             return GamepadButton::None;
         }
 
-        RGBAColor ParseColor(const char *value)
+        uint32_t ParseColor(const char *value)
         {
-            RGBAColor color;
-            color.rgba_value = 0x000000FF;
+            uint32_t color = 0x000000FF;
 
             if (value[0] == '#')
                 value = &value[1];
 
             if (strlen(value) == 8) // R G B A
             {
-                color.rgba_value = strtol(value, nullptr, 16);
+                color = strtoul(value, nullptr, 16);
             }
             else if (strlen(value) == 6) // R G B
             {
-                color.rgba_value = strtol(value, nullptr, 16);
-                color.rgba_value = (color.rgba_value << 8) | 0xFF; // Add Alpha
+                color = (strtoul(value, nullptr, 16) << 8) | 0xFF;
             }
             else
             {
@@ -443,29 +441,31 @@ namespace syscon
                 return 1; // Not the section we are looking for (return success to continue parsing)
 
             section->found = true;
+            ControllerSettings &settings = *section->controller;
+            ControllerConfig &config = settings.controller;
 
             GamepadButton buttonId = ParseButton(nameStr.c_str());
             if (buttonId != GamepadButton::None)
             {
-                section->controller->buttons_analog_used = true;
-                GamepadButton *source = IsStickDirection(buttonId) ? &section->controller->stick_source[buttonId] : nullptr;
-                ParseBinding(value, section->controller->buttons_pin[buttonId], &section->controller->buttons_analog[buttonId], source);
+                config.buttons_analog_used = true;
+                GamepadButton *source = IsStickDirection(buttonId) ? &config.stick_source[buttonId] : nullptr;
+                ParseBinding(value, config.buttons_pin[buttonId], &config.buttons_analog[buttonId], source);
             }
             else if (nameStr == "driver")
-                section->controller->driver = ToLower(value);
+                settings.driver = ToLower(value);
             else if (nameStr == "profile")
-                section->controller->profile = ToLower(value);
+                settings.profile = ToLower(value);
             else if (nameStr == "input_max_packet_size")
-                section->controller->input_max_packet_size = atoi(value);
+                config.input_max_packet_size = atoi(value);
             else if (nameStr == "output_max_packet_size")
-                section->controller->output_max_packet_size = atoi(value);
+                config.output_max_packet_size = atoi(value);
             else if (nameStr == "controller_type")
-                section->controller->controller_type = ParseControllerType(value);
+                settings.style.type = ParseControllerType(value);
             else if (nameStr.starts_with("simulate_"))
             {
                 GamepadButton btn = ParseButton(nameStr.substr(9).c_str());
                 if (btn != GamepadButton::None && btn < GamepadButton::Count)
-                    SetCombo(section->controller, btn, value);
+                    SetCombo(&config, btn, value);
                 else
                     LogError("Unknown key: %s, continue anyway ...", nameStr.c_str());
             }
@@ -474,28 +474,28 @@ namespace syscon
                 // 100 would divide by zero when the deadzone rescales the rest of the range.
                 long percent = 0;
                 if (ParseIntInRange(name, value, 0, 99, &percent))
-                    section->controller->analog_deadzone_percent[deadzoneAxis] = static_cast<uint8_t>(percent);
+                    config.analog_deadzone_percent[deadzoneAxis] = static_cast<uint8_t>(percent);
             }
             else if (AnalogAxis factorAxis = ParseAnalogAxis(nameStr, "factor_"); factorAxis != AnalogAxis::Unknown)
             {
                 long percent = 0;
                 if (ParseIntInRange(name, value, 0, 255, &percent))
-                    section->controller->analog_factor_percent[factorAxis] = static_cast<uint8_t>(percent);
+                    config.analog_factor_percent[factorAxis] = static_cast<uint8_t>(percent);
             }
             else if (nameStr == "vibration")
             {
                 // Not the previous layer's template: a broken key means this controller has none.
-                if (!ParseRumbleTemplate(value, &section->controller->rumble))
-                    section->controller->rumble = ControllerRumbleConfig{};
+                if (!ParseRumbleTemplate(value, &config.rumble))
+                    config.rumble = ControllerRumbleConfig{};
             }
             else if (nameStr == "color_body")
-                section->controller->body_color = ParseColor(value);
+                settings.style.body_color = ParseColor(value);
             else if (nameStr == "color_buttons")
-                section->controller->buttons_color = ParseColor(value);
+                settings.style.buttons_color = ParseColor(value);
             else if (nameStr == "color_leftgrip")
-                section->controller->left_grip_color = ParseColor(value);
+                settings.style.left_grip_color = ParseColor(value);
             else if (nameStr == "color_rightgrip")
-                section->controller->right_grip_color = ParseColor(value);
+                settings.style.right_grip_color = ParseColor(value);
             else
             {
                 LogError("Unknown key: %s, continue anyway ...", name);
@@ -759,11 +759,11 @@ namespace syscon
         return true;
     }
 
-    bool ConfigFile::LoadLayers(ControllerConfig *config, uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const
+    bool ConfigFile::LoadLayers(ControllerSettings *settings, uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const
     {
         const VidPid id(vendor_id, product_id);
-        IniSection defaults("default", config);
-        IniSection controller(id.ToString(), config);
+        IniSection defaults("default", settings);
+        IniSection controller(id.ToString(), settings);
 
         std::string contents;
         if (!Read(&contents))
@@ -791,15 +791,15 @@ namespace syscon
                 return false;
         }
 
-        if (!config->profile.empty())
+        if (!settings->profile.empty())
         {
-            LogDebug("Loading controller config: '%s' (Profile: [%s]) ... ", m_path.c_str(), config->profile.c_str());
-            IniSection profile(config->profile, config);
+            LogDebug("Loading controller config: '%s' (Profile: [%s]) ... ", m_path.c_str(), settings->profile.c_str());
+            IniSection profile(settings->profile, settings);
             if (ParseLayer(contents, ParseControllerConfigLine, &profile))
                 return false;
 
             if (!profile.found)
-                LogError("Profile [%s] of [%04x-%04x] is not in config.ini - only [default] and [%04x-%04x] apply", config->profile.c_str(), vendor_id, product_id, vendor_id, product_id);
+                LogError("Profile [%s] of [%04x-%04x] is not in config.ini - only [default] and [%04x-%04x] apply", settings->profile.c_str(), vendor_id, product_id, vendor_id, product_id);
 
             // [VID-PID] again, so it overrides its profile: [default] < [profile] < [VID-PID].
             if (ParseLayer(contents, ParseControllerConfigLine, &controller))
@@ -815,7 +815,7 @@ namespace syscon
         if (!global.preset.empty())
         {
             LogDebug("Loading controller config: '%s' (Preset: [%s]) ... ", m_path.c_str(), global.preset.c_str());
-            IniSection preset(global.preset, config);
+            IniSection preset(global.preset, settings);
             if (ParseLayer(contents, ParseControllerConfigLine, &preset))
                 return false;
 
@@ -826,26 +826,27 @@ namespace syscon
         return true;
     }
 
-    std::optional<ControllerConfig> ConfigFile::LoadController(uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const
+    std::optional<ControllerSettings> ConfigFile::LoadController(uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const
     {
-        ControllerConfig config;
-        if (!LoadLayers(&config, vendor_id, product_id, auto_add, default_profile))
+        ControllerSettings settings;
+        if (!LoadLayers(&settings, vendor_id, product_id, auto_add, default_profile))
             return std::nullopt;
 
+        const ControllerConfig &config = settings.controller;
         if (std::none_of(AllDigitalButtons.begin(), AllDigitalButtons.end(), [&config](GamepadButton button) { return config.buttons_pin[button][0] != 0; }))
             LogError("No buttons configured for this controller [%04x-%04x] - Stick might works but buttons will not work (https://github.com/o0Zz/sys-con/blob/master/doc/Troubleshooting.md)", vendor_id, product_id);
         else
             LogInfo("Controller successfully loaded (B=%d, A=%d, Y=%d, X=%d, ...) !", config.buttons_pin[GamepadButton::B][0].Raw(), config.buttons_pin[GamepadButton::A][0].Raw(), config.buttons_pin[GamepadButton::Y][0].Raw(), config.buttons_pin[GamepadButton::X][0].Raw());
 
-        return config;
+        return settings;
     }
 
     std::string ConfigFile::FindDriver(uint16_t vendor_id, uint16_t product_id) const
     {
-        ControllerConfig config;
-        if (!LoadLayers(&config, vendor_id, product_id, false, ""))
+        ControllerSettings settings;
+        if (!LoadLayers(&settings, vendor_id, product_id, false, ""))
             LogError("Unable to load the configuration of [%04x-%04x] !", vendor_id, product_id);
 
-        return config.driver;
+        return settings.driver;
     }
 } // namespace syscon
