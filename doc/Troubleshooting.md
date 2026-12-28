@@ -3,12 +3,12 @@
 ## My controller buttons are not mapped correctly
 It's expected, you need to map the buttons by yourself - There are thousands of controllers in the world, it's not possible for sys-con to map all of them.
 This means, if you see that your controller works partially (stick/joystick works) but the buttons are not mapped correctly, you need to update the button mapping yourself.
-See the [README](https://github.com/o0Zz/sys-con?tab=readme-ov-file#configure-a-controller) for more details.
+See the [configuration guide](Configuration.md#configure-a-controller) for more details.
 
 ## My controller right sticks axis are reversed (Or don't works at all)
 If your right joystick doesn't behave as it should (for example, you press up and it goes right) - Or don't works at all.
 This means you need to map your joystick as well.
-See the [README](https://github.com/o0Zz/sys-con?tab=readme-ov-file#configure-a-controller) 
+See the [configuration guide](Configuration.md#configure-a-controller) 
 
 And especially these values:
 ```
@@ -95,7 +95,7 @@ This seems to help in cases where the 8BitDo controller is long to discovered, i
 ## Xbox Wireless Adapter for Windows issues
 
 The adapter needs Microsoft's firmware on the SD card as `/config/sys-con/FW_ACC_00U.bin`
-(see [Xbox Wireless Adapter](../README.md#xbox-wireless-adapter)). The firmware **depends on the adapter model**, check
+(see [Xbox Wireless Adapter](XboxWirelessAdapter.md)). The firmware **depends on the adapter model**, check
 the VID/PID in the log (`Trying to initialize USB device: [045e-xxxx]`):
 
 | Adapter | Driver package to download | `FW_ACC_00U.bin` SHA-256 |

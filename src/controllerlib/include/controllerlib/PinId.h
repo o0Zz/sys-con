@@ -50,8 +50,8 @@ namespace controllerlib
 
     /*
         The d-pad occupies four pseudo-pins above the HID button range, because a hat switch
-        reports a direction rather than four button usages. These values are user-facing: the
-        README documents 32-35 and configs in the wild use them, so do not renumber.
+        reports a direction rather than four button usages. These values are user-facing:
+        doc/Configuration.md documents 32-35 and configs in the wild use them, so do not renumber.
     */
     inline constexpr PinId DPAD_UP_BUTTON_ID{static_cast<uint8_t>(MaxHidPins + 0)};
     inline constexpr PinId DPAD_DOWN_BUTTON_ID{static_cast<uint8_t>(MaxHidPins + 1)};
