@@ -88,6 +88,8 @@ def check_write(path, title_id, allow_config=False, allow_system_settings=False)
     # sys-con's Ultrahand package, and an Ultrahand release to drive it with.
     if path == config.ULTRAHAND_PACKAGE_PATH:
         return path
+    if path == config.COMPANION_NRO_PATH:
+        return path
     if path in config.ULTRAHAND_INSTALL_PATHS:
         return path
     if re.match(re.escape(config.ULTRAHAND_LANG_DIR) + r"[a-z-]+\.json$", path):

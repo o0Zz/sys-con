@@ -37,6 +37,9 @@ CRASH_REPORT_DIR = "/atmosphere/crash_reports/"
 FATAL_ERROR_DIR = "/atmosphere/fatal_errors/"
 SYSTEM_SETTINGS_PATH = "/atmosphere/config/system_settings.ini"
 ULTRAHAND_PACKAGE_PATH = "/switch/.packages/sys-con/package.ini"
+# The companion NRO: the mitm-mode rig reads buttons, six-axis, vibration and the
+# GameCube triggers off it under hbmenu.
+COMPANION_NRO_PATH = "/switch/sys-con.nro"
 # Ultrahand itself and the nx-ovlloader it ships with: the package needs
 # Ultrahand 2.4.5 or later, so the rig must be able to install a release.
 ULTRAHAND_INSTALL_PATHS = (
