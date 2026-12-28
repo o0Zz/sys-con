@@ -1,6 +1,7 @@
 #pragma once
 
-#include "logger.h"
+#include "IFileManager.h"
+#include "ILogger.h"
 #include "ControllerTypes.h"
 #include "ControllerConfig.h"
 #include <string>

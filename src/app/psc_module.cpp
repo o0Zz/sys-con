@@ -3,7 +3,7 @@
 #include "config_handler.h"
 #include "controller_handler.h"
 #include "network_module.h"
-#include "logger.h"
+#include "Log.h"
 #include "Thread.h"
 
 namespace syscon::psc
@@ -41,13 +41,13 @@ namespace syscon::psc
                         {
                             case PscPmState_Awake:
                             case PscPmState_ReadyAwaken:
-                                ::syscon::logger::LogDebug("Power management: Awake");
+                                LogDebug("Power management: Awake");
                                 if (pscState == PscPmState_Awake)
                                     ::syscon::networkpad::RecreatePad();
                                 break;
                             case PscPmState_ReadyShutdown:
                             case PscPmState_ReadySleep:
-                                ::syscon::logger::LogDebug(pscState == PscPmState_ReadyShutdown ? "Power management: Shutdown" : "Power management: Sleep");
+                                LogDebug(pscState == PscPmState_ReadyShutdown ? "Power management: Shutdown" : "Power management: Sleep");
                                 controllers::Clear();
                                 break;
                             default:

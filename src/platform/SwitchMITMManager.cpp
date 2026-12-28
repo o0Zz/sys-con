@@ -1,5 +1,5 @@
 #include "SwitchMITMManager.h"
-#include "SwitchLogger.h"
+#include "Log.h"
 #include <string.h> // memcpy
 #include <algorithm>
 #include <cinttypes>
@@ -114,7 +114,7 @@ static Result CreateFakeSharedMemory(HidFakeView view)
     Result rc = shmemCreate(&fake.shmem, HID_SHARED_MEMORY_SIZE, Perm_Rw, Perm_R);
     if (R_FAILED(rc))
     {
-        ::syscon::logger::LogError("HidSharedMemory failed to create the %s fake memory: 0x%08X (Mod:%d - Desc:%d)", fake.name, rc, R_MODULE(rc), R_DESCRIPTION(rc));
+        syscon::LogError("HidSharedMemory failed to create the %s fake memory: 0x%08X (Mod:%d - Desc:%d)", fake.name, rc, R_MODULE(rc), R_DESCRIPTION(rc));
         fake.shmem = ::SharedMemory{};
         return rc;
     }
@@ -122,13 +122,13 @@ static Result CreateFakeSharedMemory(HidFakeView view)
     rc = shmemMap(&fake.shmem);
     if (R_FAILED(rc))
     {
-        ::syscon::logger::LogError("HidSharedMemory failed to map the %s fake memory: 0x%08X (Mod:%d - Desc:%d)", fake.name, rc, R_MODULE(rc), R_DESCRIPTION(rc));
+        syscon::LogError("HidSharedMemory failed to map the %s fake memory: 0x%08X (Mod:%d - Desc:%d)", fake.name, rc, R_MODULE(rc), R_DESCRIPTION(rc));
         shmemClose(&fake.shmem);
         fake.shmem = ::SharedMemory{};
         return rc;
     }
 
-    ::syscon::logger::LogInfo("HidSharedMemory %s fake memory ready (FakeAddr: %p)", fake.name, shmemGetAddr(&fake.shmem));
+    syscon::LogInfo("HidSharedMemory %s fake memory ready (FakeAddr: %p)", fake.name, shmemGetAddr(&fake.shmem));
     return 0;
 }
 
@@ -185,14 +185,14 @@ HidSharedMemoryEntry::HidSharedMemoryEntry(::Service *hid_service, u64 aruid, u6
     m_status = _HidCreateClientAppletResource(hid_service, aruid, processId, &m_appletresource);
     if (R_FAILED(m_status))
     {
-        ::syscon::logger::LogError("HidSharedMemoryEntry failed to create applet resource (Process id: 0x%016" PRIx64 ")", m_process_id);
+        syscon::LogError("HidSharedMemoryEntry failed to create applet resource (Process id: 0x%016" PRIx64 ")", m_process_id);
         return;
     }
 
     m_status = _HidGetSharedMemoryHandle(&m_appletresource, &sharedMemHandle);
     if (R_FAILED(m_status))
     {
-        ::syscon::logger::LogError("HidSharedMemoryEntry failed to get shared memory handle (Process id: 0x%016" PRIx64 ")", m_process_id);
+        syscon::LogError("HidSharedMemoryEntry failed to get shared memory handle (Process id: 0x%016" PRIx64 ")", m_process_id);
         return;
     }
 
@@ -200,18 +200,18 @@ HidSharedMemoryEntry::HidSharedMemoryEntry(::Service *hid_service, u64 aruid, u6
     m_status = shmemMap(&m_real_shared_memory);
     if (R_FAILED(m_status))
     {
-        ::syscon::logger::LogError("HidSharedMemoryEntry failed to map real shared memory (MITM ...Process id: 0x%016" PRIx64 ")", m_process_id);
+        syscon::LogError("HidSharedMemoryEntry failed to map real shared memory (MITM ...Process id: 0x%016" PRIx64 ")", m_process_id);
         return;
     }
 
     if (Fake(m_view).shmem.handle == INVALID_HANDLE)
     {
-        ::syscon::logger::LogError("HidSharedMemoryEntry has no %s fake memory: it could not be allocated at start (Process id: 0x%016" PRIx64 ")", Fake(m_view).name, m_process_id);
+        syscon::LogError("HidSharedMemoryEntry has no %s fake memory: it could not be allocated at start (Process id: 0x%016" PRIx64 ")", Fake(m_view).name, m_process_id);
         m_status = MAKERESULT(Module_Libnx, LibnxError_NotInitialized);
         return;
     }
 
-    ::syscon::logger::LogInfo("HidSharedMemoryEntry created successfully (Process id: 0x%016" PRIx64 ", View: %s, RealAddr: %p, FakeAddr: %p)", m_process_id, Fake(m_view).name, GetRealAddr(), GetFakeAddr());
+    syscon::LogInfo("HidSharedMemoryEntry created successfully (Process id: 0x%016" PRIx64 ", View: %s, RealAddr: %p, FakeAddr: %p)", m_process_id, Fake(m_view).name, GetRealAddr(), GetFakeAddr());
 }
 
 static void CloseSharedMemory(::SharedMemory *shared_memory)
@@ -225,7 +225,7 @@ static void CloseSharedMemory(::SharedMemory *shared_memory)
 
 HidSharedMemoryEntry::~HidSharedMemoryEntry()
 {
-    ::syscon::logger::LogDebug("HidSharedMemoryEntry destroyed (Process id: 0x%016" PRIx64 ")", m_process_id);
+    syscon::LogDebug("HidSharedMemoryEntry destroyed (Process id: 0x%016" PRIx64 ")", m_process_id);
 
     CloseSharedMemory(&m_real_shared_memory);
 
@@ -267,7 +267,7 @@ HidSharedMemoryManager::HidSharedMemoryManager()
 HidSharedMemoryManager::~HidSharedMemoryManager()
 {
     Stop();
-    ::syscon::logger::LogDebug("HidSharedMemoryManager::~HidSharedMemoryManager destroyed.");
+    syscon::LogDebug("HidSharedMemoryManager::~HidSharedMemoryManager destroyed.");
 }
 
 HidSharedMemoryManager &HidSharedMemoryManager::GetHidSharedMemoryManager()
@@ -355,13 +355,13 @@ std::shared_ptr<HidSharedMemoryController> HidSharedMemoryManager::AttachControl
 
     if (player_idx >= m_controller_list.size())
     {
-        ::syscon::logger::LogError("HidSharedMemoryManager cannot attach a controller on player %d, out of range !", player_idx + 1);
+        syscon::LogError("HidSharedMemoryManager cannot attach a controller on player %d, out of range !", player_idx + 1);
         return nullptr;
     }
 
     if (IsPlayerIndexOwned(player_idx))
     {
-        ::syscon::logger::LogError("HidSharedMemoryManager already owns player %d, controller not attached !", player_idx + 1);
+        syscon::LogError("HidSharedMemoryManager already owns player %d, controller not attached !", player_idx + 1);
         return nullptr;
     }
 
@@ -374,7 +374,7 @@ std::shared_ptr<HidSharedMemoryController> HidSharedMemoryManager::AttachControl
         m_controller_list[player_idx]->TakeOverSixAxis();
     }
 
-    ::syscon::logger::LogDebug("HidSharedMemoryManager attached a controller on player %d", player_idx + 1);
+    syscon::LogDebug("HidSharedMemoryManager attached a controller on player %d", player_idx + 1);
     return m_controller_list[player_idx];
 }
 
@@ -402,7 +402,7 @@ void HidSharedMemoryManager::DetachController(std::shared_ptr<HidSharedMemoryCon
         }
     }
 
-    ::syscon::logger::LogDebug("HidSharedMemoryManager detached the controller of player %d", player_idx + 1);
+    syscon::LogDebug("HidSharedMemoryManager detached the controller of player %d", player_idx + 1);
 }
 
 std::shared_ptr<HidSharedMemoryEntry> HidSharedMemoryManager::CreateIfNotExists(::Service *hid_service, u64 aruid, u64 processId, u64 programId)
@@ -449,11 +449,11 @@ std::shared_ptr<HidSharedMemoryEntry> HidSharedMemoryManager::CreateIfNotExists(
 
 Result HidSharedMemoryManager::Add(const std::shared_ptr<HidSharedMemoryEntry> &entry)
 {
-    ::syscon::logger::LogDebug("HidSharedMemoryManager Adding entry: %p for process id: 0x%016" PRIx64, entry.get(), entry->GetProcessId());
+    syscon::LogDebug("HidSharedMemoryManager Adding entry: %p for process id: 0x%016" PRIx64, entry.get(), entry->GetProcessId());
 
     if (R_FAILED(entry->m_status))
     {
-        ::syscon::logger::LogError("HidSharedMemoryManager::Add failed to create HidSharedMemoryEntry: %d", entry->m_status);
+        syscon::LogError("HidSharedMemoryManager::Add failed to create HidSharedMemoryEntry: %d", entry->m_status);
         return entry->m_status;
     }
 
@@ -488,7 +488,7 @@ Result HidSharedMemoryManager::Add(const std::shared_ptr<HidSharedMemoryEntry> &
 
 void HidSharedMemoryManager::RunGarbageCollector()
 {
-    ::syscon::logger::LogDebug("HidSharedMemoryManager Garbage Collector running...");
+    syscon::LogDebug("HidSharedMemoryManager Garbage Collector running...");
 
     /*
         The kernel's process list, not pm:dmnt. pm:dmnt takes a single session, and at boot
@@ -501,7 +501,7 @@ void HidSharedMemoryManager::RunGarbageCollector()
     Result rc = svcGetProcessList(&live_count, live_pids, static_cast<s32>(sizeof(live_pids) / sizeof(live_pids[0])));
     if (R_FAILED(rc))
     {
-        ::syscon::logger::LogError("HidSharedMemoryManager: svcGetProcessList failed: 0x%08X", rc);
+        syscon::LogError("HidSharedMemoryManager: svcGetProcessList failed: 0x%08X", rc);
         return;
     }
 
@@ -522,7 +522,7 @@ void HidSharedMemoryManager::RunGarbageCollector()
         if (std::find(live_pids, live_pids + live_count, entry->GetProcessId()) != live_pids + live_count)
             continue;
 
-        ::syscon::logger::LogWarning("HidSharedMemoryManager Process id 0x%016" PRIx64 " is not running anymore, remove it !", entry->GetProcessId());
+        syscon::LogWarning("HidSharedMemoryManager Process id 0x%016" PRIx64 " is not running anymore, remove it !", entry->GetProcessId());
         dead.push_back(entry);
     }
 
@@ -553,27 +553,27 @@ void HidSharedMemoryManager::RunGarbageCollector()
 
 void HidSharedMemoryManager::DumpProcessesAndMemoryAddr()
 {
-    ::syscon::logger::LogDebug("_____________________________________________________________________________________");
-    ::syscon::logger::LogDebug("|     Program ID     |     Process ID     |      FakeAddr      |      RealAddr      |");
+    syscon::LogDebug("_____________________________________________________________________________________");
+    syscon::LogDebug("|     Program ID     |     Process ID     |      FakeAddr      |      RealAddr      |");
     m_mutex_sharedmemory.lock();
     for (const auto &entry : m_sharedmemory_entry_list)
     {
-        ::syscon::logger::LogDebug("| 0x%016" PRIx64 " | 0x%016" PRIx64 " | 0x%016" PRIx64 " | 0x%016" PRIx64 " |",
-                                   entry->GetProgramId(), entry->GetProcessId(), entry->GetFakeAddr(), entry->GetRealAddr());
+        syscon::LogDebug("| 0x%016" PRIx64 " | 0x%016" PRIx64 " | %18p | %18p |",
+                         entry->GetProgramId(), entry->GetProcessId(), static_cast<void *>(entry->GetFakeAddr()), static_cast<void *>(entry->GetRealAddr()));
     }
     m_mutex_sharedmemory.unlock();
-    ::syscon::logger::LogDebug("_____________________________________________________________________________________");
+    syscon::LogDebug("_____________________________________________________________________________________");
 }
 
 int HidSharedMemoryManager::Start()
 {
     if (m_running)
     {
-        ::syscon::logger::LogWarning("HidSharedMemoryManager::Start already running, skipping.");
+        syscon::LogWarning("HidSharedMemoryManager::Start already running, skipping.");
         return 0;
     }
 
-    ::syscon::logger::LogDebug("HidSharedMemoryManager::Start %p starting...", this);
+    syscon::LogDebug("HidSharedMemoryManager::Start %p starting...", this);
 
     /*
         Claim the 2 x 256 KiB now, while the system memory pool is still free. Leaving it until
@@ -601,7 +601,7 @@ void HidSharedMemoryManager::Stop()
     if (!m_running)
         return;
 
-    ::syscon::logger::LogDebug("HidSharedMemoryManager::Stop stopping...");
+    syscon::LogDebug("HidSharedMemoryManager::Stop stopping...");
     m_running = false;
     m_thread.Stop();
 
@@ -652,7 +652,7 @@ void HidSharedMemoryManager::Mirror(HidSharedMemoryEntry &entry)
 
 void HidSharedMemoryManager::OnRun()
 {
-    ::syscon::logger::LogDebug("HidSharedMemoryManager::OnRun running...");
+    syscon::LogDebug("HidSharedMemoryManager::OnRun running...");
 
     while (!m_thread.IsStopRequested())
     {

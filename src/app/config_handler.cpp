@@ -1,6 +1,6 @@
 #include "config_handler.h"
 
-#include "logger.h"
+#include "Log.h"
 #include "ini.h"
 #include <algorithm>
 
@@ -124,7 +124,7 @@ namespace syscon::config
             }
             else
             {
-                syscon::logger::LogError("Invalid color value: %s (Invalid length (Expecting 8 or 6 got %d))", value, strlen(value));
+                LogError("Invalid color value: %s (Invalid length (Expecting 8 or 6 got %zu))", value, strlen(value));
             }
 
             return color;
@@ -218,7 +218,7 @@ namespace syscon::config
 
             if (slot == MAX_CONTROLLER_COMBO)
             {
-                syscon::logger::LogError("Too many simulate_ combos (Max: %d) - Ignoring %s", MAX_CONTROLLER_COMBO, value);
+                LogError("Too many simulate_ combos (Max: %d) - Ignoring %s", MAX_CONTROLLER_COMBO, value);
                 return;
             }
 
@@ -226,7 +226,7 @@ namespace syscon::config
             combo.buttonSimulated = simulated;
             if (!parseHotKey(value, combo.buttons))
             {
-                syscon::logger::LogError("Invalid simulate_ combo: '%s' (expected one or two buttons joined by '+') - Ignoring it !", value);
+                LogError("Invalid simulate_ combo: '%s' (expected one or two buttons joined by '+') - Ignoring it !", value);
                 return;
             }
 
@@ -240,7 +240,7 @@ namespace syscon::config
             const long parsed = strtol(value, &end, 10);
             if (end == value || *end != '\0' || parsed < min || parsed > max)
             {
-                syscon::logger::LogError("Invalid value for %s: '%s' (expected %ld to %ld) - Ignoring it !", name, value, min, max);
+                LogError("Invalid value for %s: '%s' (expected %ld to %ld) - Ignoring it !", name, value, min, max);
                 return false;
             }
 
@@ -266,7 +266,7 @@ namespace syscon::config
             while (tok != NULL)
             {
                 if (strchr(tok, '-') == nullptr)
-                    syscon::logger::LogError("Invalid %s entry: '%s' (expected VID-PID or VID-*) - Ignoring it !", name, tok);
+                    LogError("Invalid %s entry: '%s' (expected VID-PID or VID-*) - Ignoring it !", name, tok);
                 else
                     out->push_back(ControllerVidPid(tok));
                 tok = strtok_r(NULL, ",", &context);
@@ -299,10 +299,10 @@ namespace syscon::config
                         if (pin >= 0 && pin < static_cast<int>(MaxPinCount))
                             button_pin[button_pin_idx++] = pin;
                         else
-                            syscon::logger::LogError("Invalid PIN: %d (Max: %d) - Ignoring it !", pin, static_cast<int>(MaxPinCount));
+                            LogError("Invalid PIN: %d (Max: %d) - Ignoring it !", pin, static_cast<int>(MaxPinCount));
                     }
                     else
-                        syscon::logger::LogError("Too many button pin configured (Max: %d) (Ignoring pin: %d)", MAX_PIN_BY_BUTTONS, pin);
+                        LogError("Too many button pin configured (Max: %d) (Ignoring pin: %d)", MAX_PIN_BY_BUTTONS, pin);
                 }
                 else if (!stringToAnalogConfig(tok, analogCfg))
                 {
@@ -311,7 +311,7 @@ namespace syscon::config
                     if (source != nullptr && button != GamepadButton::NONE && !IsStickDirection(button))
                         *source = button;
                     else
-                        syscon::logger::LogError("Invalid button/axis: %s (Ignoring it) !", tok);
+                        LogError("Invalid button/axis: %s (Ignoring it) !", tok);
                 }
 
                 tok = strtok_r(NULL, ",", &context);
@@ -405,7 +405,7 @@ namespace syscon::config
                 else if (modeStr == "disabled")
                     ini_data->global_config->mode = VirtualPadMode::DISABLED;
                 else
-                    syscon::logger::LogError("Unknown mode: %s (expected 'mitm', 'hiddbg' or 'disabled') - Ignoring it !", value);
+                    LogError("Unknown mode: %s (expected 'mitm', 'hiddbg' or 'disabled') - Ignoring it !", value);
             }
             else if (nameStr == "preset")
                 ini_data->global_config->preset = presetFromValue(value);
@@ -415,7 +415,7 @@ namespace syscon::config
                 parseVidPidList(name, value, &ini_data->global_config->discovery_exclude_vidpid);
             else
             {
-                syscon::logger::LogError("Unknown key: %s, continue anyway ...", name);
+                LogError("Unknown key: %s, continue anyway ...", name);
             }
 
             return 1; // Success
@@ -480,7 +480,7 @@ namespace syscon::config
                 if (btn != GamepadButton::NONE && btn < GamepadButton::COUNT)
                     setCombo(ini_data->controller_config, btn, value);
                 else
-                    syscon::logger::LogError("Unknown key: %s, continue anyway ...", nameStr.c_str());
+                    LogError("Unknown key: %s, continue anyway ...", nameStr.c_str());
             }
             else if (AnalogAxis deadzoneAxis = stringToAnalogAxis(nameStr, "deadzone_"); deadzoneAxis != AnalogAxis::Unknown)
             {
@@ -511,7 +511,7 @@ namespace syscon::config
                 ini_data->controller_config->rightGripColor = hexStringColorToRGBA(value);
             else
             {
-                syscon::logger::LogError("Unknown key: %s, continue anyway ...", name);
+                LogError("Unknown key: %s, continue anyway ...", name);
             }
             return 1; // Success
         }
@@ -526,7 +526,7 @@ namespace syscon::config
             int rc = ini_parse_string(contents.c_str(), handler, data);
             if (rc > 0)
             {
-                syscon::logger::LogError("Syntax error in config.ini at line %d - the line is ignored", rc);
+                LogError("Syntax error in config.ini at line %d - the line is ignored", rc);
                 rc = 0;
             }
             return rc;
@@ -539,7 +539,7 @@ namespace syscon::config
             std::unique_ptr<IFile> file = file_manager->open(path, OpenFlags_Read);
             if (!file)
             {
-                syscon::logger::LogError("Unable to open configuration file: '%s' !", path.c_str());
+                LogError("Unable to open configuration file: '%s' !", path.c_str());
                 return false;
             }
 
@@ -572,7 +572,7 @@ namespace syscon::config
 
             if (nibble / 2 >= MAX_RUMBLE_PACKET_SIZE)
             {
-                syscon::logger::LogError("Invalid vibration template: %s (longer than %d bytes)", value, MAX_RUMBLE_PACKET_SIZE);
+                LogError("Invalid vibration template: %s (longer than %d bytes)", value, MAX_RUMBLE_PACKET_SIZE);
                 return false;
             }
 
@@ -604,7 +604,7 @@ namespace syscon::config
                    near LONG_MAX (what strtol saturates to) would overflow it. */
                 if (hexByteEnd != nibble || !isdigit(static_cast<unsigned char>(*(cursor + 1))) || repeat < 1 || repeat > MAX_RUMBLE_PACKET_SIZE)
                 {
-                    syscon::logger::LogError("Invalid vibration template: %s ('*' repeats the hex byte before it, 1 to %d times)", value, MAX_RUMBLE_PACKET_SIZE);
+                    LogError("Invalid vibration template: %s ('*' repeats the hex byte before it, 1 to %d times)", value, MAX_RUMBLE_PACKET_SIZE);
                     return false;
                 }
 
@@ -612,7 +612,7 @@ namespace syscon::config
 
                 if (((nibble / 2) + repeat - 1) > MAX_RUMBLE_PACKET_SIZE)
                 {
-                    syscon::logger::LogError("Invalid vibration template: %s (longer than %d bytes)", value, MAX_RUMBLE_PACKET_SIZE);
+                    LogError("Invalid vibration template: %s (longer than %d bytes)", value, MAX_RUMBLE_PACKET_SIZE);
                     return false;
                 }
 
@@ -629,7 +629,7 @@ namespace syscon::config
             const char letter = static_cast<char>(toupper(static_cast<unsigned char>(*cursor)));
             if (letter != 'L' && letter != 'R')
             {
-                syscon::logger::LogError("Invalid vibration template: %s (unexpected character '%c')", value, *cursor);
+                LogError("Invalid vibration template: %s (unexpected character '%c')", value, *cursor);
                 return false;
             }
 
@@ -642,20 +642,20 @@ namespace syscon::config
 
             if ((runLength != 2 && runLength != 4) || (nibble % 2) != 0)
             {
-                syscon::logger::LogError("Invalid vibration template: %s (a motor takes 2 or 4 letters of one case, on a byte boundary)", value);
+                LogError("Invalid vibration template: %s (a motor takes 2 or 4 letters of one case, on a byte boundary)", value);
                 return false;
             }
 
             if (((nibble + runLength) / 2) > MAX_RUMBLE_PACKET_SIZE)
             {
-                syscon::logger::LogError("Invalid vibration template: %s (longer than %d bytes)", value, MAX_RUMBLE_PACKET_SIZE);
+                LogError("Invalid vibration template: %s (longer than %d bytes)", value, MAX_RUMBLE_PACKET_SIZE);
                 return false;
             }
 
             ControllerRumbleField &field = (letter == 'L') ? parsed.low : parsed.high;
             if (field.size != 0)
             {
-                syscon::logger::LogError("Invalid vibration template: %s ('%c' appears twice)", value, *runStart);
+                LogError("Invalid vibration template: %s ('%c' appears twice)", value, *runStart);
                 return false;
             }
 
@@ -667,13 +667,13 @@ namespace syscon::config
 
         if ((nibble % 2) != 0)
         {
-            syscon::logger::LogError("Invalid vibration template: %s (odd number of hex digits)", value);
+            LogError("Invalid vibration template: %s (odd number of hex digits)", value);
             return false;
         }
 
         if (parsed.low.size == 0 && parsed.high.size == 0)
         {
-            syscon::logger::LogError("Invalid vibration template: %s (no L or R placeholder)", value);
+            LogError("Invalid vibration template: %s (no L or R placeholder)", value);
             return false;
         }
 
@@ -690,7 +690,7 @@ namespace syscon::config
 
     int LoadGlobalConfig(const std::string &configFullPath, GlobalConfig *config)
     {
-        syscon::logger::LogDebug("Loading global config: '%s' ...", configFullPath.c_str());
+        LogDebug("Loading global config: '%s' ...", configFullPath.c_str());
 
         std::string contents;
         if (!ReadConfigFile(configFullPath, &contents))
@@ -699,7 +699,7 @@ namespace syscon::config
         ConfigINIData cfg("global", config);
         int rc = ParseLayer(contents, ParseGlobalConfigLine, &cfg);
         if (rc)
-            syscon::logger::LogError("Failed to load global config: '%s' (Error: 0x%08X) !", configFullPath.c_str(), rc);
+            LogError("Failed to load global config: '%s' (Error: 0x%08X) !", configFullPath.c_str(), rc);
 
         return rc;
     }
@@ -713,21 +713,21 @@ namespace syscon::config
 
         if (file_manager == nullptr)
         {
-            syscon::logger::LogError("Error: Configuration is not initialized !");
+            LogError("Error: Configuration is not initialized !");
             return -1;
         }
 
         // Refuse to conjure a config file out of nothing; auto-add only extends an existing one.
         if (file_manager->file_size(path) == 0)
         {
-            syscon::logger::LogError("Error: Configuration file does not exist: %s", path.c_str());
+            LogError("Error: Configuration file does not exist: %s", path.c_str());
             return -1;
         }
 
         std::unique_ptr<IFile> configFile = file_manager->open(path, (OpenFlags)(OpenFlags_Write | OpenFlags_Append));
         if (!configFile || !configFile->is_open())
         {
-            syscon::logger::LogError("Error: Unable to open configuration file: %s", path.c_str());
+            LogError("Error: Unable to open configuration file: %s", path.c_str());
             return -1;
         }
 
@@ -743,7 +743,7 @@ namespace syscon::config
             payload += "b=1\na=2\nx=3\ny=4\nl=5\nr=6\nzl=7\nzr=8\nminus=9\nplus=10\ncapture=11\nhome=12\n";
         if (configFile->write(payload.data(), payload.size()) != payload.size())
         {
-            syscon::logger::LogError("Error: Failed to write to configuration file: %s", path.c_str());
+            LogError("Error: Failed to write to configuration file: %s", path.c_str());
             return -1;
         }
 
@@ -760,26 +760,26 @@ namespace syscon::config
         if (!ReadConfigFile(configFullPath, &contents))
             return -1;
 
-        syscon::logger::LogDebug("Loading controller config: '%s' [default] ...", configFullPath.c_str());
+        LogDebug("Loading controller config: '%s' [default] ...", configFullPath.c_str());
 
         int rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_default);
         if (rc)
             return rc;
 
         // Override with vendor specific config
-        syscon::logger::LogDebug("Loading controller config: '%s' [%s] ...", configFullPath.c_str(), std::string(controllerVidPid).c_str());
+        LogDebug("Loading controller config: '%s' [%s] ...", configFullPath.c_str(), std::string(controllerVidPid).c_str());
         rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_controller);
         if (rc)
             return rc;
 
         if (!cfg_controller.ini_section_found && auto_add_controller)
         {
-            syscon::logger::LogDebug("Controller not found in config file, adding it as '%s'...", default_profile.c_str());
+            LogDebug("Controller not found in config file, adding it as '%s'...", default_profile.c_str());
             rc = AddControllerToConfig(configFullPath.c_str(), std::string(controllerVidPid), default_profile);
             if (rc)
                 return rc;
 
-            syscon::logger::LogDebug("Reloading controller config: '%s' [%s] ...", configFullPath.c_str(), std::string(controllerVidPid).c_str());
+            LogDebug("Reloading controller config: '%s' [%s] ...", configFullPath.c_str(), std::string(controllerVidPid).c_str());
             if (!ReadConfigFile(configFullPath, &contents))
                 return -1;
 
@@ -790,14 +790,14 @@ namespace syscon::config
 
         if (config->profile.length() > 0)
         {
-            syscon::logger::LogDebug("Loading controller config: '%s' (Profile: [%s]) ... ", configFullPath.c_str(), config->profile.c_str());
+            LogDebug("Loading controller config: '%s' (Profile: [%s]) ... ", configFullPath.c_str(), config->profile.c_str());
             ConfigINIData cfg_profile(config->profile, config);
             rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_profile);
             if (rc)
                 return rc;
 
             if (!cfg_profile.ini_section_found)
-                syscon::logger::LogError("Profile [%s] of [%04x-%04x] is not in config.ini - only [default] and [%04x-%04x] apply", config->profile.c_str(), vendor_id, product_id, vendor_id, product_id);
+                LogError("Profile [%s] of [%04x-%04x] is not in config.ini - only [default] and [%04x-%04x] apply", config->profile.c_str(), vendor_id, product_id, vendor_id, product_id);
 
             // Re-Override with vendor specific config
             // We are doing this to allow the profile to be overrided by the vendor specific config
@@ -816,14 +816,14 @@ namespace syscon::config
 
         if (!global.preset.empty())
         {
-            syscon::logger::LogDebug("Loading controller config: '%s' (Preset: [%s]) ... ", configFullPath.c_str(), global.preset.c_str());
+            LogDebug("Loading controller config: '%s' (Preset: [%s]) ... ", configFullPath.c_str(), global.preset.c_str());
             ConfigINIData cfg_preset(global.preset, config);
             rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_preset);
             if (rc)
                 return rc;
 
             if (!cfg_preset.ini_section_found)
-                syscon::logger::LogError("Preset [%s] is not in config.ini - ignoring it", global.preset.c_str());
+                LogError("Preset [%s] is not in config.ini - ignoring it", global.preset.c_str());
         }
 
         return 0;
@@ -836,9 +836,9 @@ namespace syscon::config
             return rc;
 
         if (std::none_of(AllDigitalButtons.begin(), AllDigitalButtons.end(), [config](GamepadButton button) { return config->buttonsPin[button][0] != 0; }))
-            syscon::logger::LogError("No buttons configured for this controller [%04x-%04x] - Stick might works but buttons will not work (https://github.com/o0Zz/sys-con/blob/master/doc/Troubleshooting.md)", vendor_id, product_id);
+            LogError("No buttons configured for this controller [%04x-%04x] - Stick might works but buttons will not work (https://github.com/o0Zz/sys-con/blob/master/doc/Troubleshooting.md)", vendor_id, product_id);
         else
-            syscon::logger::LogInfo("Controller successfully loaded (B=%d, A=%d, Y=%d, X=%d, ...) !", config->buttonsPin[GamepadButton::B][0], config->buttonsPin[GamepadButton::A][0], config->buttonsPin[GamepadButton::Y][0], config->buttonsPin[GamepadButton::X][0]);
+            LogInfo("Controller successfully loaded (B=%d, A=%d, Y=%d, X=%d, ...) !", config->buttonsPin[GamepadButton::B][0].Raw(), config->buttonsPin[GamepadButton::A][0].Raw(), config->buttonsPin[GamepadButton::Y][0].Raw(), config->buttonsPin[GamepadButton::X][0].Raw());
 
         return 0;
     }
@@ -848,7 +848,7 @@ namespace syscon::config
         ControllerConfig config;
         int rc = LoadControllerLayers(configFullPath, &config, vendor_id, product_id, false, "");
         if (rc)
-            syscon::logger::LogError("Unable to load the configuration of [%04x-%04x] (Error: %d) !", vendor_id, product_id, rc);
+            LogError("Unable to load the configuration of [%04x-%04x] (Error: %d) !", vendor_id, product_id, rc);
 
         return config.driver;
     }

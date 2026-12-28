@@ -2,7 +2,7 @@
 
 #include <switch.h>
 #include <unistd.h>
-#include "logger.h"
+#include "Log.h"
 #include "usb_module.h"
 #include "controller_handler.h"
 #include "config_handler.h"
@@ -69,36 +69,35 @@ namespace syscon
 
     void RunApp(IFileManager &fileManager)
     {
-        ::syscon::logger::Initialize(CONFIG_PATH "log.txt", fileManager);
+        LogFile log(fileManager, CONFIG_PATH "log.txt");
 
         u32 version = hosversionGet();
-        ::syscon::logger::LogInfo("-----------------------------------------------------");
-        ::syscon::logger::LogInfo("SYS-CON started %s+%d-%s (Build date: %s %s) - https://github.com/o0Zz/sys-con", version::syscon_tag, version::syscon_commit_count, version::syscon_git_hash, __DATE__, __TIME__);
-        ::syscon::logger::LogInfo("OS version: %d.%d.%d", HOSVER_MAJOR(version), HOSVER_MINOR(version), HOSVER_MICRO(version));
+        LogInfo("-----------------------------------------------------");
+        LogInfo("SYS-CON started %s+%d-%s (Build date: %s %s) - https://github.com/o0Zz/sys-con", version::syscon_tag, version::syscon_commit_count, version::syscon_git_hash, __DATE__, __TIME__);
+        LogInfo("OS version: %d.%d.%d", HOSVER_MAJOR(version), HOSVER_MINOR(version), HOSVER_MICRO(version));
 
-        ::syscon::logger::LogDebug("Initializing configuration ...");
+        LogDebug("Initializing configuration ...");
 
         ::syscon::config::GlobalConfig globalConfig;
         ::syscon::config::Initialize(fileManager);
         ::syscon::config::LoadGlobalConfig(CONFIG_FULLPATH, &globalConfig);
 
-        ::syscon::logger::SetLogLevel(globalConfig.log_level);
+        SetLogLevel(globalConfig.log_level);
 
         if (globalConfig.mode == ::syscon::config::VirtualPadMode::DISABLED)
         {
-            ::syscon::logger::LogInfo("sys-con is disabled (mode=disabled) - exiting");
-            ::syscon::logger::Exit();
+            LogInfo("sys-con is disabled (mode=disabled) - exiting");
             return;
         }
 
-        ::syscon::logger::LogDebug("Initializing controllers ...");
+        LogDebug("Initializing controllers ...");
         ::syscon::controllers::Initialize();
 
-        ::syscon::logger::LogDebug("Polling timeout: %d ms", globalConfig.polling_timeout_ms);
+        LogDebug("Polling timeout: %d ms", globalConfig.polling_timeout_ms);
         ::syscon::controllers::SetPollingParameters(globalConfig.polling_timeout_ms, globalConfig.polling_thread_priority);
         ::syscon::controllers::SetMode(globalConfig.mode);
 
-        ::syscon::logger::LogDebug("Initializing hiddbg HDLS ...");
+        LogDebug("Initializing hiddbg HDLS ...");
         AbortStep(hiddbgInitialize(), 1);
         g_hiddbg_initialized = true;
 
@@ -111,29 +110,29 @@ namespace syscon
 
         if (globalConfig.mode == ::syscon::config::VirtualPadMode::MITM)
         {
-            ::syscon::logger::LogDebug("Initializing HID MITM (mode=mitm) ...");
+            LogDebug("Initializing HID MITM (mode=mitm) ...");
             AbortStep(::syscon::hid::mitm::Initialize(), 8);
         }
 
-        ::syscon::logger::LogDebug("Initializing USB stack ...");
+        LogDebug("Initializing USB stack ...");
         Result rc = ::syscon::usb::Initialize(fileManager, globalConfig);
         if (R_FAILED(rc))
-            ::syscon::logger::LogError("USB detection failed to start (Error: 0x%08X): no USB controller will be detected", rc);
+            LogError("USB detection failed to start (Error: 0x%08X): no USB controller will be detected", rc);
 
         ::syscon::networkpad::Initialize(globalConfig);
 
-        ::syscon::logger::LogDebug("Initializing power supply management ...");
+        LogDebug("Initializing power supply management ...");
         const Result psc_rc = ::syscon::psc::Initialize();
         if (R_FAILED(psc_rc))
-            ::syscon::logger::LogError("Power management failed to start (Error: 0x%08X): controllers are not released on sleep or shutdown", psc_rc);
+            LogError("Power management failed to start (Error: 0x%08X): controllers are not released on sleep or shutdown", psc_rc);
 
         const Result control_rc = ::syscon::control::Initialize(globalConfig);
         if (R_FAILED(control_rc))
-            ::syscon::logger::LogError("The syscon service failed to start (Error: 0x%08X): Ultrahand cannot reload, reconnect or stop sys-con", control_rc);
+            LogError("The syscon service failed to start (Error: 0x%08X): Ultrahand cannot reload, reconnect or stop sys-con", control_rc);
 
         // newlib's mallinfo() reports nonsense on this toolchain; how far sbrk has moved into the
         // static heap is the high-water mark that actually decides INNER_HEAP_SIZE.
-        ::syscon::logger::LogInfo("Heap after startup: %ld bytes claimed", static_cast<long>(static_cast<char *>(sbrk(0)) - fake_heap_start));
+        LogInfo("Heap after startup: %ld bytes claimed", static_cast<long>(static_cast<char *>(sbrk(0)) - fake_heap_start));
 
         // Without power management nothing ever reports a shutdown; run until the console stops us.
         while (R_FAILED(psc_rc) || ::syscon::psc::IsRunning())
@@ -142,7 +141,7 @@ namespace syscon
                 break;
         }
 
-        ::syscon::logger::LogInfo("Shutting down sys-con ...");
+        LogInfo("Shutting down sys-con ...");
         ::syscon::control::Exit();
         ::syscon::psc::Exit();
         ::syscon::usb::Exit();
@@ -153,7 +152,5 @@ namespace syscon
 
         if (hdls_attached)
             hiddbgReleaseHdlsWorkBuffer(::SwitchHDLHandler::GetHdlsSessionId());
-
-        ::syscon::logger::Exit();
     }
 } // namespace syscon

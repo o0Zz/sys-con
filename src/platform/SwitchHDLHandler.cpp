@@ -1,5 +1,5 @@
 #include "SwitchHDLHandler.h"
-#include "SwitchLogger.h"
+#include "Log.h"
 #include <algorithm>
 
 using namespace controllerlib;
@@ -22,13 +22,13 @@ Result SwitchHDLHandler::Initialize()
     if (R_FAILED(rc))
         return rc;
 
-    syscon::logger::LogDebug("SwitchHDLHandler[%04x-%04x] Initializing HDL state ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
+    syscon::LogDebug("SwitchHDLHandler[%04x-%04x] Initializing HDL state ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
 
     for (int i = 0; i < m_controller->GetInputCount(); i++)
     {
         m_hdlsData[i].reset();
 
-        syscon::logger::LogDebug("SwitchHDLHandler[%04x-%04x] Initializing HDL device idx: %d (Controller type: %d) ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), i, m_controller->GetConfig().controllerType);
+        syscon::LogDebug("SwitchHDLHandler[%04x-%04x] Initializing HDL device idx: %d (Controller type: %d) ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), i, m_controller->GetConfig().controllerType);
 
         m_hdlsData[i].m_hdlState.battery_level = 4; // Set battery charge to full.
         m_hdlsData[i].m_hdlState.analog_stick_l.x = 0;
@@ -37,13 +37,13 @@ Result SwitchHDLHandler::Initialize()
         m_hdlsData[i].m_hdlState.analog_stick_r.y = 0;
     }
 
-    syscon::logger::LogDebug("SwitchHDLHandler[%04x-%04x] HDL state successfully initialized !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
+    syscon::LogDebug("SwitchHDLHandler[%04x-%04x] HDL state successfully initialized !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
 
     rc = StartThread();
     if (R_FAILED(rc))
         return rc;
 
-    syscon::logger::LogInfo("SwitchHDLHandler[%04x-%04x] Initialized !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
+    syscon::LogInfo("SwitchHDLHandler[%04x-%04x] Initialized !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
 
     return 0;
 }
@@ -58,18 +58,18 @@ Result SwitchHDLHandler::AttachController(uint16_t input_idx)
     if (IsControllerAttached(input_idx))
         return 0;
 
-    syscon::logger::LogDebug("SwitchHDLHandler[%04x-%04x] Attaching device for input: %d ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+    syscon::LogDebug("SwitchHDLHandler[%04x-%04x] Attaching device for input: %d ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
 
     BuildHdlsDeviceInfo(&m_hdlsData[input_idx].m_deviceInfo, input_idx);
 
     Result rc = hiddbgAttachHdlsVirtualDevice(&m_hdlsData[input_idx].m_hdlHandle, &m_hdlsData[input_idx].m_deviceInfo);
     if (R_FAILED(rc))
     {
-        syscon::logger::LogError("SwitchHDLHandler[%04x-%04x] Failed to attach device for input: %d (Error: 0x%08X)!", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
+        syscon::LogError("SwitchHDLHandler[%04x-%04x] Failed to attach device for input: %d (Error: 0x%08X)!", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
         return rc;
     }
 
-    syscon::logger::LogDebug("SwitchHDLHandler[%04x-%04x] Attach - Idx: %d", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+    syscon::LogDebug("SwitchHDLHandler[%04x-%04x] Attach - Idx: %d", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
 
     return 0;
 }
@@ -79,7 +79,7 @@ Result SwitchHDLHandler::DetachController(uint16_t input_idx)
     if (!IsControllerAttached(input_idx))
         return 0;
 
-    syscon::logger::LogDebug("SwitchHDLHandler[%04x-%04x] Detaching device for input: %d ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+    syscon::LogDebug("SwitchHDLHandler[%04x-%04x] Detaching device for input: %d ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
 
     hiddbgDetachHdlsVirtualDevice(m_hdlsData[input_idx].m_hdlHandle);
     m_hdlsData[input_idx].m_hdlHandle.handle = 0;
@@ -125,7 +125,7 @@ Result SwitchHDLHandler::UpdateControllerState(const SwitchPadState &state, uint
 
     if (IsControllerAttached(input_idx))
     {
-        syscon::logger::LogDebug("SwitchHDLHandler[%04x-%04x] UpdateHdlState - Idx: %d [Button: 0x%016llX LeftX: %d LeftY: %d RightX: %d RightY: %d]", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, (unsigned long long)hdlState->buttons, hdlState->analog_stick_l.x, hdlState->analog_stick_l.y, hdlState->analog_stick_r.x, hdlState->analog_stick_r.y);
+        syscon::LogDebug("SwitchHDLHandler[%04x-%04x] UpdateHdlState - Idx: %d [Button: 0x%016llX LeftX: %d LeftY: %d RightX: %d RightY: %d]", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, (unsigned long long)hdlState->buttons, hdlState->analog_stick_l.x, hdlState->analog_stick_l.y, hdlState->analog_stick_r.x, hdlState->analog_stick_r.y);
         Result rc = hiddbgSetHdlsState(m_hdlsData[input_idx].m_hdlHandle, hdlState);
         if (R_FAILED(rc))
         {
@@ -135,7 +135,7 @@ Result SwitchHDLHandler::UpdateControllerState(const SwitchPadState &state, uint
                 This case might also happen if user plugged a controller and we were not able to attach it (i.e: if the game do no accept more controller)
             */
 
-            syscon::logger::LogError("SwitchHDLHandler[%04x-%04x] UpdateHdlState failed on idx: %d - Error: 0x%08X (Module: 0x%X, Desc: 0x%X) - Detaching controller ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc, R_MODULE(rc), R_DESCRIPTION(rc));
+            syscon::LogError("SwitchHDLHandler[%04x-%04x] UpdateHdlState failed on idx: %d - Error: 0x%08X (Module: 0x%X, Desc: 0x%X) - Detaching controller ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc, R_MODULE(rc), R_DESCRIPTION(rc));
             DetachController(input_idx);
 
             return rc;

@@ -7,13 +7,13 @@ project(SysConModule VERSION 1.0.0)
 # coverage. See doc/ARCHITECTURE.md.
 set(SRC_FILES
     config_handler.cpp
-    logger.cpp
+    Log.cpp
 )
 
 # Listed only so they show up in IDE project trees.
 set(HEADER_FILES
     config_handler.h
-    logger.h
+    Log.h
     ../platform/IFileManager.h
     ../platform/libnx/StdFileManager.h
 )
@@ -29,7 +29,7 @@ target_link_libraries(SysConModule PRIVATE SysConIni)
 target_include_directories(SysConModule PUBLIC
     ${PROJECT_SOURCE_DIR}
     # IFileManager.h is the app<->platform seam and is reached from config_handler.h via
-    # logger.h, so it has to be public. StdFileManager.h is the host implementation the
+    # Log.h, so it has to be public. StdFileManager.h is the host implementation the
     # tests inject; the libnx-only headers next to it are never compiled here.
     ${PROJECT_SOURCE_DIR}/../platform
     ${PROJECT_SOURCE_DIR}/../platform/libnx

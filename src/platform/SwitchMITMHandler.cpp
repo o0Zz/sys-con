@@ -1,5 +1,5 @@
 #include "SwitchMITMHandler.h"
-#include "SwitchLogger.h"
+#include "Log.h"
 #include <algorithm>
 #include <mutex>
 
@@ -75,7 +75,7 @@ SwitchMITMHandler::~SwitchMITMHandler()
 
 Result SwitchMITMHandler::Initialize()
 {
-    syscon::logger::LogDebug("SwitchMITMHandler[%04x-%04x] Initializing ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
+    syscon::LogDebug("SwitchMITMHandler[%04x-%04x] Initializing ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
 
     Result rc = SwitchVirtualGamepadHandler::Initialize();
     if (R_FAILED(rc))
@@ -85,7 +85,7 @@ Result SwitchMITMHandler::Initialize()
     if (R_FAILED(rc))
         return rc;
 
-    syscon::logger::LogInfo("SwitchMITMHandler[%04x-%04x] Initialized !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
+    syscon::LogInfo("SwitchMITMHandler[%04x-%04x] Initialized !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
 
     return 0;
 }
@@ -113,7 +113,7 @@ bool SwitchMITMHandler::IsControllerAttached(uint16_t input_idx)
     if (hidGetNpadStyleSet(static_cast<HidNpadIdType>(player_idx)) != 0)
         return true;
 
-    syscon::logger::LogInfo("SwitchMITMHandler[%04x-%04x] The console dropped the device on input: %d, releasing player %d", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, player_idx + 1);
+    syscon::LogInfo("SwitchMITMHandler[%04x-%04x] The console dropped the device on input: %d, releasing player %d", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, player_idx + 1);
 
     ReleaseController(input_idx);
 
@@ -134,9 +134,9 @@ void SwitchMITMHandler::ReleaseController(uint16_t input_idx)
 
     if (m_hdlsHandle[input_idx].handle != 0)
     {
-        syscon::logger::LogDebug("SwitchMITMHandler releasing the hiddbg device of input: %d ...", input_idx);
+        syscon::LogDebug("SwitchMITMHandler releasing the hiddbg device of input: %d ...", input_idx);
         Result rc = hiddbgDetachHdlsVirtualDevice(m_hdlsHandle[input_idx]);
-        syscon::logger::LogDebug("SwitchMITMHandler released the hiddbg device of input: %d (Error: 0x%08X)", input_idx, rc);
+        syscon::LogDebug("SwitchMITMHandler released the hiddbg device of input: %d (Error: 0x%08X)", input_idx, rc);
         m_hdlsHandle[input_idx].handle = 0;
     }
 }
@@ -173,12 +173,12 @@ Result SwitchMITMHandler::AttachController(uint16_t input_idx)
         Result rc = hiddbgAttachHdlsVirtualDevice(&m_hdlsHandle[input_idx], &deviceInfo);
         if (R_FAILED(rc))
         {
-            syscon::logger::LogError("SwitchMITMHandler[%04x-%04x] Failed to create the Joy-Con for input: %d (Error: 0x%08X) !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
+            syscon::LogError("SwitchMITMHandler[%04x-%04x] Failed to create the Joy-Con for input: %d (Error: 0x%08X) !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
             m_hdlsHandle[input_idx].handle = 0;
             return rc;
         }
 
-        syscon::logger::LogInfo("SwitchMITMHandler[%04x-%04x] Created a sideways Joy-Con for input: %d", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+        syscon::LogInfo("SwitchMITMHandler[%04x-%04x] Created a sideways Joy-Con for input: %d", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
         return PublishInitialState(input_idx);
     }
 
@@ -187,7 +187,7 @@ Result SwitchMITMHandler::AttachController(uint16_t input_idx)
     Result rc = hiddbgAttachHdlsVirtualDevice(&m_hdlsHandle[input_idx], &deviceInfo);
     if (R_FAILED(rc))
     {
-        syscon::logger::LogError("SwitchMITMHandler[%04x-%04x] Failed to create the device for input: %d (Error: 0x%08X) !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
+        syscon::LogError("SwitchMITMHandler[%04x-%04x] Failed to create the device for input: %d (Error: 0x%08X) !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
         m_hdlsHandle[input_idx].handle = 0;
         return rc;
     }
@@ -199,7 +199,7 @@ Result SwitchMITMHandler::AttachController(uint16_t input_idx)
 
     if (!identified)
     {
-        syscon::logger::LogError("SwitchMITMHandler[%04x-%04x] The console published no single npad for the device on input: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+        syscon::LogError("SwitchMITMHandler[%04x-%04x] The console published no single npad for the device on input: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
         ReleaseController(input_idx);
         return MAKERESULT(Module_Libnx, LibnxError_NotFound);
     }
@@ -211,7 +211,7 @@ Result SwitchMITMHandler::AttachController(uint16_t input_idx)
         return MAKERESULT(Module_Libnx, LibnxError_NotFound);
     }
 
-    syscon::logger::LogInfo("SwitchMITMHandler[%04x-%04x] Created the device for input: %d, the console gave it player %d", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, player_idx + 1);
+    syscon::LogInfo("SwitchMITMHandler[%04x-%04x] Created the device for input: %d, the console gave it player %d", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, player_idx + 1);
 
     return PublishInitialState(input_idx);
 }
@@ -228,7 +228,7 @@ Result SwitchMITMHandler::PublishInitialState(uint16_t input_idx)
     Result rc = hiddbgSetHdlsState(m_hdlsHandle[input_idx], &m_hdlsState[input_idx]);
     if (R_FAILED(rc))
     {
-        syscon::logger::LogError("SwitchMITMHandler[%04x-%04x] The console dropped the device on input: %d right after creating it (Error: 0x%08X)", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
+        syscon::LogError("SwitchMITMHandler[%04x-%04x] The console dropped the device on input: %d right after creating it (Error: 0x%08X)", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
         ReleaseController(input_idx);
     }
 
@@ -258,7 +258,7 @@ Result SwitchMITMHandler::UpdateControllerState(const SwitchPadState &state, uin
         Result rc = hiddbgSetHdlsState(m_hdlsHandle[input_idx], &hdls_state);
         if (R_FAILED(rc))
         {
-            syscon::logger::LogInfo("SwitchMITMHandler[%04x-%04x] The console dropped the device on input: %d (Error: 0x%08X)", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
+            syscon::LogInfo("SwitchMITMHandler[%04x-%04x] The console dropped the device on input: %d (Error: 0x%08X)", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
             ReleaseController(input_idx);
             return 0;
         }
@@ -293,7 +293,7 @@ Result SwitchMITMHandler::UpdateOutput()
         m_lastRumble[input_idx] = rumble;
 
         if (m_controller->SetRumble(input_idx, rumble) != controllerlib::Status::Success)
-            syscon::logger::LogWarning("SwitchMITMHandler[%04x-%04x] Failed to send rumble to input: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+            syscon::LogWarning("SwitchMITMHandler[%04x-%04x] Failed to send rumble to input: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
     }
 
     return 0;

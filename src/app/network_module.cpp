@@ -1,7 +1,7 @@
 #include "network_module.h"
 
 #include <switch.h>
-#include "logger.h"
+#include "Log.h"
 #include "controller_handler.h"
 #include "UdpDevice.h"
 #include "drivers/NetworkController.h"
@@ -33,13 +33,13 @@ namespace syscon::networkpad
             if (::syscon::config::LoadControllerConfig(CONFIG_FULLPATH, &config, UdpDevice::VendorId, UdpDevice::ProductId, false, "network") != 0 ||
                 config.driver != "network")
             {
-                syscon::logger::LogError("NetworkPad: config.ini has no [network] profile - network controller disabled");
+                LogError("NetworkPad: config.ini has no [network] profile - network controller disabled");
                 return false;
             }
 
             auto device = std::make_unique<UdpDevice>(g_port);
             auto controller = std::make_unique<NetworkController>(std::move(device), config,
-                                                               std::make_unique<syscon::logger::Logger>());
+                                                               std::make_unique<syscon::Logger>());
 
             // removable=false: RemoveAllNonPlugged() looks for usbHs interface IDs, and this pad
             // has none - it would otherwise be destroyed the next time a real device is plugged
@@ -47,7 +47,7 @@ namespace syscon::networkpad
             const Result rc = ::syscon::controllers::Insert(std::move(controller), false);
             if (R_FAILED(rc))
             {
-                syscon::logger::LogError("NetworkPad: failed to create the network controller (0x%08X)", rc);
+                LogError("NetworkPad: failed to create the network controller (0x%08X)", rc);
                 return false;
             }
 
@@ -62,7 +62,7 @@ namespace syscon::networkpad
 
         g_port = globalConfig.network_controller_port;
 
-        syscon::logger::LogInfo("Initializing network controller (UDP port %d) ...", g_port);
+        LogInfo("Initializing network controller (UDP port %d) ...", g_port);
 
         Result rc = 0;
         for (int attempt = 0; attempt < SocketInitRetries; attempt++)
@@ -76,7 +76,7 @@ namespace syscon::networkpad
 
         if (R_FAILED(rc))
         {
-            syscon::logger::LogError("NetworkPad: socket driver unavailable after %d attempts (0x%08X) - network controller disabled", SocketInitRetries, rc);
+            LogError("NetworkPad: socket driver unavailable after %d attempts (0x%08X) - network controller disabled", SocketInitRetries, rc);
             return;
         }
 
@@ -94,12 +94,12 @@ namespace syscon::networkpad
         if (!g_enabled)
             return;
 
-        syscon::logger::LogDebug("NetworkPad: re-creating the network controller ...");
+        LogDebug("NetworkPad: re-creating the network controller ...");
 
         // The handler, and with it the bound socket, went away with controllers::Clear(). The
         // socket *driver* is still up, so only the pad has to come back.
         if (!CreatePad())
-            syscon::logger::LogError("NetworkPad: could not re-create the network controller");
+            LogError("NetworkPad: could not re-create the network controller");
     }
 
     void Exit()

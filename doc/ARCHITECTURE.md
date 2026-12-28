@@ -228,7 +228,7 @@ Condensed from [TestPlan.md](TestPlan.md), which carries the full manual test ma
 
 | Symptom | Start here |
 |---|---|
-| No log file / empty log | `logger.cpp` (`Initialize`, `LogWriteToFile`), `StdFileManager.h` |
+| No log file / empty log | `Log.cpp` (`LogFile`, `WriteToFile`), `StdFileManager.h` |
 | Controller works but mapping is wrong | `config_handler.cpp`, then `BaseController::MapRawInputToNormalized` |
 | Unknown pad not auto-added to `config.ini` | `config_handler.cpp` auto-add path, `ini.h` |
 | A specific pad misreports buttons/axes | that driver's `ParseData`, then `BaseController` |

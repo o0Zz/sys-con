@@ -1,5 +1,5 @@
 #include "UdpDevice.h"
-#include "SwitchLogger.h"
+#include "Log.h"
 #include "drivers/NetworkController.h"
 
 #include <sys/types.h>
@@ -62,7 +62,7 @@ namespace syscon
         Result rc = smInitialize();
         if (R_FAILED(rc))
         {
-            syscon::logger::LogError("NetworkPad: smInitialize failed (0x%08X)", rc);
+            syscon::LogError("NetworkPad: smInitialize failed (0x%08X)", rc);
             return rc;
         }
 
@@ -70,7 +70,7 @@ namespace syscon
         if (R_FAILED(rc))
         {
             smExit();
-            syscon::logger::LogError("NetworkPad: socketInitialize failed (0x%08X)", rc);
+            syscon::LogError("NetworkPad: socketInitialize failed (0x%08X)", rc);
             return rc;
         }
 
@@ -79,14 +79,14 @@ namespace syscon
         {
             socketExit();
             smExit();
-            syscon::logger::LogError("NetworkPad: nifmInitialize failed (0x%08X)", rc);
+            syscon::LogError("NetworkPad: nifmInitialize failed (0x%08X)", rc);
             return rc;
         }
 
         smExit();
 
         g_socket_initialized = true;
-        syscon::logger::LogDebug("NetworkPad: socket driver up");
+        syscon::LogDebug("NetworkPad: socket driver up");
 
         return 0;
     }
@@ -138,7 +138,7 @@ namespace syscon
         const Result rc = nifmCreateRequest(&m_request, true);
         if (R_FAILED(rc))
         {
-            syscon::logger::LogError("NetworkPad: nifmCreateRequest failed (0x%08X)", rc);
+            syscon::LogError("NetworkPad: nifmCreateRequest failed (0x%08X)", rc);
             return Status::OpenFailed;
         }
 
@@ -172,7 +172,7 @@ namespace syscon
         if (R_FAILED(rc))
         {
             if (FirstFailure())
-                syscon::logger::LogError("NetworkPad: nifmGetRequestState failed (0x%08X)", rc);
+                syscon::LogError("NetworkPad: nifmGetRequestState failed (0x%08X)", rc);
             return;
         }
 
@@ -185,7 +185,7 @@ namespace syscon
 
         if (m_socket >= 0)
         {
-            syscon::logger::LogInfo("NetworkPad: network lost, releasing the pad");
+            syscon::LogInfo("NetworkPad: network lost, releasing the pad");
             CloseSocket();
             m_disconnectPending = true;
         }
@@ -194,7 +194,7 @@ namespace syscon
         {
             rc = nifmRequestSubmit(&m_request);
             if (R_FAILED(rc) && FirstFailure())
-                syscon::logger::LogError("NetworkPad: nifmRequestSubmit failed (0x%08X)", rc);
+                syscon::LogError("NetworkPad: nifmRequestSubmit failed (0x%08X)", rc);
         }
     }
 
@@ -204,7 +204,7 @@ namespace syscon
         if (m_socket < 0)
         {
             if (FirstFailure())
-                syscon::logger::LogError("NetworkPad: socket() failed (errno %d)", errno);
+                syscon::LogError("NetworkPad: socket() failed (errno %d)", errno);
             return;
         }
 
@@ -217,7 +217,7 @@ namespace syscon
         if (bind(m_socket, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) < 0)
         {
             if (FirstFailure())
-                syscon::logger::LogError("NetworkPad: bind() to port %d failed (errno %d)", m_port, errno);
+                syscon::LogError("NetworkPad: bind() to port %d failed (errno %d)", m_port, errno);
             CloseSocket();
             return;
         }
@@ -231,13 +231,13 @@ namespace syscon
         if (fcntl(m_socket, F_SETFL, O_NONBLOCK) < 0)
         {
             if (FirstFailure())
-                syscon::logger::LogError("NetworkPad: fcntl(O_NONBLOCK) failed (errno %d)", errno);
+                syscon::LogError("NetworkPad: fcntl(O_NONBLOCK) failed (errno %d)", errno);
             CloseSocket();
             return;
         }
 
         m_failureLogged = false;
-        syscon::logger::LogInfo("NetworkPad: listening on UDP port %d", m_port);
+        syscon::LogInfo("NetworkPad: listening on UDP port %d", m_port);
     }
 
     void UdpEndpoint::CloseSocket()
@@ -331,7 +331,7 @@ namespace syscon
 
             // The socket is dead, typically after an interface change; rebind on the next check.
             if (FirstFailure())
-                syscon::logger::LogError("NetworkPad: recv failed (errno %d), reopening the socket", errno);
+                syscon::LogError("NetworkPad: recv failed (errno %d), reopening the socket", errno);
             CloseSocket();
             return ReportDisconnect(outBuffer, bufferSizeInOut);
         }

@@ -26,7 +26,7 @@
 #include "sm_mitm.h"
 #include "SwitchMITMManager.h"
 #include "SwitchMITMVibration.h"
-#include "SwitchLogger.h"
+#include "Log.h"
 
 #include <vector>
 #include <memory>
@@ -59,7 +59,7 @@ namespace syscon::hid::mitm
         bool ShouldMitm(const SysconMitmProcessInfo &info)
         {
             const bool mitm = HidSharedMemoryManager::ShouldMitm(info.program_id);
-            ::syscon::logger::LogDebug("HidMitm ShouldMitm: 0x%016lX ? (%s)", info.program_id, mitm ? "yes" : "no");
+            syscon::LogDebug("HidMitm ShouldMitm: 0x%016lX ? (%s)", info.program_id, mitm ? "yes" : "no");
             return mitm;
         }
 
@@ -209,7 +209,7 @@ namespace syscon::hid::mitm
 
         void TraceRequest(const char *what, SessionKind kind, const HipcParsedRequest &r, u32 command_id)
         {
-            ::syscon::logger::LogDebug("HidMitm: %s [%s] type=%u cmd=%u pid=%u statics=%u/%u bufs=%u/%u/%u handles=%u/%u words=%u",
+            syscon::LogDebug("HidMitm: %s [%s] type=%u cmd=%u pid=%u statics=%u/%u bufs=%u/%u/%u handles=%u/%u words=%u",
                                        what, KindName(kind), r.meta.type, command_id, r.meta.send_pid,
                                        r.meta.num_send_statics, r.meta.num_recv_statics,
                                        r.meta.num_send_buffers, r.meta.num_recv_buffers, r.meta.num_exch_buffers,
@@ -293,7 +293,7 @@ namespace syscon::hid::mitm
         {
             if (m_handles.size() >= MaxHandles)
             {
-                ::syscon::logger::LogError("HidMitm: session table full (%zu), dropping session", m_handles.size());
+                syscon::LogError("HidMitm: session table full (%zu), dropping session", m_handles.size());
                 svcCloseHandle(s.handle);
                 return false;
             }
@@ -356,7 +356,7 @@ namespace syscon::hid::mitm
             Result rc = svcAcceptSession(&session_h, m_port);
             if (R_FAILED(rc))
             {
-                ::syscon::logger::LogError("HidMitm: svcAcceptSession failed: 0x%X", rc);
+                syscon::LogError("HidMitm: svcAcceptSession failed: 0x%X", rc);
                 return;
             }
 
@@ -367,12 +367,12 @@ namespace syscon::hid::mitm
             rc = smMitmAcknowledgeSession(&s.forward, &s.info, smEncodeName("hid"));
             if (R_FAILED(rc))
             {
-                ::syscon::logger::LogError("HidMitm: AcknowledgeSession failed: 0x%X", rc);
+                syscon::LogError("HidMitm: AcknowledgeSession failed: 0x%X", rc);
                 svcCloseHandle(session_h);
                 return;
             }
 
-            ::syscon::logger::LogInfo("HidMitm: session accepted for program 0x%016lX", s.info.program_id);
+            syscon::LogInfo("HidMitm: session accepted for program 0x%016lX", s.info.program_id);
             AddSession(s);
         }
 
@@ -387,7 +387,7 @@ namespace syscon::hid::mitm
         bool Server::ProcessQuery()
         {
             HipcParsedRequest r = hipcParseRequest(m_request);
-            ::syscon::logger::LogDebug("HidMitm: query type=%u words=%u", r.meta.type, r.meta.num_data_words);
+            syscon::LogDebug("HidMitm: query type=%u words=%u", r.meta.type, r.meta.num_data_words);
 
             switch (r.meta.type)
             {
@@ -397,12 +397,12 @@ namespace syscon::hid::mitm
                     const CmifInHeader *in = GetInHeader(r, m_request);
                     if (in->magic != CMIF_IN_HEADER_MAGIC)
                     {
-                        ::syscon::logger::LogWarning("HidMitm: query has no CMIF header (magic 0x%08X), not replying", in->magic);
+                        syscon::LogWarning("HidMitm: query has no CMIF header (magic 0x%08X), not replying", in->magic);
                         return false;
                     }
                     if (in->command_id != 65000) // ShouldMitm
                     {
-                        ::syscon::logger::LogWarning("HidMitm: unexpected query command %u, not replying", in->command_id);
+                        syscon::LogWarning("HidMitm: unexpected query command %u, not replying", in->command_id);
                         return false;
                     }
 
@@ -422,12 +422,12 @@ namespace syscon::hid::mitm
                         *out = 0;
                         return true;
                     }
-                    ::syscon::logger::LogWarning("HidMitm: unhandled query control message, not replying");
+                    syscon::LogWarning("HidMitm: unhandled query control message, not replying");
                     return false;
                 }
 
                 default:
-                    ::syscon::logger::LogWarning("HidMitm: query message type %u left unanswered", r.meta.type);
+                    syscon::LogWarning("HidMitm: query message type %u left unanswered", r.meta.type);
                     return false;
             }
         }
@@ -462,7 +462,7 @@ namespace syscon::hid::mitm
 
             if (R_FAILED(rc))
             {
-                ::syscon::logger::LogError("HidMitm: forward svcSendSyncRequest failed: 0x%X", rc);
+                syscon::LogError("HidMitm: forward svcSendSyncRequest failed: 0x%X", rc);
                 BuildCmifReplyResult(rc, domain_reply);
                 return true;
             }
@@ -489,7 +489,7 @@ namespace syscon::hid::mitm
 
             if (s.kind != SessionKind::Hid || s.is_domain)
             {
-                ::syscon::logger::LogWarning("HidMitm: ConvertCurrentObjectToDomain refused (kind=%d, is_domain=%d)",
+                syscon::LogWarning("HidMitm: ConvertCurrentObjectToDomain refused (kind=%d, is_domain=%d)",
                                              static_cast<int>(s.kind), static_cast<int>(s.is_domain));
                 BuildCmifReplyResult(MAKERESULT(11, 403));
                 return true;
@@ -498,7 +498,7 @@ namespace syscon::hid::mitm
             Result rc = serviceConvertToDomain(&s.forward);
             if (R_FAILED(rc))
             {
-                ::syscon::logger::LogError("HidMitm: serviceConvertToDomain failed: 0x%X", rc);
+                syscon::LogError("HidMitm: serviceConvertToDomain failed: 0x%X", rc);
                 BuildCmifReplyResult(rc);
                 return true;
             }
@@ -507,7 +507,7 @@ namespace syscon::hid::mitm
             s.is_domain = true;
             s.objects.push_back(DomainObject{object_id, SessionKind::Hid, nullptr});
 
-            ::syscon::logger::LogInfo("HidMitm: session for program 0x%016lX converted to a domain (object id %u)",
+            syscon::LogInfo("HidMitm: session for program 0x%016lX converted to a domain (object id %u)",
                                       s.info.program_id, object_id);
 
             u32 *out = static_cast<u32 *>(BuildCmifReply(sizeof(u32), 0, nullptr, 0, nullptr));
@@ -524,7 +524,7 @@ namespace syscon::hid::mitm
             const u64 process_id = m_sessions[idx - 2].info.process_id;
             const bool domain = m_sessions[idx - 2].is_domain;
 
-            ::syscon::logger::LogInfo("HidMitm: CreateAppletResource from program 0x%016lX (aruid=0x%lX) ...", program_id, aruid);
+            syscon::LogInfo("HidMitm: CreateAppletResource from program 0x%016lX (aruid=0x%lX) ...", program_id, aruid);
 
             std::shared_ptr<HidSharedMemoryEntry> entry =
                 HidSharedMemoryManager::GetHidSharedMemoryManager().CreateIfNotExists(&forward, aruid, process_id, program_id);
@@ -534,7 +534,7 @@ namespace syscon::hid::mitm
             */
             if (!entry)
             {
-                ::syscon::logger::LogError("HidMitm: no shared memory entry, forwarding to the real hid (program 0x%016lX, aruid=0x%lX)", program_id, aruid);
+                syscon::LogError("HidMitm: no shared memory entry, forwarding to the real hid (program 0x%016lX, aruid=0x%lX)", program_id, aruid);
                 return ForwardAndReply(r, ForwardSessionFor(m_sessions[idx - 2]), domain);
             }
 
@@ -545,7 +545,7 @@ namespace syscon::hid::mitm
                 const u32 object_id = entry->GetForwardAppletResource()->object_id;
                 if (object_id == 0)
                 {
-                    ::syscon::logger::LogError("HidMitm: forwarded IAppletResource is not a domain object");
+                    syscon::LogError("HidMitm: forwarded IAppletResource is not a domain object");
                     BuildCmifReplyResult(MAKERESULT(11, 403), true);
                     return true;
                 }
@@ -554,7 +554,7 @@ namespace syscon::hid::mitm
 
                 const u32 out_objects[1] = {object_id};
                 BuildCmifDomainReply(0, 1, out_objects, 0, nullptr);
-                ::syscon::logger::LogInfo("HidMitm: CreateAppletResource hooked for program 0x%016lX (aruid=0x%lX, object id %u)", program_id, aruid, object_id);
+                syscon::LogInfo("HidMitm: CreateAppletResource hooked for program 0x%016lX (aruid=0x%lX, object id %u)", program_id, aruid, object_id);
                 return true;
             }
 
@@ -562,7 +562,7 @@ namespace syscon::hid::mitm
             Result rc = svcCreateSession(&srv_h, &cli_h, 0, 0);
             if (R_FAILED(rc))
             {
-                ::syscon::logger::LogError("HidMitm: svcCreateSession failed: 0x%X", rc);
+                syscon::LogError("HidMitm: svcCreateSession failed: 0x%X", rc);
                 BuildCmifReplyResult(rc);
                 return true;
             }
@@ -583,14 +583,14 @@ namespace syscon::hid::mitm
 
             const Handle move_handles[1] = {cli_h};
             BuildCmifReply(0, 0, nullptr, 1, move_handles);
-            ::syscon::logger::LogInfo("HidMitm: CreateAppletResource hooked for program 0x%016lX (aruid=0x%lX)", program_id, aruid);
+            syscon::LogInfo("HidMitm: CreateAppletResource hooked for program 0x%016lX (aruid=0x%lX)", program_id, aruid);
             return true;
         }
 
         bool Server::HookGetSharedMemoryHandle(const std::shared_ptr<HidSharedMemoryEntry> &entry, bool domain)
         {
             const Handle copy_handles[1] = {entry->GetSharedMemoryHandle().handle};
-            ::syscon::logger::LogInfo("HidMitm: GetSharedMemoryHandle hooked -> fake shmem handle 0x%X (domain=%d)",
+            syscon::LogInfo("HidMitm: GetSharedMemoryHandle hooked -> fake shmem handle 0x%X (domain=%d)",
                                       copy_handles[0], static_cast<int>(domain));
             if (domain)
                 BuildCmifDomainReply(0, 0, nullptr, 1, copy_handles);
@@ -744,7 +744,7 @@ namespace syscon::hid::mitm
                                         .out_objects = &real_list, );
             if (R_FAILED(rc))
             {
-                ::syscon::logger::LogError("HidMitm: forwarding CreateActiveVibrationDeviceList failed: 0x%X", rc);
+                syscon::LogError("HidMitm: forwarding CreateActiveVibrationDeviceList failed: 0x%X", rc);
                 BuildCmifReplyResult(rc, domain);
                 return true;
             }
@@ -756,7 +756,7 @@ namespace syscon::hid::mitm
                 const u32 object_id = real_list.object_id;
                 if (object_id == 0)
                 {
-                    ::syscon::logger::LogError("HidMitm: forwarded IActiveVibrationDeviceList is not a domain object");
+                    syscon::LogError("HidMitm: forwarded IActiveVibrationDeviceList is not a domain object");
                     BuildCmifReplyResult(MAKERESULT(11, 403), true);
                     return true;
                 }
@@ -765,7 +765,7 @@ namespace syscon::hid::mitm
 
                 const u32 out_objects[1] = {object_id};
                 BuildCmifDomainReply(0, 1, out_objects, 0, nullptr);
-                ::syscon::logger::LogInfo("HidMitm: CreateActiveVibrationDeviceList hooked for program 0x%016lX (object id %u)", program_id, object_id);
+                syscon::LogInfo("HidMitm: CreateActiveVibrationDeviceList hooked for program 0x%016lX (object id %u)", program_id, object_id);
                 return true;
             }
 
@@ -773,7 +773,7 @@ namespace syscon::hid::mitm
             rc = svcCreateSession(&srv_h, &cli_h, 0, 0);
             if (R_FAILED(rc))
             {
-                ::syscon::logger::LogError("HidMitm: svcCreateSession failed: 0x%X", rc);
+                syscon::LogError("HidMitm: svcCreateSession failed: 0x%X", rc);
                 serviceClose(&real_list);
                 BuildCmifReplyResult(rc);
                 return true;
@@ -796,7 +796,7 @@ namespace syscon::hid::mitm
 
             const Handle move_handles[1] = {cli_h};
             BuildCmifReply(0, 0, nullptr, 1, move_handles);
-            ::syscon::logger::LogInfo("HidMitm: CreateActiveVibrationDeviceList hooked for program 0x%016lX", program_id);
+            syscon::LogInfo("HidMitm: CreateActiveVibrationDeviceList hooked for program 0x%016lX", program_id);
             return true;
         }
 
@@ -909,7 +909,7 @@ namespace syscon::hid::mitm
             for (u32 i = 0; i < r.meta.num_copy_handles; i++)
                 svcCloseHandle(r.data.copy_handles[i]);
 
-            ::syscon::logger::LogInfo("HidMitm: released %u copy handle(s) of command %u from program 0x%016lX",
+            syscon::LogInfo("HidMitm: released %u copy handle(s) of command %u from program 0x%016lX",
                                       r.meta.num_copy_handles, command_id, program_id);
         }
 
@@ -919,7 +919,7 @@ namespace syscon::hid::mitm
 
             if (r.meta.type == CmifCommandType_Close || r.meta.type == TipcCommandType_Close)
             {
-                ::syscon::logger::LogDebug("HidMitm: close [%s]", KindName(m_sessions[idx - 2].kind));
+                syscon::LogDebug("HidMitm: close [%s]", KindName(m_sessions[idx - 2].kind));
                 CloseSessionAt(idx);
                 return false;
             }
@@ -964,7 +964,7 @@ namespace syscon::hid::mitm
             Result rc = smMitmInstall(&m_port, &m_query, hid_name);
             if (R_FAILED(rc))
             {
-                ::syscon::logger::LogError("HidMitm: smMitmInstall(hid) failed: 0x%X", rc);
+                syscon::LogError("HidMitm: smMitmInstall(hid) failed: 0x%X", rc);
                 return;
             }
             smMitmClearFuture(hid_name);
@@ -973,7 +973,7 @@ namespace syscon::hid::mitm
             m_handles.push_back(m_port);
             m_handles.push_back(m_query);
 
-            ::syscon::logger::LogInfo("HidMitm: MITM installed on 'hid', serving requests ...");
+            syscon::LogInfo("HidMitm: MITM installed on 'hid', serving requests ...");
 
             Handle reply_target = INVALID_HANDLE;
             while (!m_stop)
@@ -989,7 +989,7 @@ namespace syscon::hid::mitm
                     s32 unused = 0;
                     const Result reply_rc = svcReplyAndReceive(&unused, nullptr, 0, reply_target, 0);
                     if (R_FAILED(reply_rc) && R_VALUE(reply_rc) != KERNELRESULT(TimedOut))
-                        ::syscon::logger::LogWarning("HidMitm: reply on 0x%X failed: 0x%X", reply_target, reply_rc);
+                        syscon::LogWarning("HidMitm: reply on 0x%X failed: 0x%X", reply_target, reply_rc);
                     reply_target = INVALID_HANDLE;
                 }
 
@@ -1026,7 +1026,7 @@ namespace syscon::hid::mitm
                     if (R_VALUE(rc) == KERNELRESULT(Cancelled))
                         break;
 
-                    ::syscon::logger::LogError("HidMitm: svcReplyAndReceive failed: 0x%X", rc);
+                    syscon::LogError("HidMitm: svcReplyAndReceive failed: 0x%X", rc);
                     continue;
                 }
 
@@ -1080,25 +1080,25 @@ namespace syscon::hid::mitm
     {
         if (g_initialized)
         {
-            ::syscon::logger::LogWarning("HidMitm: already initialized, skipping.");
+            syscon::LogWarning("HidMitm: already initialized, skipping.");
             return 0;
         }
 
         Result rc = smMitmInitialize();
         if (R_FAILED(rc))
         {
-            ::syscon::logger::LogError("HidMitm: smMitmInitialize failed: 0x%X", rc);
+            syscon::LogError("HidMitm: smMitmInitialize failed: 0x%X", rc);
             return rc;
         }
 
         const Result manager_rc = HidSharedMemoryManager::GetHidSharedMemoryManager().Start();
         if (R_FAILED(manager_rc))
-            ::syscon::logger::LogError("HidMitm: HidSharedMemoryManager failed to start (0x%08X): motion and the mirror are unavailable for the views it reports", manager_rc);
+            syscon::LogError("HidMitm: HidSharedMemoryManager failed to start (0x%08X): motion and the mirror are unavailable for the views it reports", manager_rc);
 
         rc = g_thread.Start([] { g_server.Run(); });
         if (R_FAILED(rc))
         {
-            ::syscon::logger::LogError("HidMitm: server thread failed to start: 0x%X", rc);
+            syscon::LogError("HidMitm: server thread failed to start: 0x%X", rc);
             return rc;
         }
 

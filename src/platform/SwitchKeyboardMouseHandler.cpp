@@ -1,6 +1,6 @@
 #include "SwitchKeyboardMouseHandler.h"
 #include "HorizonResult.h"
-#include "SwitchLogger.h"
+#include "Log.h"
 #include "SwitchUSBInterface.h"
 #include "ControllerTypes.h"
 #include <algorithm>
@@ -80,7 +80,7 @@ Result SwitchKeyboardMouseHandler::Initialize()
     status = interface->ControlTransferOutput(HidRequestTypeClassInterfaceOut, HidRequestSetProtocol, HidReportProtocol, interfaceNumber, nullptr, 0);
     if (Failed(status))
     {
-        syscon::logger::LogError("SwitchKeyboardMouseHandler[%04x-%04x] SET_PROTOCOL(report) refused: %s", GetVendor(), GetProduct(), ToString(status));
+        syscon::LogError("SwitchKeyboardMouseHandler[%04x-%04x] SET_PROTOCOL(report) refused: %s", GetVendor(), GetProduct(), ToString(status));
         return syscon::ToHorizonResult(status);
     }
 
@@ -89,17 +89,17 @@ Result SwitchKeyboardMouseHandler::Initialize()
     status = interface->ControlTransferInput(HidRequestTypeStandardInterfaceIn, HidRequestGetDescriptor, HidReportDescriptorValue, interfaceNumber, descriptor, &descriptorSize);
     if (Failed(status))
     {
-        syscon::logger::LogError("SwitchKeyboardMouseHandler[%04x-%04x] Failed to get HID report descriptor: %s", GetVendor(), GetProduct(), ToString(status));
+        syscon::LogError("SwitchKeyboardMouseHandler[%04x-%04x] Failed to get HID report descriptor: %s", GetVendor(), GetProduct(), ToString(status));
         return syscon::ToHorizonResult(status);
     }
 
-    syscon::logger::LogDebug("SwitchKeyboardMouseHandler[%04x-%04x] HID report descriptor (%d bytes):", GetVendor(), GetProduct(), static_cast<int>(descriptorSize));
-    syscon::logger::LogBuffer(LogLevel::Debug, descriptor, descriptorSize);
+    syscon::LogDebug("SwitchKeyboardMouseHandler[%04x-%04x] HID report descriptor (%d bytes):", GetVendor(), GetProduct(), static_cast<int>(descriptorSize));
+    syscon::LogBuffer(LogLevel::Debug, descriptor, descriptorSize);
 
     status = OnDescriptor(descriptor, descriptorSize);
     if (Failed(status))
     {
-        syscon::logger::LogError("SwitchKeyboardMouseHandler[%04x-%04x] Unusable HID report descriptor: %s", GetVendor(), GetProduct(), ToString(status));
+        syscon::LogError("SwitchKeyboardMouseHandler[%04x-%04x] Unusable HID report descriptor: %s", GetVendor(), GetProduct(), ToString(status));
         return syscon::ToHorizonResult(status);
     }
 
@@ -108,7 +108,7 @@ Result SwitchKeyboardMouseHandler::Initialize()
 
     if (m_endpoint == nullptr)
     {
-        syscon::logger::LogError("SwitchKeyboardMouseHandler[%04x-%04x] No input endpoint", GetVendor(), GetProduct());
+        syscon::LogError("SwitchKeyboardMouseHandler[%04x-%04x] No input endpoint", GetVendor(), GetProduct());
         return syscon::ToHorizonResult(Status::InvalidEndpoint);
     }
 
@@ -183,12 +183,12 @@ void SwitchKeyboardHandler::Publish(HiddbgKeyboardAutoPilotState state)
     Result rc = hiddbgSetKeyboardAutoPilotState(&state);
     if (R_FAILED(rc))
     {
-        syscon::logger::LogError("SwitchKeyboardHandler[%04x-%04x] hiddbgSetKeyboardAutoPilotState failed: 0x%08X", GetVendor(), GetProduct(), rc);
+        syscon::LogError("SwitchKeyboardHandler[%04x-%04x] hiddbgSetKeyboardAutoPilotState failed: 0x%08X", GetVendor(), GetProduct(), rc);
         return;
     }
 
     m_published = true;
-    syscon::logger::LogDebug("SwitchKeyboardHandler[%04x-%04x] Modifiers: 0x%04llX Keys: %016llX %016llX %016llX %016llX", GetVendor(), GetProduct(), (unsigned long long)state.modifiers, (unsigned long long)state.keys[0], (unsigned long long)state.keys[1], (unsigned long long)state.keys[2], (unsigned long long)state.keys[3]);
+    syscon::LogDebug("SwitchKeyboardHandler[%04x-%04x] Modifiers: 0x%04llX Keys: %016llX %016llX %016llX %016llX", GetVendor(), GetProduct(), (unsigned long long)state.modifiers, (unsigned long long)state.keys[0], (unsigned long long)state.keys[1], (unsigned long long)state.keys[2], (unsigned long long)state.keys[3]);
 }
 
 void SwitchKeyboardHandler::Release()
@@ -253,12 +253,12 @@ void SwitchMouseHandler::Publish()
     Result rc = hiddbgSetMouseAutoPilotState(&m_state);
     if (R_FAILED(rc))
     {
-        syscon::logger::LogError("SwitchMouseHandler[%04x-%04x] hiddbgSetMouseAutoPilotState failed: 0x%08X", GetVendor(), GetProduct(), rc);
+        syscon::LogError("SwitchMouseHandler[%04x-%04x] hiddbgSetMouseAutoPilotState failed: 0x%08X", GetVendor(), GetProduct(), rc);
         return;
     }
 
     m_published = true;
-    syscon::logger::LogTrace("SwitchMouseHandler[%04x-%04x] Pos: %d,%d Delta: %d,%d Wheel: %d Buttons: 0x%X", GetVendor(), GetProduct(), m_state.x, m_state.y, m_state.delta_x, m_state.delta_y, m_state.wheel_delta, m_state.buttons);
+    syscon::LogTrace("SwitchMouseHandler[%04x-%04x] Pos: %d,%d Delta: %d,%d Wheel: %d Buttons: 0x%X", GetVendor(), GetProduct(), m_state.x, m_state.y, m_state.delta_x, m_state.delta_y, m_state.wheel_delta, m_state.buttons);
 }
 
 void SwitchMouseHandler::Release()

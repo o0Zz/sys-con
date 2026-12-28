@@ -2,7 +2,7 @@
 #include "controller_handler.h"
 #include "network_module.h"
 #include "usb_module.h"
-#include "logger.h"
+#include "Log.h"
 #include "HorizonResult.h"
 #include "Thread.h"
 #include <cstring>
@@ -40,7 +40,7 @@ namespace syscon::control
 
         void ReconnectControllers()
         {
-            ::syscon::logger::LogInfo("Control: reconnecting every controller ...");
+            LogInfo("Control: reconnecting every controller ...");
             ::syscon::controllers::Clear();
             ::syscon::networkpad::RecreatePad();
             ::syscon::usb::Rescan();
@@ -52,9 +52,9 @@ namespace syscon::control
             if (config::LoadGlobalConfig(CONFIG_FULLPATH, &globalConfig) != 0)
                 return;
 
-            ::syscon::logger::SetLogLevel(globalConfig.log_level);
+            SetLogLevel(globalConfig.log_level);
             ::syscon::controllers::SetPollingParameters(globalConfig.polling_timeout_ms, globalConfig.polling_thread_priority);
-            ::syscon::logger::LogInfo("Control: config reloaded (log_level=%d, polling_timeout_ms=%d, polling_thread_priority=%d, preset=%s); button mapping applies now, controller_type and colors on the next connection; mode, discovery_*, auto_add_controller and network_controller at the next start",
+            LogInfo("Control: config reloaded (log_level=%d, polling_timeout_ms=%d, polling_thread_priority=%d, preset=%s); button mapping applies now, controller_type and colors on the next connection; mode, discovery_*, auto_add_controller and network_controller at the next start",
                                       static_cast<int>(globalConfig.log_level), globalConfig.polling_timeout_ms, globalConfig.polling_thread_priority,
                                       globalConfig.preset.empty() ? "none" : globalConfig.preset.c_str());
             ::syscon::controllers::ReloadMappings();
@@ -73,14 +73,14 @@ namespace syscon::control
                 case Command::Exit:
                     if (g_mode == config::VirtualPadMode::MITM)
                     {
-                        ::syscon::logger::LogWarning("Control: exit refused in mitm mode");
+                        LogWarning("Control: exit refused in mitm mode");
                         return ResultExitRefusedInMitm;
                     }
-                    ::syscon::logger::LogInfo("Control: exit requested");
+                    LogInfo("Control: exit requested");
                     *exit_after_reply = true;
                     return 0;
             }
-            ::syscon::logger::LogWarning("Control: unknown command %u", command_id);
+            LogWarning("Control: unknown command %u", command_id);
             return ResultUnknownCommand;
         }
 
@@ -104,7 +104,7 @@ namespace syscon::control
         {
             if (command_id == ControlQueryPointerBufferSize)
                 return Reply{.rc = 0, .data_size = sizeof(u16), .data = 0};
-            ::syscon::logger::LogWarning("Control: unsupported control command %u", command_id);
+            LogWarning("Control: unsupported control command %u", command_id);
             return Reply{.rc = ResultUnknownCommand};
         }
 
@@ -120,7 +120,7 @@ namespace syscon::control
             const Result rc = svcAcceptSession(&session, g_port);
             if (R_FAILED(rc))
             {
-                ::syscon::logger::LogError("Control: svcAcceptSession failed: 0x%X", rc);
+                LogError("Control: svcAcceptSession failed: 0x%X", rc);
                 return;
             }
             g_handles.push_back(session);
@@ -145,7 +145,7 @@ namespace syscon::control
                     *reply = Control(in->command_id);
                     return true;
                 default:
-                    ::syscon::logger::LogWarning("Control: unsupported message type %u, closing the session", r.meta.type);
+                    LogWarning("Control: unsupported message type %u, closing the session", r.meta.type);
                     CloseSessionAt(idx);
                     return false;
             }
@@ -165,7 +165,7 @@ namespace syscon::control
                     s32 unused = 0;
                     const Result rc = svcReplyAndReceive(&unused, nullptr, 0, reply_target, 0);
                     if (R_FAILED(rc) && R_VALUE(rc) != KERNELRESULT(TimedOut))
-                        ::syscon::logger::LogWarning("Control: reply failed: 0x%X", rc);
+                        LogWarning("Control: reply failed: 0x%X", rc);
                     reply_target = INVALID_HANDLE;
 
                     if (exit_after_reply)
@@ -186,7 +186,7 @@ namespace syscon::control
                         CloseSessionAt(idx);
                         continue;
                     }
-                    ::syscon::logger::LogError("Control: svcReplyAndReceive failed: 0x%X", rc);
+                    LogError("Control: svcReplyAndReceive failed: 0x%X", rc);
                     break;
                 }
 

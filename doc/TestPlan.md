@@ -36,7 +36,7 @@ and it re-exercises past regressions to make sure they have not resurfaced.
 startup entries, at the default log level (Info).
 
 **If this test fails, investigate:**
-[logger.cpp](../src/app/logger.cpp) (`Initialize` / `LogWriteToFile` —
+[Log.cpp](../src/app/Log.cpp) (`LogFile` / `WriteToFile` —
 directory creation and file open) and the file-manager backend
 [StdFileManager.h](../src/platform/libnx/StdFileManager.h).
 

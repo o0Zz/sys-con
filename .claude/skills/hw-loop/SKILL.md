@@ -34,7 +34,7 @@ purpose (mitm needs sys-con up at boot to catch qlaunch), so its
 Run `python tools/devtools test` and stop there when the change is confined to
 code the host suite covers:
 
-- `src/controllerlib/**`, `src/app/config_handler.cpp`, `src/app/logger.cpp`,
+- `src/controllerlib/**`, `src/app/config_handler.cpp`, `src/app/Log.cpp`,
   `external/ini/**`
 - `tests/**`, `doc/**`, `README.md`, CMake files
 

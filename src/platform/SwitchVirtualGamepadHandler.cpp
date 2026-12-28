@@ -1,6 +1,6 @@
 #include "SwitchVirtualGamepadHandler.h"
 #include "HorizonResult.h"
-#include "SwitchLogger.h"
+#include "Log.h"
 #include <chrono>
 #include <cstring>
 
@@ -162,12 +162,12 @@ SwitchVirtualGamepadHandler::~SwitchVirtualGamepadHandler()
 
 Result SwitchVirtualGamepadHandler::Initialize()
 {
-    syscon::logger::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Initializing ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
+    syscon::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Initializing ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
 
     Status status = m_controller->Initialize();
     if (Failed(status))
     {
-        syscon::logger::LogError("SwitchVirtualGamepadHandler[%04x-%04x] Controller initialization failed: %s", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), ToString(status));
+        syscon::LogError("SwitchVirtualGamepadHandler[%04x-%04x] Controller initialization failed: %s", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), ToString(status));
         return syscon::ToHorizonResult(status);
     }
 
@@ -181,7 +181,7 @@ void SwitchVirtualGamepadHandler::Exit()
     uint16_t vendor = m_controller->GetDevice()->GetVendor();
     uint16_t product = m_controller->GetDevice()->GetProduct();
 
-    syscon::logger::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Exiting ...", vendor, product);
+    syscon::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Exiting ...", vendor, product);
 
     m_thread.Stop();
 
@@ -190,13 +190,13 @@ void SwitchVirtualGamepadHandler::Exit()
     for (int i = 0; i < m_controller->GetInputCount(); i++)
         DetachController(i);
 
-    syscon::logger::LogInfo("SwitchVirtualGamepadHandler[%04x-%04x] Uninitialized !", vendor, product);
+    syscon::LogInfo("SwitchVirtualGamepadHandler[%04x-%04x] Uninitialized !", vendor, product);
 }
 
 void SwitchVirtualGamepadHandler::OnRun()
 {
     Status rc = Status::Success;
-    ::syscon::logger::LogDebug("SwitchVirtualGamepadHandler InputThread running ...");
+    syscon::LogDebug("SwitchVirtualGamepadHandler InputThread running ...");
 
     /*
      Every endpoint keeps a transfer posted, so reports are captured on all interfaces at once, but an
@@ -218,7 +218,7 @@ void SwitchVirtualGamepadHandler::OnRun()
         s64 execution_time_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - startTimer).count();
 
         if ((rc != Status::Timeout) && (execution_time_us > 30000)) // 30ms
-            ::syscon::logger::LogWarning("SwitchVirtualGamepadHandler UpdateInputOutput took: %d ms !", execution_time_us / 1000);
+            syscon::LogWarning("SwitchVirtualGamepadHandler UpdateInputOutput took: %d ms !", static_cast<int>(execution_time_us / 1000));
 
         if (IsDeviceFailure(rc))
         {
@@ -232,7 +232,7 @@ void SwitchVirtualGamepadHandler::OnRun()
 
     } while (!m_thread.IsStopRequested());
 
-    ::syscon::logger::LogDebug("SwitchVirtualGamepadHandler InputThread stopped !");
+    syscon::LogDebug("SwitchVirtualGamepadHandler InputThread stopped !");
 }
 
 void SwitchVirtualGamepadHandler::QueueMapping(const ControllerConfig &config)
@@ -251,7 +251,7 @@ void SwitchVirtualGamepadHandler::ApplyPendingMapping()
         std::lock_guard<std::mutex> lock(m_mappingMutex);
         m_controller->SetMapping(m_pendingMapping);
     }
-    ::syscon::logger::LogInfo("Controller[%04x-%04x] mapping reloaded", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
+    syscon::LogInfo("Controller[%04x-%04x] mapping reloaded", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
 }
 
 Result SwitchVirtualGamepadHandler::StartThread()
@@ -273,7 +273,7 @@ Status SwitchVirtualGamepadHandler::UpdateInput(uint32_t timeout_us)
             Input_idx can be bigger than CONTROLLER_MAX_INPUTS if the controller has more usb endpoint than CONTROLLER_MAX_INPUTS.
             This case happen with Steam Controller and puck that report 5 usb Endpoint
         */
-        syscon::logger::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Invalid input index: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+        syscon::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Invalid input index: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
         return Status::InvalidIndex;
     }
 
@@ -285,7 +285,7 @@ Status SwitchVirtualGamepadHandler::UpdateInput(uint32_t timeout_us)
 
     if (m_controllerData[input_idx].m_is_connected != m_controller->IsControllerConnected(input_idx)) // State changed ?
     {
-        syscon::logger::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Controller connection state changed on idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+        syscon::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Controller connection state changed on idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
 
         m_controllerData[input_idx].m_is_connected = m_controller->IsControllerConnected(input_idx);
         if (m_controllerData[input_idx].m_is_connected)
@@ -296,7 +296,7 @@ Status SwitchVirtualGamepadHandler::UpdateInput(uint32_t timeout_us)
         }
         else
         {
-            syscon::logger::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Detaching controller on idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+            syscon::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Detaching controller on idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
             DetachController(input_idx);
         }
     }
@@ -344,20 +344,20 @@ Status SwitchVirtualGamepadHandler::UpdateInput(uint32_t timeout_us)
 
     if (m_controllerData[input_idx].m_reattach_controller)
     {
-        syscon::logger::LogInfo("SwitchVirtualGamepadHandler[%04x-%04x] Re-attaching controller on idx: %d as type %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, m_controllerData[input_idx].m_attach_type);
+        syscon::LogInfo("SwitchVirtualGamepadHandler[%04x-%04x] Re-attaching controller on idx: %d as type %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, m_controllerData[input_idx].m_attach_type);
         AttachController(input_idx);
         m_controllerData[input_idx].m_reattach_controller = false;
     }
 
     // We get the button inputs from the input packet and update the state of our controller
-    syscon::logger::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Updating controller state on idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+    syscon::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Updating controller state on idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
     if (IsJoyCon(m_controllerData[input_idx].m_attach_type))
         state = ToSidewaysJoyCon(state, m_controllerData[input_idx].m_attach_type);
 
     Result res = UpdateControllerState(state, input_idx);
 
     s64 execution_time_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - startTimer).count();
-    syscon::logger::LogPerf("SwitchVirtualGamepadHandler[%04x-%04x] UpdateInput took: %d us for idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), execution_time_us, input_idx);
+    syscon::LogPerf("SwitchVirtualGamepadHandler[%04x-%04x] UpdateInput took: %d us for idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), static_cast<int>(execution_time_us), input_idx);
 
     /*
         UpdateControllerState talks to hiddbg/HID and so returns a Horizon Result, but this
@@ -366,7 +366,7 @@ Status SwitchVirtualGamepadHandler::UpdateInput(uint32_t timeout_us)
     */
     if (R_FAILED(res))
     {
-        syscon::logger::LogError("SwitchVirtualGamepadHandler[%04x-%04x] Failed to update controller state on idx: %d - Error: 0x%08X (Module: 0x%X, Desc: 0x%X)", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, res, R_MODULE(res), R_DESCRIPTION(res));
+        syscon::LogError("SwitchVirtualGamepadHandler[%04x-%04x] Failed to update controller state on idx: %d - Error: 0x%08X (Module: 0x%X, Desc: 0x%X)", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, res, R_MODULE(res), R_DESCRIPTION(res));
         return Status::WriteFailed;
     }
 

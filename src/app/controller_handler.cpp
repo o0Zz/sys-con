@@ -9,7 +9,7 @@
 #include "SwitchUSBInterface.h"
 #include <mutex>
 
-#include "logger.h"
+#include "Log.h"
 
 using namespace controllerlib;
 
@@ -29,11 +29,11 @@ namespace syscon::controllers
             Result rc = handler->Initialize();
             if (R_FAILED(rc))
             {
-                syscon::logger::LogError("Controller[%04x-%04x] Failed to initialize controller: Error: 0x%X (Module: 0x%X, Desc: 0x%X)", handler->GetDevice()->GetVendor(), handler->GetDevice()->GetProduct(), rc, R_MODULE(rc), R_DESCRIPTION(rc));
+                LogError("Controller[%04x-%04x] Failed to initialize controller: Error: 0x%X (Module: 0x%X, Desc: 0x%X)", handler->GetDevice()->GetVendor(), handler->GetDevice()->GetProduct(), rc, R_MODULE(rc), R_DESCRIPTION(rc));
                 return rc;
             }
 
-            syscon::logger::LogInfo("Controller[%04x-%04x] plugged !", handler->GetDevice()->GetVendor(), handler->GetDevice()->GetProduct());
+            LogInfo("Controller[%04x-%04x] plugged !", handler->GetDevice()->GetVendor(), handler->GetDevice()->GetProduct());
 
             std::lock_guard<std::mutex> scoped_lock(controllerMutex);
             controllerHandlers.push_back(std::move(handler));
@@ -112,7 +112,7 @@ namespace syscon::controllers
                     continue;
                 }
 
-                syscon::logger::LogInfo("Controller[%04x-%04x] unplugged !", (*it)->GetDevice()->GetVendor(), (*it)->GetDevice()->GetProduct());
+                LogInfo("Controller[%04x-%04x] unplugged !", (*it)->GetDevice()->GetVendor(), (*it)->GetDevice()->GetProduct());
 
                 unpluggedHandlers.push_back(std::move(*it));
                 it = controllerHandlers.erase(it);
@@ -149,7 +149,7 @@ namespace syscon::controllers
             ControllerConfig config;
             if (config::LoadControllerConfig(CONFIG_FULLPATH, &config, device->GetVendor(), device->GetProduct(), false, "") != 0)
             {
-                syscon::logger::LogError("Controller[%04x-%04x] mapping not reloaded: config.ini could not be read", device->GetVendor(), device->GetProduct());
+                LogError("Controller[%04x-%04x] mapping not reloaded: config.ini could not be read", device->GetVendor(), device->GetProduct());
                 continue;
             }
 
@@ -159,7 +159,7 @@ namespace syscon::controllers
 
     void Clear()
     {
-        syscon::logger::LogDebug("Controllers clear (Release all controllers) !");
+        LogDebug("Controllers clear (Release all controllers) !");
 
         // Destroyed outside controllerMutex for the same reason as in RemoveAllNonPlugged: the
         // USB thread holds the USB lock while it waits for controllerMutex in Add.

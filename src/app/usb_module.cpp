@@ -7,7 +7,7 @@
 #include "SwitchUSBDevice.h"
 #include "SwitchUSBLock.h"
 #include "HorizonResult.h"
-#include "logger.h"
+#include "Log.h"
 #include "Thread.h"
 #include <string.h>
 #include <algorithm>
@@ -95,7 +95,7 @@ namespace syscon::usb
         template <typename T>
         std::unique_ptr<IController> MakeController(std::unique_ptr<IUSBDevice> &&device, const ControllerConfig &config)
         {
-            return std::make_unique<T>(std::move(device), config, std::make_unique<syscon::logger::Logger>());
+            return std::make_unique<T>(std::move(device), config, std::make_unique<syscon::Logger>());
         }
 
         // Microsoft's own name, so the file goes on the SD card exactly as extracted from the .cab.
@@ -117,7 +117,7 @@ namespace syscon::usb
 
         std::unique_ptr<IController> MakeXboxWirelessAdapter(std::unique_ptr<IUSBDevice> &&device, const ControllerConfig &config)
         {
-            return std::make_unique<XboxWirelessAdapter>(std::move(device), config, std::make_unique<syscon::logger::Logger>(), std::make_unique<FileFirmwareSource>(XboxAdapterFirmwarePath));
+            return std::make_unique<XboxWirelessAdapter>(std::move(device), config, std::make_unique<syscon::Logger>(), std::make_unique<FileFirmwareSource>(XboxAdapterFirmwarePath));
         }
 
         bool IsRejected(const UsbHsInterface &interface)
@@ -133,7 +133,7 @@ namespace syscon::usb
 
         void Reject(const UsbHsInterface *interfaces, s32 count)
         {
-            syscon::logger::LogError("USB device [%04x-%04x] failed to start - ignoring it until it is replugged", interfaces[0].device_desc.idVendor, interfaces[0].device_desc.idProduct);
+            LogError("USB device [%04x-%04x] failed to start - ignoring it until it is replugged", interfaces[0].device_desc.idVendor, interfaces[0].device_desc.idProduct);
             for (s32 i = 0; i < count; i++)
                 g_rejected_interface_ids.push_back(interfaces[i].inf.ID);
         }
@@ -206,7 +206,7 @@ namespace syscon::usb
         {
             const UsbHsInterface *interface = &interfaces[0];
 
-            syscon::logger::LogInfo("Trying to initialize USB device: [%04x-%04x] (Class: 0x%02X, SubClass: 0x%02X, Protocol: 0x%02X, bcd: 0x%04X)...",
+            LogInfo("Trying to initialize USB device: [%04x-%04x] (Class: 0x%02X, SubClass: 0x%02X, Protocol: 0x%02X, bcd: 0x%04X)...",
                                     interface->device_desc.idVendor,
                                     interface->device_desc.idProduct,
                                     interface->device_desc.bDeviceClass,
@@ -216,7 +216,7 @@ namespace syscon::usb
 
             if (kind == DeviceKind::Keyboard)
             {
-                syscon::logger::LogInfo("Initializing keyboard ...");
+                LogInfo("Initializing keyboard ...");
                 if (R_FAILED(controllers::InsertKeyboard(std::make_unique<SwitchUSBDevice>(interfaces, 1))))
                     Reject(interfaces, 1);
                 return;
@@ -224,7 +224,7 @@ namespace syscon::usb
 
             if (kind == DeviceKind::Mouse)
             {
-                syscon::logger::LogInfo("Initializing mouse ...");
+                LogInfo("Initializing mouse ...");
                 if (R_FAILED(controllers::InsertMouse(std::make_unique<SwitchUSBDevice>(interfaces, 1))))
                     Reject(interfaces, 1);
                 return;
@@ -238,7 +238,7 @@ namespace syscon::usb
 
             if (driver != std::end(Drivers))
             {
-                syscon::logger::LogInfo("Initializing %s controller (Interface count: %d) ...", driver->name, count);
+                LogInfo("Initializing %s controller (Interface count: %d) ...", driver->name, count);
                 if (R_FAILED(controllers::Insert(driver->Make(std::make_unique<SwitchUSBDevice>(interfaces, count), config))))
                     Reject(interfaces, count);
                 return;
@@ -246,8 +246,8 @@ namespace syscon::usb
 
             // A generic HID device is driven through its first interface only; the others are
             // probed on their own.
-            syscon::logger::LogInfo("Initializing Generic controller ...");
-            if (R_FAILED(controllers::Insert(std::make_unique<GenericHIDController>(std::make_unique<SwitchUSBDevice>(interfaces, 1), config, std::make_unique<syscon::logger::Logger>()))))
+            LogInfo("Initializing Generic controller ...");
+            if (R_FAILED(controllers::Insert(std::make_unique<GenericHIDController>(std::make_unique<SwitchUSBDevice>(interfaces, 1), config, std::make_unique<syscon::Logger>()))))
                 Reject(interfaces, 1);
         }
 
@@ -273,13 +273,13 @@ namespace syscon::usb
                 {
                     if (!g_usb_event_thread.IsStopRequested())
                     {
-                        syscon::logger::LogError("Waiting for USB devices failed (Error: 0x%08X)", rc);
+                        LogError("Waiting for USB devices failed (Error: 0x%08X)", rc);
                         svcSleepThread(MS_TO_NS(1000));
                     }
                     continue;
                 }
 
-                syscon::logger::LogDebug("New USB device detected (Or polling timeout), checking for controllers ...");
+                LogDebug("New USB device detected (Or polling timeout), checking for controllers ...");
 
                 /*
                     For unknown reason we have to keep this lock in order to lock the usb stacks during the controller initialization
@@ -305,7 +305,7 @@ namespace syscon::usb
 
                 if (matched == nullptr)
                 {
-                    syscon::logger::LogDebug("No HID or XBOX interfaces found !");
+                    LogDebug("No HID or XBOX interfaces found !");
                     timeoutNs = UINT64_MAX; // As soon as no controller is found, we wait for the next event
                     continue;
                 }
@@ -317,7 +317,7 @@ namespace syscon::usb
                 if (controllers::IsAtControllerLimit())
                 {
                     if (!limit_logged)
-                        syscon::logger::LogError("Reach controller limit - Can't add anymore controller !");
+                        LogError("Reach controller limit - Can't add anymore controller !");
                     limit_logged = true;
                     timeoutNs = MS_TO_NS(1000);
                     continue;
@@ -345,11 +345,11 @@ namespace syscon::usb
                 {
                     eventClear(usbHsGetInterfaceStateChangeEvent());
 
-                    syscon::logger::LogDebug("USBInterface state was changed !");
+                    LogDebug("USBInterface state was changed !");
 
                     s32 total_entries = QueryAcquiredInterfaces(interfaces, sizeof(interfaces));
 
-                    syscon::logger::LogDebug("USBInterface %d interfaces acquired !", total_entries);
+                    LogDebug("USBInterface %d interfaces acquired !", total_entries);
 
                     std::vector<s32> interfaceIDsPlugged;
                     for (int i = 0; i < total_entries; i++)
@@ -394,17 +394,17 @@ namespace syscon::usb
                 static bool isMaxEventLogged = false;
                 if (!isMaxEventLogged)
                 {
-                    syscon::logger::LogError("Unable to add future events ! (Max USB events reached !)");
+                    LogError("Unable to add future events ! (Max USB events reached !)");
                     isMaxEventLogged = true;
                 }
                 return syscon::ToHorizonResult(Status::OutOfMemory);
             }
 
-            syscon::logger::LogDebug("Adding event with filter: %s (%d/%d)...", name.c_str(), g_usbEventCount + 1, MaxUsbEvents);
+            LogDebug("Adding event with filter: %s (%zu/%zu)...", name.c_str(), g_usbEventCount + 1, MaxUsbEvents);
             Result ret = usbHsCreateInterfaceAvailableEvent(&g_usbEvent[g_usbEventCount], true, g_usbEventCount, filter);
             if (R_FAILED(ret))
             {
-                syscon::logger::LogError("Unable to create the USB event for filter %s (Error: 0x%08X)", name.c_str(), ret);
+                LogError("Unable to create the USB event for filter %s (Error: 0x%08X)", name.c_str(), ret);
                 return ret;
             }
 
@@ -426,9 +426,9 @@ namespace syscon::usb
         g_auto_add_controller = config.auto_add_controller;
         g_excluded_vidpid = config.discovery_exclude_vidpid;
 
-        syscon::logger::LogInfo("USB configuration: Discovery mode(%d), Auto add controller(%s)", discovery_mode, g_auto_add_controller ? "true" : "false");
+        LogInfo("USB configuration: Discovery mode(%d), Auto add controller(%s)", discovery_mode, g_auto_add_controller ? "true" : "false");
         for (const syscon::config::ControllerVidPid &vidpid : g_excluded_vidpid)
-            syscon::logger::LogInfo("USB exclusion: %s is never taken", std::string(vidpid).c_str());
+            LogInfo("USB exclusion: %s is never taken", std::string(vidpid).c_str());
 
         if (discovery_mode == syscon::config::DiscoveryMode::HID_AND_XBOX || discovery_mode == syscon::config::DiscoveryMode::VIDPID_AND_XBOX)
         {
@@ -473,7 +473,7 @@ namespace syscon::usb
         }
 
         if (g_usbEventCount == 0)
-            syscon::logger::LogError("No USB event could be created (discovery_mode=%d, %d discovery_vidpid entries): only devices plugged at boot will be detected", discovery_mode, static_cast<int>(discovery_vidpid.size()));
+            LogError("No USB event could be created (discovery_mode=%d, %d discovery_vidpid entries): only devices plugged at boot will be detected", discovery_mode, static_cast<int>(discovery_vidpid.size()));
 
         // The events only decide when to look; these decide what is taken.
         for (const Probe &probe : BuiltInProbes)
