@@ -42,8 +42,8 @@ src/controllerlib/ │  BaseController  +  11 drivers (drivers/)   │  standalo
                    ┌───────────────┴─────────────────────────────┐
    src/platform/   │  SwitchUSBDevice/Interface/Endpoint         │  libnx
                    │  UdpDevice · UdpInterface · UdpEndpoint     │  a socket, shaped like USB
-                   │  SwitchVirtualGamepadHandler                │  the polling thread
-                   │  SwitchHDLHandler · SwitchMITMHandler       │  both handlers
+                   │  GamepadHandler                             │  the polling thread
+                   │  HdlsGamepadHandler · MitmGamepadHandler    │  both handlers
                    ├─────────────────────────────────────────────┤
      …/libnx/      │  LibnxRuntime · sm_mitm · HidMitmServer     │  entry point, MITM server
                    └─────────────────────────────────────────────┘
@@ -101,10 +101,10 @@ One pass of this runs per controller, per poll, on that controller's own thread:
      │                                   analog-as-digital → combo simulation
      ▼  NormalizedButtonData   buttons indexed by GamepadButton, sticks as floats,
      │                         motion in SDL's frame (see NormalizedMotion)
- SwitchVirtualGamepadHandler::UpdateInput()
+ GamepadHandler::UpdateInput()
      │
      ▼
- SwitchHDLHandler / SwitchMITMHandler    publish to the console as a virtual pad
+ HdlsGamepadHandler / MitmGamepadHandler    publish to the console as a virtual pad
 ```
 
 ### The two button index spaces
@@ -138,11 +138,11 @@ Two consequences to be careful about:
 | main | `App.cpp` | — | starts the services, then waits for shutdown or an exit request |
 | USB arrival | `UsbDiscovery.cpp` | `0x3A`, any core | waits on USB events, probes interfaces, builds controllers |
 | USB removal | `UsbDiscovery.cpp` | `0x2C`, any core | notices unplugs, calls `ControllerRegistry::RemoveUnplugged` |
-| per-controller polling | `SwitchVirtualGamepadHandler::StartThread` | config `polling_thread_priority`, **core 3** | the pipeline above, one thread per controller |
+| per-controller polling | `GamepadHandler::StartThread` | config `polling_thread_priority`, **core 3** | the pipeline above, one thread per controller |
 | PSC | `PowerManager.cpp` | `0x2C`, any core | sleep/wake; clears the `ControllerRegistry` |
 | control | `ControlService.cpp` | `0x2C`, any core | serves the `syscon` service: reload config (and each gamepad's mapping, handed to its input thread), reconnect controllers (`ControllerRegistry::Clear()`), exit |
 | HID MITM | `HidMitmServer.cpp`; `mode=mitm` only | `0x20`, core 3 | serves the MITM'd `hid` IPC |
-| MITM shared-memory mirror | `HidSharedMemoryManager::Start` (`SwitchMITMManager.cpp`); `mode=mitm` only | `38`, core 3 | mirrors the real hid shared memory into the fake ones at 200 Hz |
+| MITM shared-memory mirror | `HidSharedMemoryManager::Start` (`HidSharedMemoryManager.cpp`); `mode=mitm` only | `38`, core 3 | mirrors the real hid shared memory into the fake ones at 200 Hz |
 
 Shared state and its lock:
 
@@ -197,8 +197,8 @@ nothing of each other; `App` wires them together.
 `RunSysmodule`, which opens hiddbg once it has read the config. It constructs a
 `StdFileManager` and passes it as an `IFileManager &`.
 
-Both virtual-pad handlers — `SwitchHDLHandler` (hiddbg HDLS) and `SwitchMITMHandler` (fake
-HID shared memory) — plus the `SwitchMITMManager` data plane are always compiled; the config
+Both virtual-pad handlers — `HdlsGamepadHandler` (hiddbg HDLS) and `MitmGamepadHandler` (fake
+HID shared memory) — plus the `HidSharedMemoryManager` data plane are always compiled; the config
 `mode` (`hiddbg`, `mitm` or `disabled`; the shipped config.ini sets `mitm`, a missing or
 invalid value gives `hiddbg`) picks one at runtime (`ControllerRegistry`'s constructor). The MITM
 installs on `hid` through Atmosphère's `sm` tipc extensions (`sm_mitm.c`, a port of
@@ -305,7 +305,7 @@ Three things about it are easy to get wrong:
   (`INNER_HEAP_SIZE`) — so it does not merely waste memory, it fails.
   One page per TCP buffer, Nintendo's UDP sizes and `sb_efficiency = 1` bring it to 60 KiB
   (`SocketConfig` in `UdpDevice.cpp`). Do not "fix" a socket problem by enlarging this.
-- **The pad opts out of `ControllerRegistry::RemoveUnplugged`** (`SwitchVirtualGamepadHandler::SetRemovable`).
+- **The pad opts out of `ControllerRegistry::RemoveUnplugged`** (`DeviceHandler::SetRemovable`).
   That function decides "unplugged" by looking for usbHs interface IDs, which this pad has
   none of, so it would otherwise be destroyed the first time a real device was plugged in.
 - **`ControllerRegistry::Clear()` destroys it and nothing re-creates it.** Real controllers

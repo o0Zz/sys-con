@@ -9,10 +9,10 @@
 #include <mutex>
 #include <vector>
 
-class SwitchDeviceHandler;
-
 namespace syscon
 {
+    class DeviceHandler;
+
     /*
         The handler of every connected device. The USB threads add and remove them, the network
         pad adds its own, and the power and control threads clear them all.
@@ -46,13 +46,13 @@ namespace syscon
         void ReloadMappings(const ConfigFile &config);
 
     private:
-        Result Add(std::unique_ptr<SwitchDeviceHandler> &&handler);
+        Result Add(std::unique_ptr<DeviceHandler> &&handler);
 
         const VirtualPadMode m_mode;
         std::atomic<int32_t> m_polling_timeout_ms{0};
         std::atomic<int8_t> m_polling_thread_priority{0};
 
         mutable std::mutex m_mutex;
-        std::vector<std::unique_ptr<SwitchDeviceHandler>> m_handlers;
+        std::vector<std::unique_ptr<DeviceHandler>> m_handlers;
     };
 } // namespace syscon

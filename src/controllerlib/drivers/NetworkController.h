@@ -60,7 +60,7 @@ namespace controllerlib
 
             Starting disconnected is what makes the pad appear on the console exactly when a
             test starts driving it, rather than as a phantom pad at boot. It costs nothing in
-            latency: SwitchVirtualGamepadHandler::UpdateInput runs its connect-edge detection
+            latency: GamepadHandler::UpdateInput runs its connect-edge detection
             after ReadInput returns, so the first report attaches the pad and applies its state
             in the same tick.
         */

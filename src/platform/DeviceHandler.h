@@ -2,25 +2,28 @@
 #include <switch.h>
 #include "IUSBDevice.h"
 
-class SwitchVirtualGamepadHandler;
-
-// One plugged device as ControllerRegistry keeps it: a gamepad (SwitchVirtualGamepadHandler)
-// or a keyboard or mouse (SwitchKeyboardMouseHandler).
-class SwitchDeviceHandler
+namespace syscon
 {
-    bool m_removable = true;
+    class GamepadHandler;
 
-public:
-    virtual ~SwitchDeviceHandler() = default;
+    // One plugged device as ControllerRegistry keeps it: a gamepad (GamepadHandler)
+    // or a keyboard or mouse (KeyboardMouseHandler).
+    class DeviceHandler
+    {
+        bool m_removable = true;
 
-    virtual Result Initialize() = 0;
-    virtual controllerlib::IUSBDevice *GetDevice() = 0;
+    public:
+        virtual ~DeviceHandler() = default;
 
-    // Built without RTTI: the one downcast ControllerRegistry needs.
-    virtual SwitchVirtualGamepadHandler *AsGamepad() { return nullptr; }
+        virtual Result Start() = 0;
+        virtual controllerlib::IUSBDevice *GetDevice() = 0;
 
-    // A device that did not come from USB has no usbHs interface to be found among the plugged
-    // ones, so ControllerRegistry::RemoveUnplugged() must leave it alone.
-    inline void SetRemovable(bool removable) { m_removable = removable; }
-    inline bool IsRemovable() const { return m_removable; }
-};
+        // Built without RTTI: the one downcast ControllerRegistry needs.
+        virtual GamepadHandler *AsGamepad() { return nullptr; }
+
+        // A device that did not come from USB has no usbHs interface to be found among the plugged
+        // ones, so ControllerRegistry::RemoveUnplugged() must leave it alone.
+        inline void SetRemovable(bool removable) { m_removable = removable; }
+        inline bool IsRemovable() const { return m_removable; }
+    };
+} // namespace syscon

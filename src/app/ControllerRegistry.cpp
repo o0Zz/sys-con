@@ -14,7 +14,7 @@ namespace syscon
     {
         constexpr size_t MaxHandlers = 10;
 
-        bool IsPlugged(SwitchDeviceHandler &handler, const std::vector<s32> &plugged_interface_ids)
+        bool IsPlugged(DeviceHandler &handler, const std::vector<s32> &plugged_interface_ids)
         {
             for (auto &&interface : handler.GetDevice()->GetInterfaces())
             {
@@ -49,12 +49,12 @@ namespace syscon
         return m_handlers.size() >= MaxHandlers;
     }
 
-    Result ControllerRegistry::Add(std::unique_ptr<SwitchDeviceHandler> &&handler)
+    Result ControllerRegistry::Add(std::unique_ptr<DeviceHandler> &&handler)
     {
         const uint16_t vendor = handler->GetDevice()->GetVendor();
         const uint16_t product = handler->GetDevice()->GetProduct();
 
-        Result rc = handler->Initialize();
+        Result rc = handler->Start();
         if (R_FAILED(rc))
         {
             LogError("Controller[%04x-%04x] Failed to initialize controller: Error: 0x%X (Module: 0x%X, Desc: 0x%X)", vendor, product, rc, R_MODULE(rc), R_DESCRIPTION(rc));
@@ -70,11 +70,11 @@ namespace syscon
 
     Result ControllerRegistry::AddGamepad(std::unique_ptr<IController> &&controller, bool removable)
     {
-        std::unique_ptr<SwitchVirtualGamepadHandler> handler;
+        std::unique_ptr<GamepadHandler> handler;
         if (m_mode == VirtualPadMode::Mitm)
-            handler = std::make_unique<SwitchMITMHandler>(std::move(controller), m_polling_timeout_ms, m_polling_thread_priority);
+            handler = std::make_unique<MitmGamepadHandler>(std::move(controller), m_polling_timeout_ms, m_polling_thread_priority);
         else
-            handler = std::make_unique<SwitchHDLHandler>(std::move(controller), m_polling_timeout_ms, m_polling_thread_priority);
+            handler = std::make_unique<HdlsGamepadHandler>(std::move(controller), m_polling_timeout_ms, m_polling_thread_priority);
 
         handler->SetRemovable(removable);
         return Add(std::move(handler));
@@ -82,12 +82,12 @@ namespace syscon
 
     Result ControllerRegistry::AddKeyboard(std::unique_ptr<IUSBDevice> &&device)
     {
-        return Add(std::make_unique<SwitchKeyboardHandler>(std::move(device), m_polling_timeout_ms, m_polling_thread_priority));
+        return Add(std::make_unique<KeyboardHandler>(std::move(device), m_polling_timeout_ms, m_polling_thread_priority));
     }
 
     Result ControllerRegistry::AddMouse(std::unique_ptr<IUSBDevice> &&device)
     {
-        return Add(std::make_unique<SwitchMouseHandler>(std::move(device), m_polling_timeout_ms, m_polling_thread_priority));
+        return Add(std::make_unique<MouseHandler>(std::move(device), m_polling_timeout_ms, m_polling_thread_priority));
     }
 
     void ControllerRegistry::RemoveUnplugged(const std::vector<s32> &plugged_interface_ids)
@@ -98,7 +98,7 @@ namespace syscon
             m_mutex in Add. The unplugged handlers are moved out under the lock and destroyed
             once it is released.
         */
-        std::vector<std::unique_ptr<SwitchDeviceHandler>> unplugged;
+        std::vector<std::unique_ptr<DeviceHandler>> unplugged;
         {
             std::lock_guard<std::mutex> lock(m_mutex);
 
@@ -123,7 +123,7 @@ namespace syscon
         LogDebug("Controllers clear (Release all controllers) !");
 
         // Destroyed outside m_mutex, as in RemoveUnplugged.
-        std::vector<std::unique_ptr<SwitchDeviceHandler>> handlers;
+        std::vector<std::unique_ptr<DeviceHandler>> handlers;
         {
             std::lock_guard<std::mutex> lock(m_mutex);
             handlers.swap(m_handlers);
@@ -135,7 +135,7 @@ namespace syscon
         std::lock_guard<std::mutex> lock(m_mutex);
         for (auto &handler : m_handlers)
         {
-            SwitchVirtualGamepadHandler *gamepad = handler->AsGamepad();
+            GamepadHandler *gamepad = handler->AsGamepad();
             if (gamepad == nullptr)
                 continue;
 

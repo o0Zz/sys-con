@@ -7,11 +7,11 @@
 using namespace controllerlib;
 
 SwitchUSBEndpoint::SwitchUSBEndpoint(UsbHsClientIfSession &if_session, usb_endpoint_descriptor &desc)
-    : m_ifSession(&if_session),
+    : m_interface_session(&if_session),
       m_descriptor(&desc)
 {
     if (desc.bEndpointAddress & USB_ENDPOINT_IN)
-        m_readBuffer = std::make_unique<PageAligned<0x1000>>();
+        m_read_buffer = std::make_unique<PageAligned<0x1000>>();
 }
 
 SwitchUSBEndpoint::~SwitchUSBEndpoint()
@@ -27,7 +27,7 @@ Status SwitchUSBEndpoint::Open(int maxPacketSize)
     Result rc;
     {
         SwitchUSBLock usbLock;
-        rc = usbHsIfOpenUsbEp(m_ifSession, &m_epSession, 1, maxPacketSize, m_descriptor);
+        rc = usbHsIfOpenUsbEp(m_interface_session, &m_endpoint_session, 1, maxPacketSize, m_descriptor);
     }
 
     if (R_FAILED(rc))
@@ -41,7 +41,7 @@ Status SwitchUSBEndpoint::Open(int maxPacketSize)
     if (GetDirection() == USB_ENDPOINT_OUT)
         return Status::Success;
 
-    m_readSize = std::min<u32>(maxPacketSize, sizeof(m_readBuffer->buffer));
+    m_read_size = std::min<u32>(maxPacketSize, sizeof(m_read_buffer->buffer));
 
     /* usb:hs must already hold a transfer on an interrupt IN endpoint when the device first
        talks on it, otherwise its first report (an Xbox 360 LED ack, the GC adapter's first
@@ -54,7 +54,7 @@ Status SwitchUSBEndpoint::PostRead()
     Result rc;
     {
         SwitchUSBLock usbLock;
-        rc = usbHsEpPostBufferAsync(&m_epSession, m_readBuffer->buffer, m_readSize, 0, &m_xferIdRead);
+        rc = usbHsEpPostBufferAsync(&m_endpoint_session, m_read_buffer->buffer, m_read_size, 0, &m_read_xfer_id);
     }
 
     if (R_FAILED(rc))
@@ -70,7 +70,7 @@ void SwitchUSBEndpoint::Close()
 {
     SwitchUSBLock usbLock;
 
-    usbHsEpClose(&m_epSession);
+    usbHsEpClose(&m_endpoint_session);
 }
 
 Status SwitchUSBEndpoint::Write(const uint8_t *inBuffer, size_t bufferSize)
@@ -96,7 +96,7 @@ Status SwitchUSBEndpoint::Write(const uint8_t *inBuffer, size_t bufferSize)
         u32 transferredSize = 0;
 
         memcpy(transferBuffer, inBuffer, bufferSize);
-        rc = usbHsEpPostBuffer(&m_epSession, transferBuffer, bufferSize, &transferredSize);
+        rc = usbHsEpPostBuffer(&m_endpoint_session, transferBuffer, bufferSize, &transferredSize);
     }
 
     if (R_FAILED(rc))
@@ -125,7 +125,7 @@ Status SwitchUSBEndpoint::Read(uint8_t *outBuffer, size_t *bufferSizeInOut, u64 
     u32 tmpXcferId = 0;
     Result rc;
 
-    if (m_xferIdRead == 0)
+    if (m_read_xfer_id == 0)
     {
         Status postStatus = PostRead();
         if (postStatus != Status::Success)
@@ -135,23 +135,23 @@ Status SwitchUSBEndpoint::Read(uint8_t *outBuffer, size_t *bufferSizeInOut, u64 
     /* eventWait/eventClear are syscalls on the endpoint's own event, not usbHs IPC. Holding the
        global USB lock across the wait would pin it for the whole polling timeout and starve every
        other controller and the discovery thread. */
-    if (R_FAILED(eventWait(usbHsEpGetXferEvent(&m_epSession), aTimeoutUs * 1000)))
+    if (R_FAILED(eventWait(usbHsEpGetXferEvent(&m_endpoint_session), aTimeoutUs * 1000)))
         return Status::Timeout;
 
-    eventClear(usbHsEpGetXferEvent(&m_epSession));
+    eventClear(usbHsEpGetXferEvent(&m_endpoint_session));
 
-    tmpXcferId = m_xferIdRead;
-    m_xferIdRead = 0;
+    tmpXcferId = m_read_xfer_id;
+    m_read_xfer_id = 0;
 
     memset(&report, 0, sizeof(report));
     size_t copySize = 0;
     {
         SwitchUSBLock usbLock;
-        rc = usbHsEpGetXferReport(&m_epSession, &report, 1, &count);
+        rc = usbHsEpGetXferReport(&m_endpoint_session, &report, 1, &count);
         if (R_SUCCEEDED(rc) && (count > 0) && (tmpXcferId == report.xferId) && R_SUCCEEDED(report.res))
         {
             copySize = std::min<size_t>(report.transferredSize, *bufferSizeInOut);
-            memcpy(outBuffer, m_readBuffer->buffer, copySize);
+            memcpy(outBuffer, m_read_buffer->buffer, copySize);
         }
     }
 

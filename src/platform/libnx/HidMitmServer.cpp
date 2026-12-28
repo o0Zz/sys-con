@@ -527,7 +527,7 @@ namespace syscon
             syscon::LogInfo("HidMitm: CreateAppletResource from program 0x%016lX (aruid=0x%lX) ...", program_id, aruid);
 
             std::shared_ptr<HidSharedMemoryEntry> entry =
-                HidSharedMemoryManager::GetHidSharedMemoryManager().CreateIfNotExists(&forward, aruid, process_id, program_id);
+                HidSharedMemoryManager::Instance().CreateIfNotExists(&forward, aruid, process_id, program_id);
             /*
                 The request goes on to the real hid, so the client gets a genuine IAppletResource and only misses sys-con's motion. Failing
                 the command leaves it with no HID shared memory at all, which breaks it.
@@ -1084,7 +1084,7 @@ namespace syscon
             return rc;
         }
 
-        const Result manager_rc = HidSharedMemoryManager::GetHidSharedMemoryManager().Start();
+        const Result manager_rc = HidSharedMemoryManager::Instance().Start();
         if (R_FAILED(manager_rc))
             syscon::LogError("HidMitm: HidSharedMemoryManager failed to start (0x%08X): motion and the mirror are unavailable for the views it reports", manager_rc);
 
@@ -1107,7 +1107,7 @@ namespace syscon
         g_server.RequestStop();
         g_thread.Stop();
 
-        HidSharedMemoryManager::GetHidSharedMemoryManager().Stop();
+        HidSharedMemoryManager::Instance().Stop();
         smMitmExit();
     }
 } // namespace syscon

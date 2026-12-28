@@ -7,13 +7,13 @@
 class SwitchUSBEndpoint : public controllerlib::IUSBEndpoint
 {
 private:
-    UsbHsClientEpSession m_epSession{};
-    UsbHsClientIfSession *m_ifSession;
+    UsbHsClientEpSession m_endpoint_session{};
+    UsbHsClientIfSession *m_interface_session;
     usb_endpoint_descriptor *m_descriptor;
-    u32 m_xferIdRead = 0;
-    u32 m_readSize = 0;
+    u32 m_read_xfer_id = 0;
+    u32 m_read_size = 0;
     // IN endpoints only: a posted read stays in flight outside the USB lock.
-    std::unique_ptr<PageAligned<0x1000>> m_readBuffer;
+    std::unique_ptr<PageAligned<0x1000>> m_read_buffer;
 
     controllerlib::Status PostRead();
 

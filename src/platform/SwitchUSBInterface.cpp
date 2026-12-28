@@ -37,7 +37,7 @@ Status SwitchUSBInterface::Open()
         if (epdesc.bLength != 0)
         {
             syscon::LogDebug("SwitchUSBInterface[%04x-%04x] Input endpoint found 0x%x (Idx: %d)", m_interface.device_desc.idVendor, m_interface.device_desc.idProduct, epdesc.bEndpointAddress, i);
-            m_inEndpoints[i] = std::make_unique<SwitchUSBEndpoint>(m_session, epdesc);
+            m_in_endpoints[i] = std::make_unique<SwitchUSBEndpoint>(m_session, epdesc);
         }
     }
 
@@ -47,7 +47,7 @@ Status SwitchUSBInterface::Open()
         if (epdesc.bLength != 0)
         {
             syscon::LogDebug("SwitchUSBInterface[%04x-%04x] Output endpoint found 0x%x (Idx: %d)", m_interface.device_desc.idVendor, m_interface.device_desc.idProduct, epdesc.bEndpointAddress, i);
-            m_outEndpoints[i] = std::make_unique<SwitchUSBEndpoint>(m_session, epdesc);
+            m_out_endpoints[i] = std::make_unique<SwitchUSBEndpoint>(m_session, epdesc);
         }
     }
 
@@ -62,10 +62,10 @@ void SwitchUSBInterface::Close()
 
     for (int i = 0; i < SWITCH_USB_MAX_ENDPOINTS; i++)
     {
-        if (m_inEndpoints[i])
-            m_inEndpoints[i]->Close();
-        if (m_outEndpoints[i])
-            m_outEndpoints[i]->Close();
+        if (m_in_endpoints[i])
+            m_in_endpoints[i]->Close();
+        if (m_out_endpoints[i])
+            m_out_endpoints[i]->Close();
     }
 
     usbHsIfClose(&m_session);
@@ -153,7 +153,7 @@ IUSBEndpoint *SwitchUSBInterface::GetEndpoint(IUSBEndpoint::Direction direction,
         return NULL;
 
     if (direction == IUSBEndpoint::USB_ENDPOINT_IN)
-        return m_inEndpoints[index].get();
+        return m_in_endpoints[index].get();
     else
-        return m_outEndpoints[index].get();
+        return m_out_endpoints[index].get();
 }

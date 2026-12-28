@@ -6,8 +6,8 @@ SwitchUSBDevice::SwitchUSBDevice(UsbHsInterface interfaces[], int size)
 {
     if (size > 0)
     {
-        m_vendorID = interfaces[0].device_desc.idVendor;
-        m_productID = interfaces[0].device_desc.idProduct;
+        m_vendor_id = interfaces[0].device_desc.idVendor;
+        m_product_id = interfaces[0].device_desc.idProduct;
     }
 
     for (int i = 0; i < size; i++)

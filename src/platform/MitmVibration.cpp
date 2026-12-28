@@ -5,7 +5,7 @@ namespace syscon::vibration
 {
     bool IsOwned(HidVibrationDeviceHandle handle)
     {
-        return HidSharedMemoryManager::GetHidSharedMemoryManager().IsPlayerIndexOwned(handle.player_number);
+        return HidSharedMemoryManager::Instance().IsPlayerIndexOwned(handle.player_number);
     }
 
     void Store(HidVibrationDeviceHandle handle, const HidVibrationValue &value)
@@ -13,7 +13,7 @@ namespace syscon::vibration
         if (!IsOwned(handle))
             return;
 
-        HidSharedMemoryManager::GetHidSharedMemoryManager().SetVibration(handle.player_number, handle.device_idx, value);
+        HidSharedMemoryManager::Instance().SetVibration(handle.player_number, handle.device_idx, value);
     }
 
     bool Load(HidVibrationDeviceHandle handle, HidVibrationValue *out)
@@ -21,7 +21,7 @@ namespace syscon::vibration
         if (!IsOwned(handle))
             return false;
 
-        *out = HidSharedMemoryManager::GetHidSharedMemoryManager().GetVibration(handle.player_number, handle.device_idx);
+        *out = HidSharedMemoryManager::Instance().GetVibration(handle.player_number, handle.device_idx);
         return true;
     }
 

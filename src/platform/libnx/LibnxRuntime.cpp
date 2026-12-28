@@ -45,7 +45,7 @@ namespace
 
         // Own session on the real hid (sys-con's program id never passes ShouldMitm, so this
         // is not intercepted). It is what lets a handler read back which npad the console
-        // gave a pad it just created - see SwitchMITMHandler::AttachController.
+        // gave a pad it just created - see MitmGamepadHandler::AttachController.
         AbortOnFailure(hidInitialize(), StartupStep::Hid);
     }
 

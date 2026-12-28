@@ -44,9 +44,9 @@ namespace syscon
     };
 
     // How USB controllers are published to the console as virtual pads.
-    //  - Hiddbg: attach virtual devices through hiddbg/HDLS (SwitchHDLHandler).
+    //  - Hiddbg: attach virtual devices through hiddbg/HDLS (HdlsGamepadHandler).
     //  - Mitm:   the same hiddbg devices, plus a hid MITM on the application and the Album
-    //            for rumble and motion (SwitchMITMHandler + SwitchMITMManager).
+    //            for rumble and motion (MitmGamepadHandler + HidSharedMemoryManager).
     //  - Disabled: sys-con exits right after reading the config.
     enum class VirtualPadMode
     {

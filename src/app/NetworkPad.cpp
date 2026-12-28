@@ -79,7 +79,7 @@ namespace syscon
 
         // removable=false: RemoveUnplugged() looks for usbHs interface IDs, and this pad has
         // none - it would otherwise be destroyed the next time a real device is plugged or
-        // unplugged. See SwitchDeviceHandler::SetRemovable.
+        // unplugged. See DeviceHandler::SetRemovable.
         const Result rc = m_controllers.AddGamepad(std::move(controller), false);
         if (R_FAILED(rc))
         {

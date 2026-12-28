@@ -17,8 +17,8 @@ namespace
     public:
         explicit ReceiverDevice(int slots)
         {
-            m_vendorID = 0x045e;
-            m_productID = 0x0719;
+            m_vendor_id = 0x045e;
+            m_product_id = 0x0719;
 
             for (int i = 0; i < slots; i++)
             {

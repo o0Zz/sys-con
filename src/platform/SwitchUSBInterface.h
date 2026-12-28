@@ -10,8 +10,8 @@ class SwitchUSBInterface : public controllerlib::IUSBInterface
 private:
     UsbHsClientIfSession m_session;
     UsbHsInterface m_interface;
-    std::unique_ptr<controllerlib::IUSBEndpoint> m_inEndpoints[SWITCH_USB_MAX_ENDPOINTS];
-    std::unique_ptr<controllerlib::IUSBEndpoint> m_outEndpoints[SWITCH_USB_MAX_ENDPOINTS];
+    std::unique_ptr<controllerlib::IUSBEndpoint> m_in_endpoints[SWITCH_USB_MAX_ENDPOINTS];
+    std::unique_ptr<controllerlib::IUSBEndpoint> m_out_endpoints[SWITCH_USB_MAX_ENDPOINTS];
 
 public:
     SwitchUSBInterface(UsbHsInterface &interface);

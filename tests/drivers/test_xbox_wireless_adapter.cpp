@@ -162,8 +162,8 @@ namespace
     public:
         explicit FakeDevice(std::unique_ptr<IUSBInterface> &&interface, uint16_t productId = 0x02fe)
         {
-            m_vendorID = 0x045e;
-            m_productID = productId;
+            m_vendor_id = 0x045e;
+            m_product_id = productId;
             m_interfaces.push_back(std::move(interface));
         }
 

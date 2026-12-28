@@ -8,8 +8,8 @@ public:
     MockDevice(uint16_t vendorID = 0x000, uint16_t productID = 0x000, std::unique_ptr<controllerlib::IUSBInterface> &&interface = nullptr)
         : IUSBDevice()
     {
-        m_vendorID = vendorID;
-        m_productID = productID;
+        m_vendor_id = vendorID;
+        m_product_id = productID;
         m_interfaces.push_back(std::move(interface));
     }
 

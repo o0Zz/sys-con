@@ -20,8 +20,8 @@ namespace controllerlib
     protected:
         std::vector<std::unique_ptr<IUSBInterface>> m_interfaces{};
 
-        uint16_t m_vendorID = 0;
-        uint16_t m_productID = 0;
+        uint16_t m_vendor_id = 0;
+        uint16_t m_product_id = 0;
 
     public:
         virtual ~IUSBDevice() = default;
@@ -31,7 +31,7 @@ namespace controllerlib
 
         virtual std::vector<std::unique_ptr<IUSBInterface>> &GetInterfaces() { return m_interfaces; }
 
-        virtual uint16_t GetVendor() { return m_vendorID; }
-        virtual uint16_t GetProduct() { return m_productID; }
+        virtual uint16_t GetVendor() { return m_vendor_id; }
+        virtual uint16_t GetProduct() { return m_product_id; }
     };
 } // namespace controllerlib

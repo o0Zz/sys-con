@@ -118,7 +118,7 @@ namespace syscon
     {
         (void)maxPacketSize;
 
-        if (m_requestCreated)
+        if (m_request_created)
             return Status::Success;
 
         /*
@@ -138,7 +138,7 @@ namespace syscon
             return Status::OpenFailed;
         }
 
-        m_requestCreated = true;
+        m_request_created = true;
         return Status::Success;
     }
 
@@ -146,22 +146,22 @@ namespace syscon
     {
         CloseSocket();
 
-        if (m_requestCreated)
+        if (m_request_created)
         {
             nifmRequestClose(&m_request);
-            m_requestCreated = false;
+            m_request_created = false;
         }
 
-        m_disconnectPending = false;
-        m_nextCheck = 0;
+        m_disconnect_pending = false;
+        m_next_check = 0;
     }
 
     void UdpEndpoint::ServiceNetwork()
     {
         const u64 now = armGetSystemTick();
-        if (now < m_nextCheck)
+        if (now < m_next_check)
             return;
-        m_nextCheck = now + armNsToTicks(NetworkCheckIntervalNs);
+        m_next_check = now + armNsToTicks(NetworkCheckIntervalNs);
 
         NifmRequestState state = NifmRequestState_Invalid;
         Result rc = nifmGetRequestState(&m_request, &state);
@@ -183,7 +183,7 @@ namespace syscon
         {
             syscon::LogInfo("NetworkPad: network lost, releasing the pad");
             CloseSocket();
-            m_disconnectPending = true;
+            m_disconnect_pending = true;
         }
 
         if (state == NifmRequestState_Unknown1)
@@ -232,7 +232,7 @@ namespace syscon
             return;
         }
 
-        m_failureLogged = false;
+        m_failure_logged = false;
         syscon::LogInfo("NetworkPad: listening on UDP port %d", m_port);
     }
 
@@ -247,10 +247,10 @@ namespace syscon
 
     bool UdpEndpoint::FirstFailure()
     {
-        if (m_failureLogged)
+        if (m_failure_logged)
             return false;
 
-        m_failureLogged = true;
+        m_failure_logged = true;
         return true;
     }
 
@@ -267,7 +267,7 @@ namespace syscon
         memcpy(outBuffer, &report, sizeof(report));
         *bufferSizeInOut = sizeof(report);
 
-        m_disconnectPending = false;
+        m_disconnect_pending = false;
         return Status::Success;
     }
 
@@ -280,12 +280,12 @@ namespace syscon
 
     Status UdpEndpoint::Read(uint8_t *outBuffer, size_t *bufferSizeInOut, uint64_t aTimeoutUs)
     {
-        if (!m_requestCreated)
+        if (!m_request_created)
             return Status::InvalidEndpoint;
 
         ServiceNetwork();
 
-        if (m_disconnectPending)
+        if (m_disconnect_pending)
             return ReportDisconnect(outBuffer, bufferSizeInOut);
 
         if (m_socket < 0)
@@ -347,7 +347,7 @@ namespace syscon
     }
 
     UdpInterface::UdpInterface(uint16_t port)
-        : m_inEndpoint(std::make_unique<UdpEndpoint>(port))
+        : m_in_endpoint(std::make_unique<UdpEndpoint>(port))
     {
         m_descriptor.bLength = sizeof(InterfaceDescriptor);
         m_descriptor.bDescriptorType = 0x04; // USB_DT_INTERFACE
@@ -371,7 +371,7 @@ namespace syscon
 
     void UdpInterface::Close()
     {
-        m_inEndpoint->Close();
+        m_in_endpoint->Close();
     }
 
     Status UdpInterface::ControlTransferInput(uint8_t bmRequestType, uint8_t bmRequest, uint16_t wValue, uint16_t wIndex, void *buffer, uint16_t *wLength)
@@ -399,7 +399,7 @@ namespace syscon
     IUSBEndpoint *UdpInterface::GetEndpoint(IUSBEndpoint::Direction direction, uint8_t index)
     {
         if (direction == IUSBEndpoint::USB_ENDPOINT_IN && index == 0)
-            return m_inEndpoint.get();
+            return m_in_endpoint.get();
 
         return nullptr;
     }
@@ -411,8 +411,8 @@ namespace syscon
 
     UdpDevice::UdpDevice(uint16_t port)
     {
-        m_vendorID = VendorId;
-        m_productID = ProductId;
+        m_vendor_id = VendorId;
+        m_product_id = ProductId;
         m_interfaces.push_back(std::make_unique<UdpInterface>(port));
     }
 

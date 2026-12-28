@@ -86,10 +86,10 @@ namespace syscon
         uint16_t m_port;
         int m_socket = -1;
         NifmRequest m_request{};
-        bool m_requestCreated = false;
-        bool m_disconnectPending = false;
-        bool m_failureLogged = false;
-        u64 m_nextCheck = 0;
+        bool m_request_created = false;
+        bool m_disconnect_pending = false;
+        bool m_failure_logged = false;
+        u64 m_next_check = 0;
         controllerlib::IUSBEndpoint::EndpointDescriptor m_descriptor{};
     };
 
@@ -111,7 +111,7 @@ namespace syscon
 
 
     private:
-        std::unique_ptr<UdpEndpoint> m_inEndpoint;
+        std::unique_ptr<UdpEndpoint> m_in_endpoint;
         controllerlib::IUSBInterface::InterfaceDescriptor m_descriptor{};
     };
 
