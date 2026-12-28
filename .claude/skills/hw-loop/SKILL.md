@@ -34,14 +34,14 @@ purpose (mitm needs sys-con up at boot to catch qlaunch), so its
 Run `python tools/devtools test` and stop there when the change is confined to
 code the host suite covers:
 
-- `src/controllerlib/**`, `src/app/config_handler.cpp`, `src/app/Log.cpp`,
+- `src/controllerlib/**`, `src/app/Config.cpp`, `src/app/Log.cpp`,
   `external/ini/**`
 - `tests/**`, `doc/**`, `README.md`, CMake files
 
 Hardware is required when the change touches code with no host coverage:
 
-- `src/app/usb_module.cpp`, `psc_module.cpp`, `controller_handler.cpp`,
-  `network_module.cpp`, `main.cpp`
+- `src/app/App.cpp`, `UsbDiscovery.cpp`, `ControllerRegistry.cpp`, `PowerManager.cpp`,
+  `NetworkPad.cpp`, `ControlService.cpp`
 - anything under `src/platform/**` — highest risk, and the area that can hang
   the whole console
 - `src/app/sys-con.json` (NPDM), `Makefile`, `src/app/Makefile`, `toolbox.json`
@@ -67,7 +67,7 @@ Branch on `.outcome`:
 | `BUILD_FAILED` | 10 | Read `<artifacts_dir>/build.log`, fix, re-run. Do not touch the console. |
 | `DEPLOY_FAILED` | 11 | Transport problem, **not** a code problem. Do not change code. Retry once; on a second failure stop and tell the user. |
 | `CRASHED` | 13 | Read the file at `crash.symbolized_path`. |
-| `BOOT_HANG` | 12 | `signals.milestones_seen` names the last startup step reached — suspect the step *after* it, in `src/app/main.cpp`. |
+| `BOOT_HANG` | 12 | `signals.milestones_seen` names the last startup step reached — suspect the step *after* it, in `src/app/App.cpp`. |
 | `UNSTABLE` | 14 | Repeat once before concluding anything. With `--exercise-input`, check `signals.input_pad_registered` first — see §4. |
 
 ### Reading a crash
@@ -84,8 +84,8 @@ resolve; a confident wrong answer is worse than an unresolved frame.
 
 sys-con can create a virtual pad driven over UDP, so input is testable with
 nothing plugged into the console. Use it whenever the change touches the input
-path — `src/app/controller_handler.cpp`, `src/controllerlib/**`,
-`usb_module.cpp`, the profile/config handling — because a `HEALTHY` run without
+path — `src/app/ControllerRegistry.cpp`, `src/controllerlib/**`,
+`UsbDiscovery.cpp`, the profile/config handling — because a `HEALTHY` run without
 it says nothing about whether sys-con still reads a controller.
 
 It needs `network_controller=1` in `/config/sys-con/config.ini`; `doctor`

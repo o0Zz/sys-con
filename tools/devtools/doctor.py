@@ -60,24 +60,24 @@ def check_local(cfg):
 
 def _check_milestones():
     """The loop reads boot progress out of log.txt by matching literal strings
-    from RunApp. If one is reworded, every run silently becomes a BOOT_HANG --
+    from App.cpp. If one is reworded, every run silently becomes a BOOT_HANG --
     so a rename has to fail here, loudly, instead."""
-    main_cpp = os.path.join(repo.ROOT, "src", "app", "main.cpp")
-    if not os.path.isfile(main_cpp):
-        return _check("milestones", False, "%s not found" % main_cpp,
+    app_cpp = os.path.join(repo.ROOT, "src", "app", "App.cpp")
+    if not os.path.isfile(app_cpp):
+        return _check("milestones", False, "%s not found" % app_cpp,
                       "the loop cannot localize a boot hang without it")
 
-    with open(main_cpp, encoding="utf-8", errors="replace") as f:
+    with open(app_cpp, encoding="utf-8", errors="replace") as f:
         source = f.read()
 
     missing = [name for name, text in config.MILESTONES if text not in source]
     if missing:
         return _check(
             "milestones", False,
-            "not found in src/app/main.cpp: %s" % ", ".join(missing),
+            "not found in src/app/App.cpp: %s" % ", ".join(missing),
             "update config.MILESTONES to match the current log lines")
     return _check("milestones", True,
-                  "all %d startup milestones match main.cpp" % len(config.MILESTONES))
+                  "all %d startup milestones match App.cpp" % len(config.MILESTONES))
 
 
 # --- console -----------------------------------------------------------------

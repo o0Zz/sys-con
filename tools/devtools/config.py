@@ -127,8 +127,8 @@ INPUT_REOPEN_TID = "0100000000001007"
 
 LOG_LEVEL_TRACE = 0
 
-# Startup milestones, in order, as logged by syscon::RunApp. Kept as literal
-# substrings so `doctor` can grep src/app/main.cpp and fail loudly if one is
+# Startup milestones, in order, as logged by syscon::RunSysmodule and App::Run. Kept as literal
+# substrings so `doctor` can grep src/app/App.cpp and fail loudly if one is
 # renamed -- otherwise a rename silently turns every run into a BOOT_HANG.
 MILESTONES = [
     ("started", "SYS-CON started "),
@@ -139,5 +139,5 @@ MILESTONES = [
     ("psc", "Initializing power supply management ..."),
 ]
 
-# The last milestone before RunApp's idle loop; reaching it means "fully up".
+# The last milestone before App::Run's wait; reaching it means "fully up".
 UP_MILESTONE = "psc"

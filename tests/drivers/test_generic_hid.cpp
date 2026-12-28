@@ -2,7 +2,7 @@
 #include <gmock/gmock.h>
 
 #include "drivers/GenericHIDController.h"
-#include "config_handler.h"
+#include "Config.h"
 #include "mocks/Device.h"
 #include "mocks/Logger.h"
 #include "mocks/USBEndpoint.h"
@@ -59,7 +59,7 @@ namespace
 TEST(GenericHid, test_pad_without_output_endpoint_rumbles_through_set_report)
 {
     ControllerConfig config;
-    ASSERT_TRUE(::syscon::config::ParseRumbleTemplate("00 00 LL RR", &config.rumble));
+    ASSERT_TRUE(syscon::ParseRumbleTemplate("00 00 LL RR", &config.rumble));
     NiceMock<MockUSBInterface> *interface = nullptr;
     auto pad = MakePad(config, &interface);
 

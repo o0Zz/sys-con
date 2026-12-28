@@ -43,6 +43,4 @@ public:
     virtual ~SwitchHDLHandler();
 
     virtual Result Initialize() override;
-
-    static HiddbgHdlsSessionId &GetHdlsSessionId();
 };

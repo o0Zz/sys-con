@@ -28,10 +28,10 @@ and becomes a fourth submodule, exactly as HIDDataInterpreter did.
 
 ```
                    ┌─────────────────────────────────────────────┐
-      src/app/     │  main · usb_module · controller_handler     │  program body, discovery
-                   │  config_handler · logger · psc_module       │  config, logging, sleep/wake
-                   │  network_module                             │  the network pad (opt-in)
-                   │  control_module                             │  the "syscon" service (Ultrahand)
+      src/app/     │  App · UsbDiscovery · ControllerRegistry    │  program body, discovery
+                   │  Config · Log · PowerManager                │  config, logging, sleep/wake
+                   │  NetworkPad                                 │  the network pad (opt-in)
+                   │  ControlService                             │  the "syscon" service (Ultrahand)
                    └───────────────┬─────────────────────────────┘
                                    │ IController, ILogger, IFileManager
                    ┌───────────────┴─────────────────────────────┐
@@ -135,20 +135,22 @@ Two consequences to be careful about:
 
 | Thread | Created in | Priority / core | Does |
 |---|---|---|---|
-| main | `main.cpp` | — | init, then waits |
-| USB event | `usb_module.cpp` | `0x3A`, any core | waits on USB events, probes interfaces, builds controllers |
-| USB interface change | `usb_module.cpp` | `0x2C`, any core | notices unplugs, calls `RemoveAllNonPlugged` |
-| per-controller polling | `SwitchVirtualGamepadHandler::InitThread` | config `polling_thread_priority`, **core 3** | the pipeline above, one thread per controller |
-| PSC | `psc_module.cpp` | `0x2C`, any core | sleep/wake; calls `controllers::Clear()` |
-| control | `control_module.cpp` | `0x2C`, any core | serves the `syscon` service: reload config (and each gamepad's mapping, handed to its input thread), reconnect controllers (`controllers::Clear()`), exit |
+| main | `App.cpp` | — | starts the services, then waits for shutdown or an exit request |
+| USB arrival | `UsbDiscovery.cpp` | `0x3A`, any core | waits on USB events, probes interfaces, builds controllers |
+| USB removal | `UsbDiscovery.cpp` | `0x2C`, any core | notices unplugs, calls `ControllerRegistry::RemoveUnplugged` |
+| per-controller polling | `SwitchVirtualGamepadHandler::StartThread` | config `polling_thread_priority`, **core 3** | the pipeline above, one thread per controller |
+| PSC | `PowerManager.cpp` | `0x2C`, any core | sleep/wake; clears the `ControllerRegistry` |
+| control | `ControlService.cpp` | `0x2C`, any core | serves the `syscon` service: reload config (and each gamepad's mapping, handed to its input thread), reconnect controllers (`ControllerRegistry::Clear()`), exit |
 | HID MITM | `HidMitmServer.cpp`; `mode=mitm` only | `0x20`, core 3 | serves the MITM'd `hid` IPC |
 | MITM shared-memory mirror | `HidSharedMemoryManager::Start` (`SwitchMITMManager.cpp`); `mode=mitm` only | `38`, core 3 | mirrors the real hid shared memory into the fake ones at 200 Hz |
 
 Shared state and its lock:
 
-- `controllerHandlers` (the live controller set) is guarded by `controllerMutex` in
-  `controller_handler.cpp`. It is touched by the USB event thread (insert), the interface
-  change thread (remove), the PSC and control threads (clear); at shutdown `usb::Exit()` clears it.
+- The live controller set is guarded by `ControllerRegistry`'s mutex. It is touched by the
+  USB arrival thread (insert), the removal thread (remove), the PSC and control threads
+  (clear); at shutdown the registry's destructor clears it.
+- Every worker thread is a `syscon::Thread` (`src/platform/Thread.h`): it owns its stack and
+  is stopped and joined by its destructor.
 - All USB access is serialised by `SwitchUSBLock`, a RAII wrapper over one process-wide
   `std::recursive_mutex`.
 - Polling threads run on **core 3**, which is the core Horizon reserves for input; this is
@@ -173,7 +175,7 @@ overriding the last:
 [VID-PID]     → per-device overrides, e.g. [045e-02dd]
 ```
 
-`LoadControllerConfig()` walks these in order. The file is parsed by `inih`
+`ConfigFile::LoadController()` walks these in order. The file is parsed by `inih`
 (vendored at `external/ini/`) through `IFileManager`, never through `fopen` directly — which
 is what lets the host test build feed it an in-memory file.
 
@@ -185,18 +187,20 @@ One build, on libnx. `src/platform/ams/` holds the former libstratosphere implem
 (`AmsRuntime`, `HidMitmService`/`Module`, `AMSFileManager`) as reference only: no Makefile
 compiles it.
 
-The program — the bring-up helpers (`InitializeModules`/`FinalizeModules`) and the
-application body (`RunApp`) — lives in `src/app/main.cpp` (device-build only;
-`src/app/CMakeLists.txt` does not list it, so `<switch.h>` never reaches the host tests).
-`src/platform/libnx/LibnxRuntime.cpp` owns `__appInit`/`main`, does the SM/FS/heap bring-up,
-calls `InitializeModules()` (set:sys and the firmware version, then usbHs, pscm, hid) and
-hands control to `RunApp`, which opens hiddbg once it has read the config. It constructs a
-`StdFileManager` and passes it to `RunApp` as an `IFileManager &`.
+The program lives in `src/app/App.cpp` (device-build only; `src/app/CMakeLists.txt` does
+not list it, so `<switch.h>` never reaches the host tests). `RunSysmodule` reads the config
+and builds an `App`, which owns every service as a member: `Run()` starts them in order and
+they are destroyed in reverse, so each outlives the ones that use it. The services know
+nothing of each other; `App` wires them together.
+`src/platform/libnx/LibnxRuntime.cpp` owns `__appInit`/`main`, does the SM/FS/heap bring-up
+(set:sys and the firmware version, then usbHs, pscm, hid) and hands control to
+`RunSysmodule`, which opens hiddbg once it has read the config. It constructs a
+`StdFileManager` and passes it as an `IFileManager &`.
 
 Both virtual-pad handlers — `SwitchHDLHandler` (hiddbg HDLS) and `SwitchMITMHandler` (fake
 HID shared memory) — plus the `SwitchMITMManager` data plane are always compiled; the config
 `mode` (`hiddbg`, `mitm` or `disabled`; the shipped config.ini sets `mitm`, a missing or
-invalid value gives `hiddbg`) picks one at runtime via `controllers::SetMode`. The MITM
+invalid value gives `hiddbg`) picks one at runtime (`ControllerRegistry`'s constructor). The MITM
 installs on `hid` through Atmosphère's `sm` tipc extensions (`sm_mitm.c`, a port of
 libstratosphere's `sm_ams.os.horizon.c`), so Atmosphère is required at runtime for it.
 
@@ -229,16 +233,16 @@ Condensed from [TestPlan.md](TestPlan.md), which carries the full manual test ma
 | Symptom | Start here |
 |---|---|
 | No log file / empty log | `Log.cpp` (`LogFile`, `WriteToFile`), `StdFileManager.h` |
-| Controller works but mapping is wrong | `config_handler.cpp`, then `BaseController::MapRawInputToNormalized` |
-| Unknown pad not auto-added to `config.ini` | `config_handler.cpp` auto-add path, `ini.h` |
+| Controller works but mapping is wrong | `Config.cpp`, then `BaseController::MapRawInputToNormalized` |
+| Unknown pad not auto-added to `config.ini` | `Config.cpp` (`ConfigFile::AppendController`), `ini.h` |
 | A specific pad misreports buttons/axes | that driver's `ParseData`, then `BaseController` |
 | Generic/HID pad not detected | `GenericHIDController.cpp` (report-descriptor parsing) |
 | Large reports truncated (e.g. DS4) | `CONTROLLER_INPUT_BUFFER_SIZE`, `GetMaxInputBufferSize()` |
-| Pad not detected on plug | `usb_module.cpp` attach path |
-| Pad stays after unplug / ghost pad | `usb_module.cpp` teardown, `controller_handler.cpp` |
-| Replug leaves stale state | `controller_handler.cpp`, `Xbox360WirelessController.cpp` |
-| Missing `config.ini` doesn't fall back | `config_handler.cpp`, `ini.h` |
-| **Crash or hang on sleep/wake** | `psc_module.cpp`. Each power transition runs `controllers::Clear()` on `psc_thread_stack`; teardown chains through every controller plus stack-heavy `Log*()`/`vsnprintf`. A crash here usually means that stack is undersized. |
+| Pad not detected on plug | `UsbDiscovery.cpp` (`WatchArrivals`, `StartDevice`) |
+| Pad stays after unplug / ghost pad | `UsbDiscovery.cpp` (`WatchRemovals`), `ControllerRegistry.cpp` |
+| Replug leaves stale state | `ControllerRegistry.cpp`, `Xbox360WirelessController.cpp` |
+| Missing `config.ini` doesn't fall back | `Config.cpp`, `ini.h` |
+| **Crash or hang on sleep/wake** | `PowerManager.cpp`. Each power transition runs `ControllerRegistry::Clear()` on the PSC thread's stack; teardown chains through every controller plus stack-heavy `Log*()`/`vsnprintf`. A crash here usually means that stack is undersized. |
 
 For crashes, `tools/devtools` pulls the Atmosphère report off the console and symbolises it
 against the build's archived `sys-con.elf`:
@@ -252,7 +256,7 @@ python tools/devtools symbolize --report debug/crashes/<report>.log
 
 ## Testing
 
-The host build (CMake) compiles `src/controllerlib/` plus `config_handler`/`logger`/`ini` and
+The host build (CMake) compiles `src/controllerlib/` plus `Config`/`Log`/`ini` and
 runs them under gtest — no hardware, no emulator:
 
 ```bash
@@ -267,7 +271,7 @@ What is and is not covered:
   `XboxController`, which have no tests), the normalization pipeline, deadzone/factor,
   config parsing (against the *real shipped* `src/app/config.ini`), and the
   INI line reader.
-- **Not covered:** `usb_module`, `controller_handler`, `psc_module`, `network_module` and all of
+- **Not covered:** `App` and its services (`UsbDiscovery`, `ControllerRegistry`, `PowerManager`, `NetworkPad`, `ControlService`) and all of
   `src/platform/` — they pull in libnx and are only compiled by the device build. Changes
   there can only be verified by building the NSP and testing on hardware.
 
@@ -287,7 +291,7 @@ It is **not** a special case in the pipeline. It is a UDP socket wearing the `IU
 ordinary `BaseController` subclass (`src/controllerlib/drivers/NetworkController.h`) that
 decodes a 44-byte packet (`NetworkPadReport`). So it goes through the same
 `ReadNextBuffer` → `ParseData` → `MapRawInputToNormalized` → handler path as a real pad,
-and `usb_module`, `controller_handler` and both virtual-pad handlers need to know nothing about it.
+and `UsbDiscovery`, `ControllerRegistry` and both virtual-pad handlers need to know nothing about it.
 
 Its pin numbers are the identity — bit N of the packet is pin N, and N is a `GamepadButton`
 value — because nothing physical dictates them. The shipped `[network]` profile writes that
@@ -297,14 +301,14 @@ still agree, against the real `config.ini`.
 Three things about it are easy to get wrong:
 
 - **The socket is UDP-only on purpose.** `socketInitializeDefault()` asks bsd for ~2.2 MiB of
-  transfer memory and `tmemCreate` takes it from the process heap, which is 256 KiB in total
+  transfer memory and `tmemCreate` takes it from the process heap, which is a few hundred KiB in total
   (`INNER_HEAP_SIZE`) — so it does not merely waste memory, it fails.
   One page per TCP buffer, Nintendo's UDP sizes and `sb_efficiency = 1` bring it to 60 KiB
-  (`g_socketInitConfig` in `UdpDevice.cpp`). Do not "fix" a socket problem by enlarging this.
-- **The pad opts out of `RemoveAllNonPlugged`** (`SwitchVirtualGamepadHandler::SetRemovable`).
+  (`SocketConfig` in `UdpDevice.cpp`). Do not "fix" a socket problem by enlarging this.
+- **The pad opts out of `ControllerRegistry::RemoveUnplugged`** (`SwitchVirtualGamepadHandler::SetRemovable`).
   That function decides "unplugged" by looking for usbHs interface IDs, which this pad has
   none of, so it would otherwise be destroyed the first time a real device was plugged in.
-- **`controllers::Clear()` destroys it and nothing re-creates it.** Real controllers come
-  back because re-acquiring them raises a USB event (or `usb::Rescan()`); this one has no such
-  event, so `psc_module` on wake and `control_module` on a reconnect call
-  `networkpad::RecreatePad()` explicitly.
+- **`ControllerRegistry::Clear()` destroys it and nothing re-creates it.** Real controllers
+  come back because re-acquiring them raises a USB event (or `UsbDiscovery::Rescan()`); this
+  one has no such event, so `App` calls `NetworkPad::Recreate()` explicitly on wake and on a
+  reconnect.

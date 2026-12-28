@@ -68,7 +68,7 @@ console sits on the fatal screen until it reboots.
 
 Point at the file and line, explain what the crashing code was doing, and name
 the most likely cause. Common ones recorded in `doc/ARCHITECTURE.md`: a crash
-during sleep/wake is usually `psc_thread_stack` being undersized, and anything
+during sleep/wake is usually the PSC thread's stack (`PowerManager`) being undersized, and anything
 in `src/platform/**` involving the `hid` MITM can take the whole console down
 before it can report.
 

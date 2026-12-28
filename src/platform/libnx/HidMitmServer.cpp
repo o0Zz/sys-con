@@ -33,7 +33,7 @@
 #include <cstring>
 #include <algorithm>
 
-namespace syscon::hid::mitm
+namespace syscon
 {
     namespace
     {
@@ -1073,17 +1073,10 @@ namespace syscon::hid::mitm
 
         Server g_server;
         syscon::Thread g_thread{0x4000, ThreadPriority, ThreadCpuId};
-        bool g_initialized = false;
     } // namespace
 
-    Result Initialize()
+    Result HidMitm::Start()
     {
-        if (g_initialized)
-        {
-            syscon::LogWarning("HidMitm: already initialized, skipping.");
-            return 0;
-        }
-
         Result rc = smMitmInitialize();
         if (R_FAILED(rc))
         {
@@ -1102,13 +1095,13 @@ namespace syscon::hid::mitm
             return rc;
         }
 
-        g_initialized = true;
+        m_started = true;
         return 0;
     }
 
-    void Finalize()
+    HidMitm::~HidMitm()
     {
-        if (!g_initialized)
+        if (!m_started)
             return;
 
         g_server.RequestStop();
@@ -1116,7 +1109,5 @@ namespace syscon::hid::mitm
 
         HidSharedMemoryManager::GetHidSharedMemoryManager().Stop();
         smMitmExit();
-
-        g_initialized = false;
     }
-} // namespace syscon::hid::mitm
+} // namespace syscon

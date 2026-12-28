@@ -1,16 +1,17 @@
 /*
  * Runtime overhead: the libnx application hooks and the entry point. The program lives in
- * src/app/main.cpp; this file only does the SM/FS bring-up, then hands control to
- * syscon::RunApp().
+ * src/app/App.cpp; this file only brings up the system services, then hands control to
+ * syscon::RunSysmodule().
  */
 #include <switch.h>
-#include "main.h"
+#include "App.h"
+#include "HorizonResult.h"
 #include "StdFileManager.h"
 #include <cstdlib>
 #include <new>
 
 // Static, so it is charged to the ~7 MB of system memory Atmosphere leaves for every homebrew
-// sysmodule on 21.0.0+. main.cpp logs what is actually used; size it from that.
+// sysmodule on 21.0.0+. App.cpp logs what is actually used; size it from that.
 #define INNER_HEAP_SIZE 0x5C000 // 368 KiB, thread stacks included
 
 #define R_ABORT_UNLESS(rc)             \
@@ -20,6 +21,41 @@
             diagAbortWithResult(rc);   \
         }                              \
     }
+
+namespace
+{
+    void OpenServices()
+    {
+        using syscon::AbortOnFailure;
+        using syscon::StartupStep;
+
+        // The firmware version must be set before any other service is opened: libnx picks
+        // command ids from it, so with hosversion still 0 usbHsInitialize sends the pre-2.0.0
+        // command, usb rejects it and closes the session, and the call fails with
+        // SessionClosed. set:sys is opened once for this and intentionally left open: nothing
+        // reads it afterward, and it is released at process exit anyway.
+        AbortOnFailure(setsysInitialize(), StartupStep::SetSys);
+
+        SetSysFirmwareVersion fw;
+        AbortOnFailure(setsysGetFirmwareVersion(&fw), StartupStep::FirmwareVersion);
+        hosversionSet(MAKEHOSVERSION(fw.major, fw.minor, fw.micro));
+
+        AbortOnFailure(usbHsInitialize(), StartupStep::UsbHs);
+        AbortOnFailure(pscmInitialize(), StartupStep::Pscm);
+
+        // Own session on the real hid (sys-con's program id never passes ShouldMitm, so this
+        // is not intercepted). It is what lets a handler read back which npad the console
+        // gave a pad it just created - see SwitchMITMHandler::AttachController.
+        AbortOnFailure(hidInitialize(), StartupStep::Hid);
+    }
+
+    void CloseServices()
+    {
+        hidExit();
+        pscmExit();
+        usbHsExit();
+    }
+} // namespace
 
 extern "C"
 {
@@ -40,10 +76,10 @@ extern "C"
     {
         R_ABORT_UNLESS(smInitialize());
 
-        syscon::InitializeModules(); // set:sys firmware version, usbHs, pscm, hid
+        OpenServices();
         R_ABORT_UNLESS(fsInitialize());
 
-        // sm stays open on purpose: RunApp opens hid:dbg only once it has read the config,
+        // sm stays open on purpose: App opens hid:dbg only once it has read the config,
         // which is long after this point.
 
         R_ABORT_UNLESS(fsdevMountSdmc());
@@ -51,7 +87,7 @@ extern "C"
 
     void __appExit(void)
     {
-        syscon::FinalizeModules();
+        CloseServices();
         fsdevUnmountAll();
         fsExit();
     }
@@ -114,7 +150,7 @@ int main(int argc, char *argv[])
     (void)argc;
     (void)argv;
 
-    syscon::StdFileManager fileManager;
-    syscon::RunApp(fileManager);
+    syscon::StdFileManager files;
+    syscon::RunSysmodule(files);
     return 0;
 }

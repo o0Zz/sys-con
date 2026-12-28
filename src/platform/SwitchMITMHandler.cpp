@@ -20,7 +20,7 @@ namespace
 
     /*
         The npads the real hid is publishing right now. sys-con holds its own hid session
-        (main.cpp) and its program id never passes ShouldMitm, so this is the console's real
+        (LibnxRuntime.cpp) and its program id never passes ShouldMitm, so this is the console's real
         view - not the fake shared memory the MITM hands to its clients.
     */
     u32 GetRealNpadMask()
@@ -93,7 +93,7 @@ Result SwitchMITMHandler::Initialize()
 /*
     hid takes the npad back on its own - the grip/order screen unassigning every controller, a
     game refusing another pad, a sleep cycle - without detaching the hiddbg device. sys-con's
-    own hid view (main.cpp opens it, and it is never mitm'd) empties that npad the moment hid
+    own hid view (LibnxRuntime.cpp opens it, and it is never mitm'd) empties that npad the moment hid
     lets go of it, a shared memory read rather than an IPC on every poll.
 
     Answering honestly is what re-arms the L+R re-attach in

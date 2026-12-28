@@ -51,7 +51,7 @@ endif()
 # There used to be five different values in play: gnu++23 for the sysmodule, c++17 for
 # AppletCompanion, 20 for the two CMake libraries, 17 for the tests, and 11 for the
 # HIDDataInterpreter submodule. The tests therefore compiled the production library under a
-# different language version than production did. config_handler.cpp already uses
+# different language version than production did. Config.cpp already uses
 # std::string::starts_with (C++20) and only linked because that call happened to live in a
 # C++20 translation unit.
 #

@@ -12,7 +12,7 @@
     NetworkController (src/controllerlib/drivers/NetworkController.h) decodes the datagrams,
     and it is an ordinary BaseController: it wants an IUSBDevice with one IN endpoint it can
     Read() from. Satisfying that interface here, rather than special-casing the pipeline, is what
-    keeps usb_module, controller_handler and both virtual-pad handlers untouched -- and means
+    keeps UsbDiscovery, ControllerRegistry and both virtual-pad handlers untouched -- and means
     the network pad exercises the real mapping, deadzone and combo code rather than a shortcut
     around it.
 
@@ -27,17 +27,30 @@ namespace syscon
 
         This is emphatically not socketInitializeDefault(): that asks for ~2.2 MiB of transfer
         memory (sb_efficiency * page_round(tcp_tx_max + tcp_rx_max + udp_tx + udp_rx), see
-        libnx's bsd.c), which tmemCreate takes from the 256 KiB process heap. Minimal TCP
+        libnx's bsd.c), which tmemCreate takes from the few-hundred-KiB process heap. Minimal TCP
         buffers and sb_efficiency 1 bring it down
-        to 60 KiB (see g_socketInitConfig).
+        to 60 KiB (see SocketConfig).
 
         Also brings up nifm, which each endpoint needs for its network request.
 
-        Safe to call more than once: a second call is a no-op.
-        Returns a Horizon Result; never aborts, because bsd:u may simply not be up yet.
+        Start() returns a Horizon Result and never aborts, because bsd:u may simply not be up
+        yet; calling it again once it succeeded does nothing. The destructor shuts the driver
+        down, so it must outlive every UdpDevice.
     */
-    Result UdpSocketInitialize();
-    void UdpSocketFinalize();
+    class UdpSocketDriver
+    {
+    public:
+        UdpSocketDriver() = default;
+        ~UdpSocketDriver();
+
+        UdpSocketDriver(const UdpSocketDriver &) = delete;
+        UdpSocketDriver &operator=(const UdpSocketDriver &) = delete;
+
+        Result Start();
+
+    private:
+        bool m_started = false;
+    };
 
     class UdpEndpoint : public controllerlib::IUSBEndpoint
     {

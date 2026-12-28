@@ -16,7 +16,7 @@
 #include <gmock/gmock.h>
 
 #include "drivers/NetworkController.h"
-#include "config_handler.h"
+#include "Config.h"
 #include "StdFileManager.h"
 #include "mocks/Device.h"
 #include "mocks/Logger.h"
@@ -43,11 +43,10 @@ namespace
 
     ControllerConfig LoadNetworkProfile()
     {
-        ControllerConfig config;
         syscon::StdFileManager fileManager;
-        ::syscon::config::Initialize(fileManager);
-        ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, kNetworkVendorId, kNetworkProductId, false, "network");
-        return config;
+        std::optional<ControllerConfig> config = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(kNetworkVendorId, kNetworkProductId, false, "network");
+        EXPECT_TRUE(config.has_value());
+        return config.value_or(ControllerConfig{});
     }
 
     std::vector<uint8_t> MakePacket(uint32_t buttons, int16_t lx = 0, int16_t ly = 0, int16_t rx = 0, int16_t ry = 0)

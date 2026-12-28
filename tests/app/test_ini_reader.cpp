@@ -1,11 +1,11 @@
 /*
     Edge cases for the config parser: a final line with no trailing newline, a line longer
-    than INI_MAX_LINE, CRLF and an empty file. All go through the real LoadGlobalConfig,
+    than INI_MAX_LINE, CRLF and an empty file. All go through the real ConfigFile::LoadGlobal,
     which is what reads the file and hands it to inih.
 */
 #include <gtest/gtest.h>
 
-#include "config_handler.h"
+#include "Config.h"
 #include "ini.h"
 #include "mocks/MemoryFileManager.h"
 
@@ -16,21 +16,19 @@ namespace
 
     constexpr const char *kConfigPath = "/config.ini";
 
-    syscon::config::GlobalConfig LoadFrom(const std::string &contents)
+    syscon::GlobalConfig LoadFrom(const std::string &contents)
     {
         MemoryFileManager fileManager(contents);
-        ::syscon::config::Initialize(fileManager);
-
-        syscon::config::GlobalConfig config;
-        ::syscon::config::LoadGlobalConfig(kConfigPath, &config);
-        return config;
+        std::optional<syscon::GlobalConfig> config = syscon::ConfigFile(fileManager, kConfigPath).LoadGlobal();
+        EXPECT_TRUE(config.has_value());
+        return config.value_or(syscon::GlobalConfig{});
     }
 
 } // namespace
 
 TEST(IniReader, test_reads_ordinary_file)
 {
-    syscon::config::GlobalConfig config = LoadFrom("[global]\npolling_timeout_ms=42\n");
+    syscon::GlobalConfig config = LoadFrom("[global]\npolling_timeout_ms=42\n");
 
     EXPECT_EQ(config.polling_timeout_ms, 42);
 }
@@ -39,7 +37,7 @@ TEST(IniReader, test_last_line_without_trailing_newline_is_not_dropped)
 {
     // No '\n' after the final key. The old reader consumed it and then returned nullptr,
     // so the value never reached the handler.
-    syscon::config::GlobalConfig config = LoadFrom("[global]\npolling_timeout_ms=42");
+    syscon::GlobalConfig config = LoadFrom("[global]\npolling_timeout_ms=42");
 
     EXPECT_EQ(config.polling_timeout_ms, 42);
 }
@@ -53,22 +51,22 @@ TEST(IniReader, test_overlong_line_does_not_discard_rest_of_file)
         halves comments and lets parsing continue.
     */
     const std::string overlong(INI_MAX_LINE * 2, ';');
-    syscon::config::GlobalConfig config = LoadFrom("[global]\n" + overlong + "\npolling_timeout_ms=42\n");
+    syscon::GlobalConfig config = LoadFrom("[global]\n" + overlong + "\npolling_timeout_ms=42\n");
 
     EXPECT_EQ(config.polling_timeout_ms, 42);
 }
 
 TEST(IniReader, test_blank_and_crlf_lines_are_tolerated)
 {
-    syscon::config::GlobalConfig config = LoadFrom("[global]\r\n\r\npolling_timeout_ms=42\r\n\r\n");
+    syscon::GlobalConfig config = LoadFrom("[global]\r\n\r\npolling_timeout_ms=42\r\n\r\n");
 
     EXPECT_EQ(config.polling_timeout_ms, 42);
 }
 
 TEST(IniReader, test_empty_file_yields_defaults)
 {
-    syscon::config::GlobalConfig defaults;
-    syscon::config::GlobalConfig config = LoadFrom("");
+    syscon::GlobalConfig defaults;
+    syscon::GlobalConfig config = LoadFrom("");
 
     EXPECT_EQ(config.polling_timeout_ms, defaults.polling_timeout_ms);
 }

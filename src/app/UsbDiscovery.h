@@ -1,0 +1,98 @@
+#pragma once
+
+#include "Config.h"
+#include "ControllerRegistry.h"
+#include "IFileManager.h"
+#include "Thread.h"
+#include <switch.h>
+#include <string>
+#include <vector>
+
+namespace syscon
+{
+    /*
+        Finds the USB devices sys-con takes, builds a controller (or keyboard, or mouse) for each
+        and hands it to the registry; drops the ones that are unplugged.
+    */
+    class UsbDiscovery
+    {
+    public:
+        UsbDiscovery(IFileManager &files, const ConfigFile &config, ControllerRegistry &controllers);
+        ~UsbDiscovery();
+
+        UsbDiscovery(const UsbDiscovery &) = delete;
+        UsbDiscovery &operator=(const UsbDiscovery &) = delete;
+
+        Result Start(const GlobalConfig &config);
+
+        // Sweeps the available interfaces again, rejected ones included: after
+        // ControllerRegistry::Clear() the released interfaces are available but no usb event
+        // says so.
+        void Rescan();
+
+        enum class DeviceKind
+        {
+            Gamepad,
+            Keyboard,
+            Mouse,
+        };
+
+        struct Probe
+        {
+            UsbHsInterfaceFilter filter;
+            DeviceKind kind;
+            const char *default_profile;
+            bool is_xbox; // Still probed with discovery_mode=1, which keeps Xbox controllers.
+        };
+
+    private:
+        // usbHsCreateInterfaceAvailableEvent allows at most 3 events.
+        static constexpr size_t MaxEvents = 3;
+        static constexpr size_t MaxInterfaces = 8;
+
+        void AddEvent(const UsbHsInterfaceFilter &filter, const std::string &name);
+        void AddProbes(const GlobalConfig &config);
+
+        void WatchArrivals();
+        void WatchRemovals();
+
+        s32 SelectDevice(const Probe &probe, UsbHsInterface *interfaces);
+        void StartDevice(DeviceKind kind, const std::string &default_profile, UsbHsInterface *interfaces, s32 count);
+        bool BelongsToDedicatedDriver(const UsbHsInterface &interface) const;
+        bool IsRejected(const UsbHsInterface &interface) const;
+        bool IsExcluded(const UsbHsInterface &interface) const;
+        void Reject(const UsbHsInterface *interfaces, s32 count);
+        void ForgetUnpluggedRejections();
+
+        IFileManager &m_files;
+        const ConfigFile &m_config;
+        ControllerRegistry &m_controllers;
+
+        bool m_auto_add = false;
+        std::vector<VidPid> m_excluded;
+
+        // The built-in probes discovery_mode allows, then one per discovery_vidpid entry.
+        std::vector<Probe> m_probes;
+
+        /*
+            Interfaces whose controller failed to start. A failed start releases the interface, so
+            without this it is available again on the next sweep and retried every millisecond.
+            They are forgotten once they are no longer present.
+        */
+        std::vector<s32> m_rejected_interface_ids;
+
+        Event m_events[MaxEvents] = {};
+        size_t m_event_count = 0;
+        UEvent m_rescan_event;
+        // The usb events, then m_rescan_event, then the arrival thread's stop event.
+        Waiter m_waiters[MaxEvents + 2] = {};
+
+        // Kept off the threads' stacks.
+        UsbHsInterface m_selected[MaxInterfaces] = {};
+        UsbHsInterface m_found[MaxInterfaces] = {};
+        UsbHsInterface m_present[MaxInterfaces] = {};
+
+        Thread m_arrival_thread;
+        Thread m_removal_thread;
+    };
+} // namespace syscon

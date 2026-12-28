@@ -1,0 +1,461 @@
+#include "UsbDiscovery.h"
+#include "Controllers.h"
+#include "HidKeyboardMouse.h"
+#include "HorizonResult.h"
+#include "Log.h"
+#include "SwitchUSBDevice.h"
+#include "SwitchUSBLock.h"
+#include <algorithm>
+#include <cstring>
+
+using namespace controllerlib;
+
+namespace syscon
+{
+    namespace
+    {
+        using DeviceKind = UsbDiscovery::DeviceKind;
+        using Probe = UsbDiscovery::Probe;
+
+        constexpr u64 OneMillisecondNs = 1'000'000;
+        constexpr u64 OneSecondNs = 1'000'000'000;
+
+        constexpr u16 InterfaceClassSubClassProtocol = UsbHsInterfaceFilterFlags_bInterfaceClass | UsbHsInterfaceFilterFlags_bInterfaceSubClass | UsbHsInterfaceFilterFlags_bInterfaceProtocol;
+        constexpr u16 InterfaceVidPid = UsbHsInterfaceFilterFlags_idVendor | UsbHsInterfaceFilterFlags_idProduct;
+
+        // Probed in order; the first match decides the profile the config falls back to.
+        // Keyboards and mice come before the HID catch-all so it never turns one into a pad.
+        constexpr Probe BuiltInProbes[] = {
+            {{.Flags = InterfaceVidPid, .idVendor = 0x045e, .idProduct = 0x02e6}, DeviceKind::Gamepad, "xboxadapter", true},
+            {{.Flags = InterfaceVidPid, .idVendor = 0x045e, .idProduct = 0x02fe}, DeviceKind::Gamepad, "xboxadapter", true},
+            {{.Flags = InterfaceClassSubClassProtocol, .bInterfaceClass = USB_CLASS_VENDOR_SPEC, .bInterfaceSubClass = 0x5D, .bInterfaceProtocol = 0x01}, DeviceKind::Gamepad, "xbox360", true},
+            {{.Flags = InterfaceClassSubClassProtocol, .bInterfaceClass = USB_CLASS_VENDOR_SPEC, .bInterfaceSubClass = 0x5D, .bInterfaceProtocol = 0x81}, DeviceKind::Gamepad, "xbox360w", true},
+            {{.Flags = InterfaceClassSubClassProtocol, .bInterfaceClass = USB_CLASS_VENDOR_SPEC, .bInterfaceSubClass = 0x47, .bInterfaceProtocol = 0xD0}, DeviceKind::Gamepad, "xboxone", true},
+            {{.Flags = InterfaceClassSubClassProtocol, .bInterfaceClass = 0x58, .bInterfaceSubClass = 0x42, .bInterfaceProtocol = 0x00}, DeviceKind::Gamepad, "xbox", true},
+            {{.Flags = InterfaceClassSubClassProtocol, .bInterfaceClass = USB_CLASS_HID, .bInterfaceSubClass = HidSubclassBoot, .bInterfaceProtocol = HidProtocolKeyboard}, DeviceKind::Keyboard, "", false},
+            {{.Flags = InterfaceClassSubClassProtocol, .bInterfaceClass = USB_CLASS_HID, .bInterfaceSubClass = HidSubclassBoot, .bInterfaceProtocol = HidProtocolMouse}, DeviceKind::Mouse, "", false},
+            {{.Flags = UsbHsInterfaceFilterFlags_bInterfaceClass, .bInterfaceClass = USB_CLASS_HID}, DeviceKind::Gamepad, "", false},
+        };
+
+        // Microsoft's own name, so the file goes on the SD card exactly as extracted from the .cab.
+        const std::string XboxAdapterFirmwarePath = std::string(ConfigDirectory) + "FW_ACC_00U.bin";
+
+        // A missing file reads as an empty image; the driver reports it.
+        class FileFirmwareSource final : public IFirmwareSource
+        {
+        public:
+            FileFirmwareSource(IFileManager &files, const std::string &path) : m_path(path), m_file(files.open(path, OpenFlags_Read)) {}
+
+            size_t Read(uint8_t *buffer, size_t size) override { return m_file ? m_file->read(buffer, size) : 0; }
+            const char *GetName() const override { return m_path.c_str(); }
+
+        private:
+            std::string m_path;
+            std::unique_ptr<IFile> m_file;
+        };
+
+        template <typename T>
+        std::unique_ptr<IController> MakeController(std::unique_ptr<IUSBDevice> &&device, const ControllerConfig &config, IFileManager &)
+        {
+            return std::make_unique<T>(std::move(device), config, std::make_unique<Logger>());
+        }
+
+        std::unique_ptr<IController> MakeXboxWirelessAdapter(std::unique_ptr<IUSBDevice> &&device, const ControllerConfig &config, IFileManager &files)
+        {
+            return std::make_unique<XboxWirelessAdapter>(std::move(device), config, std::make_unique<Logger>(), std::make_unique<FileFirmwareSource>(files, XboxAdapterFirmwarePath));
+        }
+
+        constexpr struct
+        {
+            const char *driver;
+            const char *name;
+            std::unique_ptr<IController> (*Make)(std::unique_ptr<IUSBDevice> &&, const ControllerConfig &, IFileManager &);
+        } Drivers[] = {
+            {"dualshock3", "Dualshock 3", MakeController<Dualshock3Controller>},
+            {"xbox360w", "Xbox 360 Wireless", MakeController<Xbox360WirelessController>},
+            {"xbox360", "Xbox 360", MakeController<Xbox360Controller>},
+            // One Xbox One controller exposes 2 interfaces, and the driver takes both.
+            {"xboxone", "Xbox One", MakeController<XboxOneController>},
+            {"xboxadapter", "Xbox Wireless Adapter", MakeXboxWirelessAdapter},
+            {"xbox", "Xbox 1st gen", MakeController<XboxController>},
+            {"switch", "Switch", MakeController<SwitchController>},
+            {"wii", "Wii", MakeController<WiiController>},
+            {"sinput", "SInput", MakeController<SInputController>},
+            {"steam2026", "Steam Controller 2026", MakeController<SteamController2026>},
+        };
+
+        s32 QueryAcquiredInterfaces(UsbHsInterface *interfaces, size_t size)
+        {
+            SwitchUSBLock usbLock;
+            s32 count = 0;
+            if (R_SUCCEEDED(usbHsQueryAcquiredInterfaces(interfaces, size, &count)))
+                return count;
+            return 0;
+        }
+
+        s32 QueryAvailableInterfaces(UsbHsInterface *interfaces, size_t size, const UsbHsInterfaceFilter &filter)
+        {
+            SwitchUSBLock usbLock;
+            s32 count = 0;
+            std::memset(interfaces, 0, size);
+            if (R_SUCCEEDED(usbHsQueryAvailableInterfaces(&filter, interfaces, size, &count)))
+                return count;
+            return 0;
+        }
+
+        UsbHsInterfaceFilter DeviceFilter(const VidPid &vidpid)
+        {
+            UsbHsInterfaceFilter filter{.Flags = UsbHsInterfaceFilterFlags_idVendor, .idVendor = vidpid.vid};
+            if (vidpid.pid != 0)
+            {
+                filter.Flags |= UsbHsInterfaceFilterFlags_idProduct;
+                filter.idProduct = vidpid.pid;
+            }
+            return filter;
+        }
+    } // namespace
+
+    UsbDiscovery::UsbDiscovery(IFileManager &files, const ConfigFile &config, ControllerRegistry &controllers)
+        : m_files(files),
+          m_config(config),
+          m_controllers(controllers),
+          m_arrival_thread(0x4000, 0x3A, -2),
+          m_removal_thread(0x4000, 0x2C, -2)
+    {
+        ueventCreate(&m_rescan_event, true);
+    }
+
+    UsbDiscovery::~UsbDiscovery()
+    {
+        m_arrival_thread.Stop();
+        m_removal_thread.Stop();
+
+        for (size_t i = 0; i < m_event_count; i++)
+        {
+            SwitchUSBLock usbLock;
+            usbHsDestroyInterfaceAvailableEvent(&m_events[i], i);
+        }
+    }
+
+    Result UsbDiscovery::Start(const GlobalConfig &config)
+    {
+        const DiscoveryMode mode = config.discovery_mode;
+
+        m_auto_add = config.auto_add_controller;
+        m_excluded = config.discovery_exclude_vidpid;
+
+        LogInfo("USB configuration: Discovery mode(%d), Auto add controller(%s)", static_cast<int>(mode), m_auto_add ? "true" : "false");
+        for (const VidPid &vidpid : m_excluded)
+            LogInfo("USB exclusion: %s is never taken", vidpid.ToString().c_str());
+
+        if (mode == DiscoveryMode::HidAndXbox || mode == DiscoveryMode::VidPidAndXbox)
+            AddEvent({.Flags = UsbHsInterfaceFilterFlags_bcdDevice_Min, .bcdDevice_Min = 0x0000}, "XBOX");
+
+        // Causes issues with native Switch controllers.
+        if (mode == DiscoveryMode::HidAndXbox)
+            AddEvent({.Flags = UsbHsInterfaceFilterFlags_bInterfaceClass | UsbHsInterfaceFilterFlags_bcdDevice_Min, .bcdDevice_Min = 0x0000, .bInterfaceClass = USB_CLASS_HID}, "USB_CLASS_HID");
+
+        if (mode == DiscoveryMode::VidPid || mode == DiscoveryMode::VidPidAndXbox)
+        {
+            for (const VidPid &vidpid : config.discovery_vidpid)
+                AddEvent(DeviceFilter(vidpid), vidpid.ToString());
+        }
+
+        if (m_event_count == 0)
+            LogError("No USB event could be created (discovery_mode=%d, %d discovery_vidpid entries): only devices plugged at boot will be detected", static_cast<int>(mode), static_cast<int>(config.discovery_vidpid.size()));
+
+        AddProbes(config);
+
+        m_waiters[m_event_count] = waiterForUEvent(&m_rescan_event);
+        m_waiters[m_event_count + 1] = m_arrival_thread.StopWaiter();
+
+        const Result rc = m_arrival_thread.Start([this] { WatchArrivals(); });
+        if (R_FAILED(rc))
+            return rc;
+        return m_removal_thread.Start([this] { WatchRemovals(); });
+    }
+
+    void UsbDiscovery::Rescan()
+    {
+        ueventSignal(&m_rescan_event);
+    }
+
+    void UsbDiscovery::AddEvent(const UsbHsInterfaceFilter &filter, const std::string &name)
+    {
+        SwitchUSBLock usbLock;
+
+        if (m_event_count >= MaxEvents)
+        {
+            LogError("Unable to add the USB event for filter %s (Max USB events reached !)", name.c_str());
+            return;
+        }
+
+        LogDebug("Adding event with filter: %s (%zu/%zu)...", name.c_str(), m_event_count + 1, MaxEvents);
+        const Result rc = usbHsCreateInterfaceAvailableEvent(&m_events[m_event_count], true, m_event_count, &filter);
+        if (R_FAILED(rc))
+        {
+            LogError("Unable to create the USB event for filter %s (Error: 0x%08X)", name.c_str(), rc);
+            return;
+        }
+
+        m_waiters[m_event_count] = waiterForEvent(&m_events[m_event_count]);
+        m_event_count++;
+    }
+
+    // The events only decide when to look; the probes decide what is taken.
+    void UsbDiscovery::AddProbes(const GlobalConfig &config)
+    {
+        const DiscoveryMode mode = config.discovery_mode;
+
+        for (const Probe &probe : BuiltInProbes)
+        {
+            if (mode == DiscoveryMode::HidAndXbox || (mode == DiscoveryMode::VidPidAndXbox && probe.is_xbox))
+                m_probes.push_back(probe);
+        }
+
+        if (mode == DiscoveryMode::HidAndXbox)
+            return;
+
+        // A listed device is still told apart by its interfaces: a keyboard or mouse it exposes
+        // is not taken for a pad.
+        for (const VidPid &vidpid : config.discovery_vidpid)
+        {
+            const UsbHsInterfaceFilter device = DeviceFilter(vidpid);
+
+            UsbHsInterfaceFilter keyboard = device;
+            keyboard.Flags |= InterfaceClassSubClassProtocol;
+            keyboard.bInterfaceClass = USB_CLASS_HID;
+            keyboard.bInterfaceSubClass = HidSubclassBoot;
+            keyboard.bInterfaceProtocol = HidProtocolKeyboard;
+
+            UsbHsInterfaceFilter mouse = keyboard;
+            mouse.bInterfaceProtocol = HidProtocolMouse;
+
+            m_probes.push_back({keyboard, DeviceKind::Keyboard, "", false});
+            m_probes.push_back({mouse, DeviceKind::Mouse, "", false});
+            m_probes.push_back({device, DeviceKind::Gamepad, "", false});
+        }
+    }
+
+    void UsbDiscovery::WatchArrivals()
+    {
+        /*
+            usbHs's wait never returns in some cases (Xbox Series controllers, #14): the first
+            waits use a 1 ms timeout so a device already present is found, and only once nothing
+            is left does the thread wait for an event.
+        */
+        u64 timeout_ns = OneMillisecondNs;
+        bool limit_logged = false;
+
+        while (!m_arrival_thread.IsStopRequested())
+        {
+            s32 idx = 0;
+            const Result rc = waitObjects(&idx, m_waiters, m_event_count + 2, timeout_ns);
+            if (R_SUCCEEDED(rc) && static_cast<size_t>(idx) == m_event_count + 1)
+                return;
+            if (R_FAILED(rc) && R_VALUE(rc) != KERNELRESULT(TimedOut))
+            {
+                LogError("Waiting for USB devices failed (Error: 0x%08X)", rc);
+                svcSleepThread(OneSecondNs);
+                continue;
+            }
+
+            LogDebug("New USB device detected (Or polling timeout), checking for controllers ...");
+
+            /*
+                The USB stack stays locked while the controller starts: with several controllers
+                connected at boot, starting one while another is probed broke the USB stack (an
+                Xbox 360 wired controller could not have its LED set).
+            */
+            SwitchUSBLock usbLock;
+
+            if (R_SUCCEEDED(rc) && static_cast<size_t>(idx) == m_event_count)
+                m_rejected_interface_ids.clear();
+            ForgetUnpluggedRejections();
+
+            s32 count = 0;
+            const Probe *matched = nullptr;
+            for (const Probe &probe : m_probes)
+            {
+                if ((count = SelectDevice(probe, m_selected)) > 0)
+                {
+                    matched = &probe;
+                    break;
+                }
+            }
+
+            if (matched == nullptr)
+            {
+                LogDebug("No HID or XBOX interfaces found !");
+                timeout_ns = UINT64_MAX;
+                continue;
+            }
+
+            /*
+                The device stays available, so it is seen again on every sweep: one log, and a
+                slow retry that picks it up once another controller is unplugged.
+            */
+            if (m_controllers.IsFull())
+            {
+                if (!limit_logged)
+                    LogError("Reach controller limit - Can't add anymore controller !");
+                limit_logged = true;
+                timeout_ns = OneSecondNs;
+                continue;
+            }
+
+            limit_logged = false;
+            // Another controller may be waiting right behind this one.
+            timeout_ns = OneMillisecondNs;
+
+            StartDevice(matched->kind, matched->default_profile, m_selected, count);
+        }
+    }
+
+    void UsbDiscovery::WatchRemovals()
+    {
+        UsbHsInterface interfaces[MaxInterfaces] = {};
+        const Waiter waiters[] = {waiterForEvent(usbHsGetInterfaceStateChangeEvent()), m_removal_thread.StopWaiter()};
+
+        while (true)
+        {
+            s32 idx = 0;
+            const Result rc = waitObjects(&idx, waiters, 2, UINT64_MAX);
+            if (R_SUCCEEDED(rc) && idx == 1)
+                return;
+            if (R_FAILED(rc))
+                continue;
+
+            eventClear(usbHsGetInterfaceStateChangeEvent());
+
+            LogDebug("USBInterface state was changed !");
+
+            const s32 count = QueryAcquiredInterfaces(interfaces, sizeof(interfaces));
+
+            LogDebug("USBInterface %d interfaces acquired !", count);
+
+            std::vector<s32> plugged_interface_ids;
+            for (s32 i = 0; i < count; i++)
+                plugged_interface_ids.push_back(interfaces[i].inf.ID);
+
+            m_controllers.RemoveUnplugged(plugged_interface_ids);
+        }
+    }
+
+    // A pad with a dedicated driver may expose boot keyboard/mouse interfaces of its own
+    // (Steam controllers do); those stay with the pad.
+    bool UsbDiscovery::BelongsToDedicatedDriver(const UsbHsInterface &interface) const
+    {
+        return !m_config.FindDriver(interface.device_desc.idVendor, interface.device_desc.idProduct).empty();
+    }
+
+    bool UsbDiscovery::IsRejected(const UsbHsInterface &interface) const
+    {
+        return std::find(m_rejected_interface_ids.begin(), m_rejected_interface_ids.end(), interface.inf.ID) != m_rejected_interface_ids.end();
+    }
+
+    bool UsbDiscovery::IsExcluded(const UsbHsInterface &interface) const
+    {
+        return std::any_of(m_excluded.begin(), m_excluded.end(), [&interface](const VidPid &vidpid)
+                           { return vidpid.Matches(interface.device_desc.idVendor, interface.device_desc.idProduct); });
+    }
+
+    void UsbDiscovery::Reject(const UsbHsInterface *interfaces, s32 count)
+    {
+        LogError("USB device [%04x-%04x] failed to start - ignoring it until it is replugged", interfaces[0].device_desc.idVendor, interfaces[0].device_desc.idProduct);
+        for (s32 i = 0; i < count; i++)
+            m_rejected_interface_ids.push_back(interfaces[i].inf.ID);
+    }
+
+    void UsbDiscovery::ForgetUnpluggedRejections()
+    {
+        if (m_rejected_interface_ids.empty())
+            return;
+
+        const UsbHsInterfaceFilter any{.Flags = UsbHsInterfaceFilterFlags_bcdDevice_Min, .bcdDevice_Min = 0x0000};
+        const s32 count = QueryAvailableInterfaces(m_present, sizeof(m_present), any);
+
+        std::erase_if(m_rejected_interface_ids, [this, count](s32 id)
+                      { return std::none_of(m_present, m_present + count, [id](const UsbHsInterface &interface)
+                                            { return interface.inf.ID == id; }); });
+    }
+
+    /*
+        usbHsQueryAvailableInterfaces matches interfaces, not devices: two identical pads give
+        one list. Only the interfaces of the first usable device are kept, so each device
+        becomes its own controller.
+    */
+    s32 UsbDiscovery::SelectDevice(const Probe &probe, UsbHsInterface *interfaces)
+    {
+        const s32 total = QueryAvailableInterfaces(m_found, sizeof(m_found), probe.filter);
+
+        s32 count = 0;
+        for (s32 i = 0; i < total; i++)
+        {
+            if (IsRejected(m_found[i]) || IsExcluded(m_found[i]))
+                continue;
+
+            if (count == 0)
+            {
+                if (probe.kind != DeviceKind::Gamepad && BelongsToDedicatedDriver(m_found[i]))
+                    continue;
+            }
+            else if (m_found[i].busID != interfaces[0].busID || m_found[i].deviceID != interfaces[0].deviceID)
+                continue;
+
+            interfaces[count++] = m_found[i];
+        }
+
+        return count;
+    }
+
+    // A start that fails rejects the interfaces it was given until they are replugged.
+    void UsbDiscovery::StartDevice(DeviceKind kind, const std::string &default_profile, UsbHsInterface *interfaces, s32 count)
+    {
+        const UsbHsInterface *interface = &interfaces[0];
+
+        LogInfo("Trying to initialize USB device: [%04x-%04x] (Class: 0x%02X, SubClass: 0x%02X, Protocol: 0x%02X, bcd: 0x%04X)...",
+                interface->device_desc.idVendor,
+                interface->device_desc.idProduct,
+                interface->device_desc.bDeviceClass,
+                interface->device_desc.bDeviceSubClass,
+                interface->device_desc.bDeviceProtocol,
+                interface->device_desc.bcdDevice);
+
+        if (kind == DeviceKind::Keyboard)
+        {
+            LogInfo("Initializing keyboard ...");
+            if (R_FAILED(m_controllers.AddKeyboard(std::make_unique<SwitchUSBDevice>(interfaces, 1))))
+                Reject(interfaces, 1);
+            return;
+        }
+
+        if (kind == DeviceKind::Mouse)
+        {
+            LogInfo("Initializing mouse ...");
+            if (R_FAILED(m_controllers.AddMouse(std::make_unique<SwitchUSBDevice>(interfaces, 1))))
+                Reject(interfaces, 1);
+            return;
+        }
+
+        // A config.ini that cannot be read leaves the controller on the built-in defaults.
+        const ControllerConfig config = m_config.LoadController(interface->device_desc.idVendor, interface->device_desc.idProduct, m_auto_add, default_profile).value_or(ControllerConfig{});
+
+        const auto *driver = std::find_if(std::begin(Drivers), std::end(Drivers), [&config](const auto &candidate)
+                                          { return config.driver == candidate.driver; });
+
+        if (driver != std::end(Drivers))
+        {
+            LogInfo("Initializing %s controller (Interface count: %d) ...", driver->name, count);
+            if (R_FAILED(m_controllers.AddGamepad(driver->Make(std::make_unique<SwitchUSBDevice>(interfaces, count), config, m_files))))
+                Reject(interfaces, count);
+            return;
+        }
+
+        // A generic HID device is driven through its first interface only; the others are
+        // probed on their own.
+        LogInfo("Initializing Generic controller ...");
+        if (R_FAILED(m_controllers.AddGamepad(std::make_unique<GenericHIDController>(std::make_unique<SwitchUSBDevice>(interfaces, 1), config, std::make_unique<Logger>()))))
+            Reject(interfaces, 1);
+    }
+} // namespace syscon

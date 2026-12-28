@@ -10,7 +10,7 @@
  * command names one of sys-con's virtual pads directly. Handles that are not ours belong to
  * a real controller and the caller must forward the command untouched.
  */
-namespace syscon::hid::mitm::vibration
+namespace syscon::vibration
 {
     bool IsOwned(HidVibrationDeviceHandle handle);
 
@@ -26,4 +26,4 @@ namespace syscon::hid::mitm::vibration
     */
     void StoreGcErm(HidVibrationDeviceHandle handle, u64 command);
     bool LoadGcErm(HidVibrationDeviceHandle handle, u64 *command);
-} // namespace syscon::hid::mitm::vibration
+} // namespace syscon::vibration

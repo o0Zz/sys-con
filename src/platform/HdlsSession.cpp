@@ -1,0 +1,35 @@
+#include "HdlsSession.h"
+
+namespace syscon
+{
+    namespace
+    {
+        // File-scope: too large for the stack of whoever owns the session.
+        alignas(0x1000) u8 g_work_buffer[0x8000];
+    } // namespace
+
+    HdlsSession::~HdlsSession()
+    {
+        if (m_buffer_attached)
+            hiddbgReleaseHdlsWorkBuffer(m_session_id);
+        if (m_open)
+            hiddbgExit();
+    }
+
+    Result HdlsSession::Open()
+    {
+        const Result rc = hiddbgInitialize();
+        m_open = R_SUCCEEDED(rc);
+        return rc;
+    }
+
+    Result HdlsSession::AttachWorkBuffer()
+    {
+        if (!hosversionAtLeast(7, 0, 0))
+            return 0;
+
+        const Result rc = hiddbgAttachHdlsWorkBuffer(&m_session_id, g_work_buffer, sizeof(g_work_buffer));
+        m_buffer_attached = R_SUCCEEDED(rc);
+        return rc;
+    }
+} // namespace syscon

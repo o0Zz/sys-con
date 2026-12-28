@@ -1,4 +1,4 @@
-#include "config_handler.h"
+#include "Config.h"
 
 #include "Log.h"
 #include "ini.h"
@@ -22,13 +22,11 @@ using namespace controllerlib;
     #define gmtime_r(time, result)         gmtime_s(result, time)
 #endif
 
-namespace syscon::config
+namespace syscon
 {
     namespace
     {
-        IFileManager *file_manager = nullptr;
-
-        std::string convertToLowercase(const std::string &str)
+        std::string ToLower(const std::string &str)
         {
             std::string result = "";
             for (char ch : str)
@@ -36,27 +34,16 @@ namespace syscon::config
             return result;
         }
 
-        class ConfigINIData
+        // One section of config.ini, and the config its lines are parsed into.
+        struct IniSection
         {
-        public:
-            std::string ini_section;
-            ControllerConfig *controller_config;
-            GlobalConfig *global_config;
-            bool ini_section_found;
+            IniSection(const std::string &section_name, ControllerConfig *config) : name(ToLower(section_name)), controller(config) {}
+            IniSection(const std::string &section_name, GlobalConfig *config) : name(ToLower(section_name)), global(config) {}
 
-            ConfigINIData(const std::string &ini_section_str, ControllerConfig *config) : ini_section(convertToLowercase(ini_section_str)),
-                                                                                          controller_config(config),
-                                                                                          global_config(NULL),
-                                                                                          ini_section_found(false)
-            {
-            }
-
-            ConfigINIData(const std::string &ini_section_str, GlobalConfig *config) : ini_section(convertToLowercase(ini_section_str)),
-                                                                                      controller_config(NULL),
-                                                                                      global_config(config),
-                                                                                      ini_section_found(false)
-            {
-            }
+            std::string name;
+            ControllerConfig *controller = nullptr;
+            GlobalConfig *global = nullptr;
+            bool found = false;
         };
 
         constexpr struct
@@ -92,9 +79,9 @@ namespace syscon::config
             {"home", GamepadButton::HOME},
         };
 
-        GamepadButton stringToButton(const char *name)
+        GamepadButton ParseButton(const char *name)
         {
-            std::string nameStr = convertToLowercase(name);
+            std::string nameStr = ToLower(name);
 
             for (const auto &entry : ButtonNames)
             {
@@ -105,7 +92,7 @@ namespace syscon::config
             return GamepadButton::NONE;
         }
 
-        RGBAColor hexStringColorToRGBA(const char *value)
+        RGBAColor ParseColor(const char *value)
         {
             RGBAColor color;
             color.rgbaValue = 0x000000FF;
@@ -115,11 +102,11 @@ namespace syscon::config
 
             if (strlen(value) == 8) // R G B A
             {
-                color.rgbaValue = strtol(value, NULL, 16);
+                color.rgbaValue = strtol(value, nullptr, 16);
             }
             else if (strlen(value) == 6) // R G B
             {
-                color.rgbaValue = strtol(value, NULL, 16);
+                color.rgbaValue = strtol(value, nullptr, 16);
                 color.rgbaValue = (color.rgbaValue << 8) | 0xFF; // Add Alpha
             }
             else
@@ -148,9 +135,9 @@ namespace syscon::config
             {"none", AnalogAxis::Unknown},
         };
 
-        bool stringToAnalogConfig(const std::string &cfg, ControllerAnalogConfig *analogCfg)
+        bool ParseAnalogBinding(const std::string &cfg, ControllerAnalogConfig *analogCfg)
         {
-            std::string stickcfg = convertToLowercase(cfg);
+            std::string stickcfg = ToLower(cfg);
 
             analogCfg->bind = AnalogAxis::Unknown;
             analogCfg->sign = stickcfg[0] == '-' ? -1.0f : 1.0f;
@@ -171,7 +158,7 @@ namespace syscon::config
         }
 
         // One or two buttons; an unused second button stays NONE.
-        bool parseHotKey(const char *value, GamepadButton hotkeys[2])
+        bool ParseHotKey(const char *value, GamepadButton hotkeys[2])
         {
             hotkeys[0] = hotkeys[1] = GamepadButton::NONE;
 
@@ -180,17 +167,17 @@ namespace syscon::config
 
             for (int i = 0; i < 2; i++)
             {
-                if (tok == NULL)
+                if (tok == nullptr)
                     break;
 
-                hotkeys[i] = stringToButton(tok);
+                hotkeys[i] = ParseButton(tok);
                 if (hotkeys[i] == GamepadButton::NONE)
                     return false;
 
-                tok = strtok_r(NULL, "+", &context);
+                tok = strtok_r(nullptr, "+", &context);
             }
 
-            return hotkeys[0] != GamepadButton::NONE && tok == NULL;
+            return hotkeys[0] != GamepadButton::NONE && tok == nullptr;
         }
 
         /*
@@ -198,7 +185,7 @@ namespace syscon::config
             replaces the [default] one instead of adding a second, and an empty value removes it.
             The combos stay packed: the input path stops at the first empty slot.
         */
-        void setCombo(ControllerConfig *config, GamepadButton simulated, const char *value)
+        void SetCombo(ControllerConfig *config, GamepadButton simulated, const char *value)
         {
             auto &combos = config->simulateCombos;
             int slot = 0;
@@ -224,7 +211,7 @@ namespace syscon::config
 
             ControllerComboConfig combo{};
             combo.buttonSimulated = simulated;
-            if (!parseHotKey(value, combo.buttons))
+            if (!ParseHotKey(value, combo.buttons))
             {
                 LogError("Invalid simulate_ combo: '%s' (expected one or two buttons joined by '+') - Ignoring it !", value);
                 return;
@@ -234,7 +221,7 @@ namespace syscon::config
         }
 
         // Out-of-range values are refused, not wrapped into the field.
-        bool parseIntInRange(const char *name, const char *value, long min, long max, long *out)
+        bool ParseIntInRange(const char *name, const char *value, long min, long max, long *out)
         {
             char *end = nullptr;
             const long parsed = strtol(value, &end, 10);
@@ -248,7 +235,7 @@ namespace syscon::config
             return true;
         }
 
-        bool isNumber(const std::string &s)
+        bool IsNumber(const std::string &s)
         {
             std::string::const_iterator it = s.begin();
             while (it != s.end() && std::isdigit(*it))
@@ -256,25 +243,25 @@ namespace syscon::config
             return !s.empty() && it == s.end();
         }
 
-        void parseVidPidList(const char *name, const char *value, std::vector<ControllerVidPid> *out)
+        void ParseVidPidList(const char *name, const char *value, std::vector<VidPid> *out)
         {
             out->clear();
 
             char *context;
             char *tok = strtok_r(const_cast<char *>(value), ",", &context);
 
-            while (tok != NULL)
+            while (tok != nullptr)
             {
                 if (strchr(tok, '-') == nullptr)
                     LogError("Invalid %s entry: '%s' (expected VID-PID or VID-*) - Ignoring it !", name, tok);
                 else
-                    out->push_back(ControllerVidPid(tok));
-                tok = strtok_r(NULL, ",", &context);
+                    out->push_back(VidPid(tok));
+                tok = strtok_r(nullptr, ",", &context);
             }
         }
 
         // source is null for a button: only a stick direction can follow another button.
-        void parseBinding(const char *value, std::array<PinId, MAX_PIN_BY_BUTTONS> &button_pin, ControllerAnalogConfig *analogCfg, GamepadButton *source)
+        void ParseBinding(const char *value, std::array<PinId, MAX_PIN_BY_BUTTONS> &button_pin, ControllerAnalogConfig *analogCfg, GamepadButton *source)
         {
             int button_pin_idx = 0;
             char *context;
@@ -288,9 +275,9 @@ namespace syscon::config
             if (source != nullptr)
                 *source = GamepadButton::NONE;
 
-            while (tok != NULL)
+            while (tok != nullptr)
             {
-                if (isNumber(tok))
+                if (IsNumber(tok))
                 {
                     int pin = atoi(tok);
 
@@ -304,17 +291,17 @@ namespace syscon::config
                     else
                         LogError("Too many button pin configured (Max: %d) (Ignoring pin: %d)", MAX_PIN_BY_BUTTONS, pin);
                 }
-                else if (!stringToAnalogConfig(tok, analogCfg))
+                else if (!ParseAnalogBinding(tok, analogCfg))
                 {
                     // Axes are matched first, so X and Y name the axes here, never the buttons.
-                    const GamepadButton button = stringToButton(tok);
+                    const GamepadButton button = ParseButton(tok);
                     if (source != nullptr && button != GamepadButton::NONE && !IsStickDirection(button))
                         *source = button;
                     else
                         LogError("Invalid button/axis: %s (Ignoring it) !", tok);
                 }
 
-                tok = strtok_r(NULL, ",", &context);
+                tok = strtok_r(nullptr, ",", &context);
             }
         }
 
@@ -336,9 +323,9 @@ namespace syscon::config
             {"famicom", ControllerType_Famicom},
         };
 
-        ControllerType stringToControllerType(const char *value)
+        ControllerType ParseControllerType(const char *value)
         {
-            std::string type = convertToLowercase(value);
+            std::string type = ToLower(value);
 
             for (const auto &entry : ControllerTypeNames)
             {
@@ -350,69 +337,69 @@ namespace syscon::config
         }
 
         // "none" is the explicit way to say no preset, which is what an Ultrahand option can write.
-        std::string presetFromValue(const char *value)
+        std::string ParsePreset(const char *value)
         {
-            std::string preset = convertToLowercase(value);
+            std::string preset = ToLower(value);
             return preset == "none" ? std::string() : preset;
         }
 
-        int ParseGlobalConfigLine(void *data, const char *section, const char *name, const char *value)
+        int ParseGlobalConfigLine(void *data, const char *section_name, const char *name, const char *value)
         {
-            ConfigINIData *ini_data = static_cast<ConfigINIData *>(data);
-            std::string sectionStr = convertToLowercase(section);
-            std::string nameStr = convertToLowercase(name);
+            IniSection *section = static_cast<IniSection *>(data);
+            std::string sectionStr = ToLower(section_name);
+            std::string nameStr = ToLower(name);
 
-            if (ini_data->ini_section != sectionStr)
+            if (section->name != sectionStr)
                 return 1; // Not the section we are looking for (return success to continue parsing)
 
-            ini_data->ini_section_found = true;
+            section->found = true;
 
             long number = 0;
             if (nameStr == "polling_timeout_ms")
             {
-                if (parseIntInRange(name, value, 1, 1000, &number))
-                    ini_data->global_config->polling_timeout_ms = static_cast<uint16_t>(number);
+                if (ParseIntInRange(name, value, 1, 1000, &number))
+                    section->global->polling_timeout_ms = static_cast<uint16_t>(number);
             }
             else if (nameStr == "polling_thread_priority")
             {
                 // The range the NPDM allows (sys-con.json); anything else fails every threadCreate.
-                if (parseIntInRange(name, value, 24, 63, &number))
-                    ini_data->global_config->polling_thread_priority = static_cast<int8_t>(number);
+                if (ParseIntInRange(name, value, 24, 63, &number))
+                    section->global->polling_thread_priority = static_cast<int8_t>(number);
             }
             else if (nameStr == "log_level")
-                ini_data->global_config->log_level = LogLevelFromInt(atoi(value));
+                section->global->log_level = LogLevelFromInt(atoi(value));
             else if (nameStr == "discovery_mode")
             {
-                if (parseIntInRange(name, value, DiscoveryMode::HID_AND_XBOX, DiscoveryMode::VIDPID, &number))
-                    ini_data->global_config->discovery_mode = static_cast<DiscoveryMode>(number);
+                if (ParseIntInRange(name, value, static_cast<long>(DiscoveryMode::HidAndXbox), static_cast<long>(DiscoveryMode::VidPid), &number))
+                    section->global->discovery_mode = static_cast<DiscoveryMode>(number);
             }
             else if (nameStr == "auto_add_controller")
-                ini_data->global_config->auto_add_controller = (atoi(value) == 0) ? false : true;
+                section->global->auto_add_controller = (atoi(value) == 0) ? false : true;
             else if (nameStr == "network_controller")
-                ini_data->global_config->network_controller = (atoi(value) == 0) ? false : true;
+                section->global->network_controller = (atoi(value) == 0) ? false : true;
             else if (nameStr == "network_controller_port")
             {
-                if (parseIntInRange(name, value, 1, 65535, &number))
-                    ini_data->global_config->network_controller_port = static_cast<uint16_t>(number);
+                if (ParseIntInRange(name, value, 1, 65535, &number))
+                    section->global->network_controller_port = static_cast<uint16_t>(number);
             }
             else if (nameStr == "mode")
             {
-                std::string modeStr = convertToLowercase(value);
+                std::string modeStr = ToLower(value);
                 if (modeStr == "mitm")
-                    ini_data->global_config->mode = VirtualPadMode::MITM;
+                    section->global->mode = VirtualPadMode::Mitm;
                 else if (modeStr == "hiddbg")
-                    ini_data->global_config->mode = VirtualPadMode::HIDDBG;
+                    section->global->mode = VirtualPadMode::Hiddbg;
                 else if (modeStr == "disabled")
-                    ini_data->global_config->mode = VirtualPadMode::DISABLED;
+                    section->global->mode = VirtualPadMode::Disabled;
                 else
                     LogError("Unknown mode: %s (expected 'mitm', 'hiddbg' or 'disabled') - Ignoring it !", value);
             }
             else if (nameStr == "preset")
-                ini_data->global_config->preset = presetFromValue(value);
+                section->global->preset = ParsePreset(value);
             else if (nameStr == "discovery_vidpid")
-                parseVidPidList(name, value, &ini_data->global_config->discovery_vidpid);
+                ParseVidPidList(name, value, &section->global->discovery_vidpid);
             else if (nameStr == "discovery_exclude_vidpid")
-                parseVidPidList(name, value, &ini_data->global_config->discovery_exclude_vidpid);
+                ParseVidPidList(name, value, &section->global->discovery_exclude_vidpid);
             else
             {
                 LogError("Unknown key: %s, continue anyway ...", name);
@@ -421,7 +408,7 @@ namespace syscon::config
             return 1; // Success
         }
 
-        AnalogAxis stringToAnalogAxis(std::string_view name, std::string_view prefix)
+        AnalogAxis ParseAnalogAxis(std::string_view name, std::string_view prefix)
         {
             if (!name.starts_with(prefix))
                 return AnalogAxis::Unknown;
@@ -436,79 +423,79 @@ namespace syscon::config
             return AnalogAxis::Unknown;
         }
 
-        // Only [global] preset=: the rest of [global] is LoadGlobalConfig's, and logging its errors
+        // Only [global] preset=: the rest of [global] is LoadGlobal's, and logging its errors
         // again on every controller connection would be noise.
-        int ParsePresetLine(void *data, const char *section, const char *name, const char *value)
+        int ParsePresetLine(void *data, const char *section_name, const char *name, const char *value)
         {
-            ConfigINIData *ini_data = static_cast<ConfigINIData *>(data);
-            if (ini_data->ini_section == convertToLowercase(section) && convertToLowercase(name) == "preset")
-                ini_data->global_config->preset = presetFromValue(value);
+            IniSection *section = static_cast<IniSection *>(data);
+            if (section->name == ToLower(section_name) && ToLower(name) == "preset")
+                section->global->preset = ParsePreset(value);
             return 1;
         }
 
-        int ParseControllerConfigLine(void *data, const char *section, const char *name, const char *value)
+        int ParseControllerConfigLine(void *data, const char *section_name, const char *name, const char *value)
         {
-            ConfigINIData *ini_data = static_cast<ConfigINIData *>(data);
-            std::string sectionStr = convertToLowercase(section);
-            std::string nameStr = convertToLowercase(name);
+            IniSection *section = static_cast<IniSection *>(data);
+            std::string sectionStr = ToLower(section_name);
+            std::string nameStr = ToLower(name);
 
-            if (ini_data->ini_section != sectionStr)
+            if (section->name != sectionStr)
                 return 1; // Not the section we are looking for (return success to continue parsing)
 
-            ini_data->ini_section_found = true;
+            section->found = true;
 
-            GamepadButton buttonId = stringToButton(nameStr.c_str());
+            GamepadButton buttonId = ParseButton(nameStr.c_str());
             if (buttonId != GamepadButton::NONE)
             {
-                ini_data->controller_config->buttonsAnalogUsed = true;
-                GamepadButton *source = IsStickDirection(buttonId) ? &ini_data->controller_config->stickSource[buttonId] : nullptr;
-                parseBinding(value, ini_data->controller_config->buttonsPin[buttonId], &ini_data->controller_config->buttonsAnalog[buttonId], source);
+                section->controller->buttonsAnalogUsed = true;
+                GamepadButton *source = IsStickDirection(buttonId) ? &section->controller->stickSource[buttonId] : nullptr;
+                ParseBinding(value, section->controller->buttonsPin[buttonId], &section->controller->buttonsAnalog[buttonId], source);
             }
             else if (nameStr == "driver")
-                ini_data->controller_config->driver = convertToLowercase(value);
+                section->controller->driver = ToLower(value);
             else if (nameStr == "profile")
-                ini_data->controller_config->profile = convertToLowercase(value);
+                section->controller->profile = ToLower(value);
             else if (nameStr == "input_max_packet_size")
-                ini_data->controller_config->inputMaxPacketSize = atoi(value);
+                section->controller->inputMaxPacketSize = atoi(value);
             else if (nameStr == "output_max_packet_size")
-                ini_data->controller_config->outputMaxPacketSize = atoi(value);
+                section->controller->outputMaxPacketSize = atoi(value);
             else if (nameStr == "controller_type")
-                ini_data->controller_config->controllerType = stringToControllerType(value);
+                section->controller->controllerType = ParseControllerType(value);
             else if (nameStr.starts_with("simulate_"))
             {
-                GamepadButton btn = stringToButton(nameStr.substr(9).c_str());
+                GamepadButton btn = ParseButton(nameStr.substr(9).c_str());
                 if (btn != GamepadButton::NONE && btn < GamepadButton::COUNT)
-                    setCombo(ini_data->controller_config, btn, value);
+                    SetCombo(section->controller, btn, value);
                 else
                     LogError("Unknown key: %s, continue anyway ...", nameStr.c_str());
             }
-            else if (AnalogAxis deadzoneAxis = stringToAnalogAxis(nameStr, "deadzone_"); deadzoneAxis != AnalogAxis::Unknown)
+            else if (AnalogAxis deadzoneAxis = ParseAnalogAxis(nameStr, "deadzone_"); deadzoneAxis != AnalogAxis::Unknown)
             {
                 // 100 would divide by zero when the deadzone rescales the rest of the range.
                 long percent = 0;
-                if (parseIntInRange(name, value, 0, 99, &percent))
-                    ini_data->controller_config->analogDeadzonePercent[deadzoneAxis] = static_cast<uint8_t>(percent);
+                if (ParseIntInRange(name, value, 0, 99, &percent))
+                    section->controller->analogDeadzonePercent[deadzoneAxis] = static_cast<uint8_t>(percent);
             }
-            else if (AnalogAxis factorAxis = stringToAnalogAxis(nameStr, "factor_"); factorAxis != AnalogAxis::Unknown)
+            else if (AnalogAxis factorAxis = ParseAnalogAxis(nameStr, "factor_"); factorAxis != AnalogAxis::Unknown)
             {
                 long percent = 0;
-                if (parseIntInRange(name, value, 0, 255, &percent))
-                    ini_data->controller_config->analogFactorPercent[factorAxis] = static_cast<uint8_t>(percent);
+                if (ParseIntInRange(name, value, 0, 255, &percent))
+                    section->controller->analogFactorPercent[factorAxis] = static_cast<uint8_t>(percent);
             }
             else if (nameStr == "vibration")
             {
                 // Not the previous layer's template: a broken key means this controller has none.
-                if (!ParseRumbleTemplate(value, &ini_data->controller_config->rumble))
-                    ini_data->controller_config->rumble = ControllerRumbleConfig{};
+                if (!ParseRumbleTemplate(value, &section->controller->rumble))
+                    section->controller->rumble = ControllerRumbleConfig{};
             }
             else if (nameStr == "color_body")
-                ini_data->controller_config->bodyColor = hexStringColorToRGBA(value);
+                section->controller->bodyColor = ParseColor(value);
             else if (nameStr == "color_buttons")
-                ini_data->controller_config->buttonsColor = hexStringColorToRGBA(value);
+                section->controller->buttonsColor = ParseColor(value);
             else if (nameStr == "color_leftgrip")
-                ini_data->controller_config->leftGripColor = hexStringColorToRGBA(value);
+                section->controller->leftGripColor = ParseColor(value);
             else if (nameStr == "color_rightgrip")
-                ini_data->controller_config->rightGripColor = hexStringColorToRGBA(value);
+                section->controller->rightGripColor = ParseColor(value);
             else
             {
                 LogError("Unknown key: %s, continue anyway ...", name);
@@ -521,7 +508,7 @@ namespace syscon::config
             is skipped and everything else applies, so a typo does not take every [vid-pid]
             section and profile down with it; only a negative result (no memory) is fatal.
         */
-        int ParseLayer(const std::string &contents, ini_handler handler, ConfigINIData *data)
+        int ParseLayer(const std::string &contents, ini_handler handler, IniSection *data)
         {
             int rc = ini_parse_string(contents.c_str(), handler, data);
             if (rc > 0)
@@ -531,23 +518,6 @@ namespace syscon::config
             }
             return rc;
         }
-
-        // The whole file is parsed from memory: LoadControllerConfig re-parses it once per
-        // override layer, and inih's own reader handles the line edge cases.
-        bool ReadConfigFile(const std::string &path, std::string *out)
-        {
-            std::unique_ptr<IFile> file = file_manager->open(path, OpenFlags_Read);
-            if (!file)
-            {
-                LogError("Unable to open configuration file: '%s' !", path.c_str());
-                return false;
-            }
-
-            out->resize(file_manager->file_size(path));
-            out->resize(file->read(out->data(), out->size()));
-            return true;
-        }
-
     } // namespace
 
     /*
@@ -683,52 +653,91 @@ namespace syscon::config
         return true;
     }
 
-    void Initialize(IFileManager &fileManager)
+    VidPid::VidPid(const std::string &text) : vid(0), pid(0)
     {
-        file_manager = &fileManager;
+        const std::size_t delimiter = text.find('-');
+        if (delimiter == std::string::npos)
+            return;
+
+        vid = static_cast<uint16_t>(strtol(text.substr(0, delimiter).c_str(), nullptr, 16));
+        pid = static_cast<uint16_t>(strtol(text.substr(delimiter + 1).c_str(), nullptr, 16));
     }
 
-    int LoadGlobalConfig(const std::string &configFullPath, GlobalConfig *config)
+    std::string VidPid::ToString() const
     {
-        LogDebug("Loading global config: '%s' ...", configFullPath.c_str());
+        static constexpr char HexDigits[] = "0123456789abcdef";
+
+        std::string out(9, '-');
+        for (int nibble = 0; nibble < 4; nibble++)
+        {
+            out[3 - nibble] = HexDigits[(vid >> (nibble * 4)) & 0xF];
+            out[8 - nibble] = HexDigits[(pid >> (nibble * 4)) & 0xF];
+        }
+
+        return out;
+    }
+
+    ConfigFile::ConfigFile(IFileManager &files, std::string path)
+        : m_files(files),
+          m_path(std::move(path))
+    {
+    }
+
+    // The whole file is parsed from memory: LoadController re-parses it once per override
+    // layer, and inih's own reader handles the line edge cases.
+    bool ConfigFile::Read(std::string *contents) const
+    {
+        std::unique_ptr<IFile> file = m_files.open(m_path, OpenFlags_Read);
+        if (!file)
+        {
+            LogError("Unable to open configuration file: '%s' !", m_path.c_str());
+            return false;
+        }
+
+        contents->resize(m_files.file_size(m_path));
+        contents->resize(file->read(contents->data(), contents->size()));
+        return true;
+    }
+
+    std::optional<GlobalConfig> ConfigFile::LoadGlobal() const
+    {
+        LogDebug("Loading global config: '%s' ...", m_path.c_str());
 
         std::string contents;
-        if (!ReadConfigFile(configFullPath, &contents))
-            return -1;
+        if (!Read(&contents))
+            return std::nullopt;
 
-        ConfigINIData cfg("global", config);
-        int rc = ParseLayer(contents, ParseGlobalConfigLine, &cfg);
+        GlobalConfig config;
+        IniSection section("global", &config);
+        const int rc = ParseLayer(contents, ParseGlobalConfigLine, &section);
         if (rc)
-            LogError("Failed to load global config: '%s' (Error: 0x%08X) !", configFullPath.c_str(), rc);
+        {
+            LogError("Failed to load global config: '%s' (Error: 0x%08X) !", m_path.c_str(), rc);
+            return std::nullopt;
+        }
 
-        return rc;
+        return config;
     }
 
-    int AddControllerToConfig(const std::string &path, const std::string &section, const std::string &profile)
+    bool ConfigFile::AppendController(const VidPid &id, const std::string &profile) const
     {
         auto now = std::chrono::system_clock::now();
         auto timeT = std::chrono::system_clock::to_time_t(now);
         struct tm timeinfo;
         gmtime_r(&timeT, &timeinfo);
 
-        if (file_manager == nullptr)
-        {
-            LogError("Error: Configuration is not initialized !");
-            return -1;
-        }
-
         // Refuse to conjure a config file out of nothing; auto-add only extends an existing one.
-        if (file_manager->file_size(path) == 0)
+        if (m_files.file_size(m_path) == 0)
         {
-            LogError("Error: Configuration file does not exist: %s", path.c_str());
-            return -1;
+            LogError("Error: Configuration file does not exist: %s", m_path.c_str());
+            return false;
         }
 
-        std::unique_ptr<IFile> configFile = file_manager->open(path, (OpenFlags)(OpenFlags_Write | OpenFlags_Append));
-        if (!configFile || !configFile->is_open())
+        std::unique_ptr<IFile> file = m_files.open(m_path, static_cast<OpenFlags>(OpenFlags_Write | OpenFlags_Append));
+        if (!file || !file->is_open())
         {
-            LogError("Error: Unable to open configuration file: %s", path.c_str());
-            return -1;
+            LogError("Error: Unable to open configuration file: %s", m_path.c_str());
+            return false;
         }
 
         char stamp[80];
@@ -736,120 +745,107 @@ namespace syscon::config
                         timeinfo.tm_year + 1900, timeinfo.tm_mon + 1, timeinfo.tm_mday,
                         timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec);
 
-        std::string payload = "\n[" + section + "] ; Automatically added on " + stamp + "\n";
+        std::string payload = "\n[" + id.ToString() + "] ; Automatically added on " + stamp + "\n";
         if (!profile.empty())
             payload += "profile=" + profile + "\n";
         else
             payload += "b=1\na=2\nx=3\ny=4\nl=5\nr=6\nzl=7\nzr=8\nminus=9\nplus=10\ncapture=11\nhome=12\n";
-        if (configFile->write(payload.data(), payload.size()) != payload.size())
+        if (file->write(payload.data(), payload.size()) != payload.size())
         {
-            LogError("Error: Failed to write to configuration file: %s", path.c_str());
-            return -1;
+            LogError("Error: Failed to write to configuration file: %s", m_path.c_str());
+            return false;
         }
 
-        return 0;
+        return true;
     }
 
-    static int LoadControllerLayers(const std::string &configFullPath, ControllerConfig *config, uint16_t vendor_id, uint16_t product_id, bool auto_add_controller, const std::string &default_profile)
+    bool ConfigFile::LoadLayers(ControllerConfig *config, uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const
     {
-        ControllerVidPid controllerVidPid(vendor_id, product_id);
-        ConfigINIData cfg_default("default", config);
-        ConfigINIData cfg_controller(controllerVidPid, config);
+        const VidPid id(vendor_id, product_id);
+        IniSection defaults("default", config);
+        IniSection controller(id.ToString(), config);
 
         std::string contents;
-        if (!ReadConfigFile(configFullPath, &contents))
-            return -1;
+        if (!Read(&contents))
+            return false;
 
-        LogDebug("Loading controller config: '%s' [default] ...", configFullPath.c_str());
+        LogDebug("Loading controller config: '%s' [default] ...", m_path.c_str());
+        if (ParseLayer(contents, ParseControllerConfigLine, &defaults))
+            return false;
 
-        int rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_default);
-        if (rc)
-            return rc;
+        LogDebug("Loading controller config: '%s' [%s] ...", m_path.c_str(), id.ToString().c_str());
+        if (ParseLayer(contents, ParseControllerConfigLine, &controller))
+            return false;
 
-        // Override with vendor specific config
-        LogDebug("Loading controller config: '%s' [%s] ...", configFullPath.c_str(), std::string(controllerVidPid).c_str());
-        rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_controller);
-        if (rc)
-            return rc;
-
-        if (!cfg_controller.ini_section_found && auto_add_controller)
+        if (!controller.found && auto_add)
         {
             LogDebug("Controller not found in config file, adding it as '%s'...", default_profile.c_str());
-            rc = AddControllerToConfig(configFullPath.c_str(), std::string(controllerVidPid), default_profile);
-            if (rc)
-                return rc;
+            if (!AppendController(id, default_profile))
+                return false;
 
-            LogDebug("Reloading controller config: '%s' [%s] ...", configFullPath.c_str(), std::string(controllerVidPid).c_str());
-            if (!ReadConfigFile(configFullPath, &contents))
-                return -1;
+            LogDebug("Reloading controller config: '%s' [%s] ...", m_path.c_str(), id.ToString().c_str());
+            if (!Read(&contents))
+                return false;
 
-            rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_controller);
-            if (rc)
-                return rc;
+            if (ParseLayer(contents, ParseControllerConfigLine, &controller))
+                return false;
         }
 
-        if (config->profile.length() > 0)
+        if (!config->profile.empty())
         {
-            LogDebug("Loading controller config: '%s' (Profile: [%s]) ... ", configFullPath.c_str(), config->profile.c_str());
-            ConfigINIData cfg_profile(config->profile, config);
-            rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_profile);
-            if (rc)
-                return rc;
+            LogDebug("Loading controller config: '%s' (Profile: [%s]) ... ", m_path.c_str(), config->profile.c_str());
+            IniSection profile(config->profile, config);
+            if (ParseLayer(contents, ParseControllerConfigLine, &profile))
+                return false;
 
-            if (!cfg_profile.ini_section_found)
+            if (!profile.found)
                 LogError("Profile [%s] of [%04x-%04x] is not in config.ini - only [default] and [%04x-%04x] apply", config->profile.c_str(), vendor_id, product_id, vendor_id, product_id);
 
-            // Re-Override with vendor specific config
-            // We are doing this to allow the profile to be overrided by the vendor specific config
-            // In other words we would like to have [default] overrided by [profile] overrided by [vid-pid]
-            rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_controller);
-            if (rc)
-                return rc;
+            // [VID-PID] again, so it overrides its profile: [default] < [profile] < [VID-PID].
+            if (ParseLayer(contents, ParseControllerConfigLine, &controller))
+                return false;
         }
 
         // [global] preset= goes over everything, so one switch changes every controller.
         GlobalConfig global;
-        ConfigINIData cfg_global("global", &global);
-        rc = ParseLayer(contents, ParsePresetLine, &cfg_global);
-        if (rc)
-            return rc;
+        IniSection globalSection("global", &global);
+        if (ParseLayer(contents, ParsePresetLine, &globalSection))
+            return false;
 
         if (!global.preset.empty())
         {
-            LogDebug("Loading controller config: '%s' (Preset: [%s]) ... ", configFullPath.c_str(), global.preset.c_str());
-            ConfigINIData cfg_preset(global.preset, config);
-            rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_preset);
-            if (rc)
-                return rc;
+            LogDebug("Loading controller config: '%s' (Preset: [%s]) ... ", m_path.c_str(), global.preset.c_str());
+            IniSection preset(global.preset, config);
+            if (ParseLayer(contents, ParseControllerConfigLine, &preset))
+                return false;
 
-            if (!cfg_preset.ini_section_found)
+            if (!preset.found)
                 LogError("Preset [%s] is not in config.ini - ignoring it", global.preset.c_str());
         }
 
-        return 0;
+        return true;
     }
 
-    int LoadControllerConfig(const std::string &configFullPath, ControllerConfig *config, uint16_t vendor_id, uint16_t product_id, bool auto_add_controller, const std::string &default_profile)
-    {
-        int rc = LoadControllerLayers(configFullPath, config, vendor_id, product_id, auto_add_controller, default_profile);
-        if (rc)
-            return rc;
-
-        if (std::none_of(AllDigitalButtons.begin(), AllDigitalButtons.end(), [config](GamepadButton button) { return config->buttonsPin[button][0] != 0; }))
-            LogError("No buttons configured for this controller [%04x-%04x] - Stick might works but buttons will not work (https://github.com/o0Zz/sys-con/blob/master/doc/Troubleshooting.md)", vendor_id, product_id);
-        else
-            LogInfo("Controller successfully loaded (B=%d, A=%d, Y=%d, X=%d, ...) !", config->buttonsPin[GamepadButton::B][0].Raw(), config->buttonsPin[GamepadButton::A][0].Raw(), config->buttonsPin[GamepadButton::Y][0].Raw(), config->buttonsPin[GamepadButton::X][0].Raw());
-
-        return 0;
-    }
-
-    std::string FindControllerDriver(const std::string &configFullPath, uint16_t vendor_id, uint16_t product_id)
+    std::optional<ControllerConfig> ConfigFile::LoadController(uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const
     {
         ControllerConfig config;
-        int rc = LoadControllerLayers(configFullPath, &config, vendor_id, product_id, false, "");
-        if (rc)
-            LogError("Unable to load the configuration of [%04x-%04x] (Error: %d) !", vendor_id, product_id, rc);
+        if (!LoadLayers(&config, vendor_id, product_id, auto_add, default_profile))
+            return std::nullopt;
+
+        if (std::none_of(AllDigitalButtons.begin(), AllDigitalButtons.end(), [&config](GamepadButton button) { return config.buttonsPin[button][0] != 0; }))
+            LogError("No buttons configured for this controller [%04x-%04x] - Stick might works but buttons will not work (https://github.com/o0Zz/sys-con/blob/master/doc/Troubleshooting.md)", vendor_id, product_id);
+        else
+            LogInfo("Controller successfully loaded (B=%d, A=%d, Y=%d, X=%d, ...) !", config.buttonsPin[GamepadButton::B][0].Raw(), config.buttonsPin[GamepadButton::A][0].Raw(), config.buttonsPin[GamepadButton::Y][0].Raw(), config.buttonsPin[GamepadButton::X][0].Raw());
+
+        return config;
+    }
+
+    std::string ConfigFile::FindDriver(uint16_t vendor_id, uint16_t product_id) const
+    {
+        ControllerConfig config;
+        if (!LoadLayers(&config, vendor_id, product_id, false, ""))
+            LogError("Unable to load the configuration of [%04x-%04x] !", vendor_id, product_id);
 
         return config.driver;
     }
-} // namespace syscon::config
+} // namespace syscon

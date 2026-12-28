@@ -1,7 +1,7 @@
 #include "SwitchMITMVibration.h"
 #include "SwitchMITMManager.h"
 
-namespace syscon::hid::mitm::vibration
+namespace syscon::vibration
 {
     bool IsOwned(HidVibrationDeviceHandle handle)
     {
@@ -56,4 +56,4 @@ namespace syscon::hid::mitm::vibration
         *command = value.amp_low > 0.0f ? HidVibrationGcErmCommand_Start : HidVibrationGcErmCommand_Stop;
         return true;
     }
-} // namespace syscon::hid::mitm::vibration
+} // namespace syscon::vibration

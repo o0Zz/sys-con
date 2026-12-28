@@ -28,4 +28,27 @@ namespace syscon
 
         return MAKERESULT(ModuleSysCon, static_cast<u32>(status));
     }
+
+    // The startup calls sys-con cannot run without. The values are part of crash triage.
+    enum class StartupStep : u32
+    {
+        HiddbgOpen = 1,
+        UsbHs = 2,
+        Pscm = 3,
+        SetSys = 4,
+        FirmwareVersion = 5,
+        Hid = 6,
+        HdlsWorkBuffer = 7,
+        HidMitm = 8,
+    };
+
+    /*
+        Aborts with the step, not the service's own result: the compiler merges every abort
+        into a single diagAbortWithResult, so the stack trace alone cannot say which call it was.
+    */
+    inline void AbortOnFailure(Result rc, StartupStep step)
+    {
+        if (R_FAILED(rc)) [[unlikely]]
+            diagAbortWithResult(MAKERESULT(ModuleSysCon, static_cast<u32>(step)));
+    }
 } // namespace syscon

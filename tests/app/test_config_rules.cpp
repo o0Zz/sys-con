@@ -1,11 +1,11 @@
 /*
-    The rules LoadControllerConfig and LoadGlobalConfig apply on top of plain parsing:
+    The rules ConfigFile::LoadController and LoadGlobal apply on top of plain parsing:
     how simulate_ combos combine across layers, what a syntax error costs, and which
     values are refused instead of being wrapped into their field.
 */
 #include <gtest/gtest.h>
 
-#include "config_handler.h"
+#include "Config.h"
 #include "mocks/MemoryFileManager.h"
 
 #include <string>
@@ -20,28 +20,23 @@ namespace
 
     struct Loaded
     {
-        int rc;
+        bool ok;
         ControllerConfig config;
     };
 
     Loaded LoadController(const std::string &contents)
     {
         MemoryFileManager fileManager(contents);
-        ::syscon::config::Initialize(fileManager);
-
-        Loaded loaded{};
-        loaded.rc = ::syscon::config::LoadControllerConfig(kConfigPath, &loaded.config, kVendor, kProduct, false, "");
-        return loaded;
+        std::optional<ControllerConfig> config = syscon::ConfigFile(fileManager, kConfigPath).LoadController(kVendor, kProduct, false, "");
+        return Loaded{config.has_value(), config.value_or(ControllerConfig{})};
     }
 
-    syscon::config::GlobalConfig LoadGlobal(const std::string &contents)
+    syscon::GlobalConfig LoadGlobal(const std::string &contents)
     {
         MemoryFileManager fileManager(contents);
-        ::syscon::config::Initialize(fileManager);
-
-        syscon::config::GlobalConfig config;
-        ::syscon::config::LoadGlobalConfig(kConfigPath, &config);
-        return config;
+        std::optional<syscon::GlobalConfig> config = syscon::ConfigFile(fileManager, kConfigPath).LoadGlobal();
+        EXPECT_TRUE(config.has_value());
+        return config.value_or(syscon::GlobalConfig{});
     }
 
     int ComboCount(const ControllerConfig &config)
@@ -57,7 +52,7 @@ TEST(ConfigRules, test_single_button_combo)
 {
     Loaded loaded = LoadController("[default]\nsimulate_home=minus\n");
 
-    ASSERT_EQ(loaded.rc, 0);
+    ASSERT_TRUE(loaded.ok);
     ASSERT_EQ(ComboCount(loaded.config), 1);
     EXPECT_EQ(loaded.config.simulateCombos[0].buttonSimulated, GamepadButton::HOME);
     EXPECT_EQ(loaded.config.simulateCombos[0].buttons[0], GamepadButton::MINUS);
@@ -110,7 +105,7 @@ TEST(ConfigRules, test_syntax_error_does_not_drop_the_vidpid_section)
         "[default]\nB=7\nthis line has no equals sign\n"
         "[1234-5678]\nA=3\n");
 
-    EXPECT_EQ(loaded.rc, 0);
+    EXPECT_TRUE(loaded.ok);
     EXPECT_EQ(loaded.config.buttonsPin[GamepadButton::B][0], 7);
     EXPECT_EQ(loaded.config.buttonsPin[GamepadButton::A][0], 3);
 }
@@ -119,7 +114,7 @@ TEST(ConfigRules, test_missing_profile_still_applies_the_vidpid_section)
 {
     Loaded loaded = LoadController("[1234-5678]\nprofile=doesnotexist\nA=3\n");
 
-    EXPECT_EQ(loaded.rc, 0);
+    EXPECT_TRUE(loaded.ok);
     EXPECT_EQ(loaded.config.buttonsPin[GamepadButton::A][0], 3);
 }
 
@@ -136,10 +131,10 @@ TEST(ConfigRules, test_out_of_range_analog_values_are_refused)
 
 TEST(ConfigRules, test_out_of_range_global_values_keep_their_default)
 {
-    syscon::config::GlobalConfig config = LoadGlobal(
+    syscon::GlobalConfig config = LoadGlobal(
         "[global]\npolling_timeout_ms=0\npolling_thread_priority=99\ndiscovery_mode=5\nnetwork_controller_port=70000\n");
 
-    const syscon::config::GlobalConfig defaults;
+    const syscon::GlobalConfig defaults;
     EXPECT_EQ(config.polling_timeout_ms, defaults.polling_timeout_ms);
     EXPECT_EQ(config.polling_thread_priority, defaults.polling_thread_priority);
     EXPECT_EQ(config.discovery_mode, defaults.discovery_mode);
@@ -148,17 +143,17 @@ TEST(ConfigRules, test_out_of_range_global_values_keep_their_default)
 
 TEST(ConfigRules, test_in_range_global_values_are_taken)
 {
-    syscon::config::GlobalConfig config = LoadGlobal(
+    syscon::GlobalConfig config = LoadGlobal(
         "[global]\npolling_timeout_ms=4\npolling_thread_priority=30\ndiscovery_mode=2\n");
 
     EXPECT_EQ(config.polling_timeout_ms, 4);
     EXPECT_EQ(config.polling_thread_priority, 30);
-    EXPECT_EQ(config.discovery_mode, syscon::config::DiscoveryMode::VIDPID);
+    EXPECT_EQ(config.discovery_mode, syscon::DiscoveryMode::VidPid);
 }
 
 TEST(ConfigRules, test_discovery_vidpid_without_a_dash_is_skipped)
 {
-    syscon::config::GlobalConfig config = LoadGlobal("[global]\ndiscovery_vidpid=054c,0f0d-0088,054c-*\n");
+    syscon::GlobalConfig config = LoadGlobal("[global]\ndiscovery_vidpid=054c,0f0d-0088,054c-*\n");
 
     ASSERT_EQ(config.discovery_vidpid.size(), 2u);
     EXPECT_EQ(config.discovery_vidpid[0].vid, 0x0f0d);
@@ -169,17 +164,17 @@ TEST(ConfigRules, test_discovery_vidpid_without_a_dash_is_skipped)
 
 TEST(ConfigRules, test_discovery_exclude_vidpid_is_parsed_apart_from_discovery_vidpid)
 {
-    syscon::config::GlobalConfig config = LoadGlobal("[global]\ndiscovery_vidpid=054c-*\ndiscovery_exclude_vidpid=057e-2009,057e,0f0d-*\n");
+    syscon::GlobalConfig config = LoadGlobal("[global]\ndiscovery_vidpid=054c-*\ndiscovery_exclude_vidpid=057e-2009,057e,0f0d-*\n");
 
     ASSERT_EQ(config.discovery_vidpid.size(), 1u);
     ASSERT_EQ(config.discovery_exclude_vidpid.size(), 2u);
-    EXPECT_EQ(config.discovery_exclude_vidpid[0], syscon::config::ControllerVidPid(0x057e, 0x2009));
-    EXPECT_EQ(config.discovery_exclude_vidpid[1], syscon::config::ControllerVidPid(0x0f0d, 0x0000));
+    EXPECT_EQ(config.discovery_exclude_vidpid[0], syscon::VidPid(0x057e, 0x2009));
+    EXPECT_EQ(config.discovery_exclude_vidpid[1], syscon::VidPid(0x0f0d, 0x0000));
 }
 
 TEST(ConfigRules, test_discovery_exclude_vidpid_defaults_to_every_nintendo_device)
 {
-    syscon::config::GlobalConfig config = LoadGlobal("[global]\ndiscovery_mode=0\n");
+    syscon::GlobalConfig config = LoadGlobal("[global]\ndiscovery_mode=0\n");
 
     ASSERT_EQ(config.discovery_exclude_vidpid.size(), 1u);
     EXPECT_TRUE(config.discovery_exclude_vidpid[0].Matches(0x057e, 0x2009));
@@ -189,23 +184,23 @@ TEST(ConfigRules, test_discovery_exclude_vidpid_defaults_to_every_nintendo_devic
 
 TEST(ConfigRules, test_discovery_exclude_vidpid_replaces_the_default)
 {
-    syscon::config::GlobalConfig config = LoadGlobal("[global]\ndiscovery_exclude_vidpid=057e-2009\n");
+    syscon::GlobalConfig config = LoadGlobal("[global]\ndiscovery_exclude_vidpid=057e-2009\n");
 
     ASSERT_EQ(config.discovery_exclude_vidpid.size(), 1u);
-    EXPECT_EQ(config.discovery_exclude_vidpid[0], syscon::config::ControllerVidPid(0x057e, 0x2009));
+    EXPECT_EQ(config.discovery_exclude_vidpid[0], syscon::VidPid(0x057e, 0x2009));
 }
 
 TEST(ConfigRules, test_discovery_exclude_vidpid_empty_excludes_nothing)
 {
-    syscon::config::GlobalConfig config = LoadGlobal("[global]\ndiscovery_exclude_vidpid=\n");
+    syscon::GlobalConfig config = LoadGlobal("[global]\ndiscovery_exclude_vidpid=\n");
 
     EXPECT_TRUE(config.discovery_exclude_vidpid.empty());
 }
 
 TEST(ConfigRules, test_vidpid_wildcard_matches_every_product_of_the_vendor)
 {
-    const syscon::config::ControllerVidPid exact("057e-2009");
-    const syscon::config::ControllerVidPid vendor("057e-*");
+    const syscon::VidPid exact("057e-2009");
+    const syscon::VidPid vendor("057e-*");
 
     EXPECT_TRUE(exact.Matches(0x057e, 0x2009));
     EXPECT_FALSE(exact.Matches(0x057e, 0x2069));
@@ -220,7 +215,7 @@ TEST(ConfigRules, test_stick_direction_follows_a_button)
 {
     Loaded loaded = LoadController("[default]\nrstick_up=-Rz\nZR=Ry\n[1234-5678]\nrstick_up=ZR\n");
 
-    ASSERT_EQ(loaded.rc, 0);
+    ASSERT_TRUE(loaded.ok);
     EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::ZR);
     EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RSTICK_UP].bind, AnalogAxis::Unknown);
     EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::ZR].bind, AnalogAxis::Ry);
@@ -230,7 +225,7 @@ TEST(ConfigRules, test_button_cannot_follow_a_button)
 {
     Loaded loaded = LoadController("[default]\nA=ZR\n");
 
-    ASSERT_EQ(loaded.rc, 0);
+    ASSERT_TRUE(loaded.ok);
     EXPECT_EQ(loaded.config.stickSource[GamepadButton::A], GamepadButton::NONE);
 }
 
@@ -238,7 +233,7 @@ TEST(ConfigRules, test_x_names_the_axis_in_a_stick_binding)
 {
     Loaded loaded = LoadController("[default]\nrstick_up=X\n");
 
-    ASSERT_EQ(loaded.rc, 0);
+    ASSERT_TRUE(loaded.ok);
     EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RSTICK_UP].bind, AnalogAxis::X);
     EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::NONE);
 }
@@ -247,7 +242,7 @@ TEST(ConfigRules, test_preset_applies_over_the_controller_section)
 {
     Loaded loaded = LoadController("[global]\npreset=racing\n[default]\nrstick_up=-Rz\n[1234-5678]\nrstick_up=-Ry\n[racing]\nrstick_up=ZR\n");
 
-    ASSERT_EQ(loaded.rc, 0);
+    ASSERT_TRUE(loaded.ok);
     EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::ZR);
 }
 
@@ -255,7 +250,7 @@ TEST(ConfigRules, test_preset_none_applies_nothing)
 {
     Loaded loaded = LoadController("[global]\npreset=none\n[default]\nrstick_up=-Rz\n[none]\nrstick_up=ZR\n");
 
-    ASSERT_EQ(loaded.rc, 0);
+    ASSERT_TRUE(loaded.ok);
     EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::NONE);
     EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RSTICK_UP].bind, AnalogAxis::Rz);
 }

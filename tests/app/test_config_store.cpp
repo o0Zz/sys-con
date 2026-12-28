@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 #include "drivers/BaseController.h"
-#include "config_handler.h"
+#include "Config.h"
 #include "StdFileManager.h"
 
 using namespace controllerlib;
@@ -13,12 +13,10 @@ using namespace controllerlib;
 
 TEST(Configuration, test_load_config_unknown)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x0000, 0x0000, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x0000, 0x0000, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_EQ(config.driver, "");
     EXPECT_EQ(config.profile, "");
@@ -31,12 +29,10 @@ TEST(Configuration, test_load_config_unknown)
 
 TEST(Configuration, test_load_config_no_profile)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x054c, 0x0cda, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x054c, 0x0cda, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_EQ(config.driver, "");
     EXPECT_EQ(config.profile, "");
@@ -49,12 +45,10 @@ TEST(Configuration, test_load_config_no_profile)
 
 TEST(Configuration, test_load_config_with_profile_xboxone)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x045e, 0x02dd, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x045e, 0x02dd, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_EQ(config.driver, "xboxone");
     EXPECT_EQ(config.profile, "xboxone");
@@ -72,12 +66,10 @@ TEST(Configuration, test_load_config_xbox_wireless_adapter)
 {
     for (uint16_t product_id : {0x02e6, 0x02fe})
     {
-        ControllerConfig config;
-
         syscon::StdFileManager fileManager;
-        ::syscon::config::Initialize(fileManager);
-        int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x045e, product_id, false, "");
-        EXPECT_EQ(rc, 0);
+        std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x045e, product_id, false, "");
+        ASSERT_TRUE(loaded);
+        const ControllerConfig &config = *loaded;
 
         EXPECT_EQ(config.driver, "xboxadapter");
         EXPECT_EQ(config.profile, "xboxadapter");
@@ -89,12 +81,10 @@ TEST(Configuration, test_load_config_xbox_wireless_adapter)
 
 TEST(Configuration, test_load_config_with_profile_wii)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x057e, 0x0337, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x057e, 0x0337, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_EQ(config.driver, "wii");
     EXPECT_EQ(config.profile, "wii");
@@ -103,12 +93,10 @@ TEST(Configuration, test_load_config_with_profile_wii)
 
 TEST(Configuration, test_load_config_with_profile_sinput)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x2e8a, 0x10df, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x2e8a, 0x10df, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_EQ(config.driver, "sinput");
     EXPECT_EQ(config.profile, "sinput");
@@ -125,15 +113,13 @@ TEST(Configuration, test_load_config_with_profile_sinput)
 }
 TEST(Configuration, test_load_config_vibration_template_dualshock4)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
 
     // DualShock 4 v2. These assertions track the shipped config.ini and have to be updated
     // with it; the parser itself is covered in tests/core/test_rumble_template.cpp.
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x054c, 0x09cc, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x054c, 0x09cc, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_EQ(config.profile, "dualshock4");
     EXPECT_TRUE(config.rumble.IsValid());
@@ -149,14 +135,12 @@ TEST(Configuration, test_load_config_vibration_template_dualshock4)
 
 TEST(Configuration, test_load_config_vibration_template_stadia)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
 
     // Google Stadia, whose template sits in its own VID/PID section.
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x18d1, 0x9400, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x18d1, 0x9400, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_TRUE(config.rumble.IsValid());
     EXPECT_EQ(config.rumble.packetSize, 5);
@@ -168,13 +152,11 @@ TEST(Configuration, test_load_config_vibration_template_stadia)
 
 TEST(Configuration, test_load_config_vibration_template_dualsense)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
 
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x054c, 0x0ce6, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x054c, 0x0ce6, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_EQ(config.profile, "dualsense5");
     EXPECT_EQ(config.rumble.packetSize, 63);
@@ -186,13 +168,11 @@ TEST(Configuration, test_load_config_vibration_template_dualsense)
 
 TEST(Configuration, test_load_config_vibration_template_gamecube_adapter)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
 
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x0079, 0x1846, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x0079, 0x1846, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_EQ(config.rumble.packetSize, 2);
     EXPECT_EQ(config.rumble.high.offset, 0);
@@ -201,15 +181,13 @@ TEST(Configuration, test_load_config_vibration_template_gamecube_adapter)
 
 TEST(Configuration, test_load_config_motorless_stick_on_the_dualshock4_profile)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
 
     // Qanba Obsidian: an arcade stick that shares the dualshock4 profile, so the profile must
     // not be the thing that carries the rumble report.
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x2c22, 0x2300, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x2c22, 0x2300, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_EQ(config.profile, "dualshock4");
     EXPECT_FALSE(config.rumble.IsValid());
@@ -217,14 +195,12 @@ TEST(Configuration, test_load_config_motorless_stick_on_the_dualshock4_profile)
 
 TEST(Configuration, test_load_config_without_vibration_template)
 {
-    ControllerConfig config;
-
     syscon::StdFileManager fileManager;
-    ::syscon::config::Initialize(fileManager);
 
     // A pad with no motors must not claim rumble support.
-    int rc = ::syscon::config::LoadControllerConfig(CONFIG_FULLPATH_PROJECT, &config, 0x0583, 0x2060, false, "");
-    EXPECT_EQ(rc, 0);
+    std::optional<ControllerConfig> loaded = syscon::ConfigFile(fileManager, CONFIG_FULLPATH_PROJECT).LoadController(0x0583, 0x2060, false, "");
+    ASSERT_TRUE(loaded);
+    const ControllerConfig &config = *loaded;
 
     EXPECT_FALSE(config.rumble.IsValid());
 }

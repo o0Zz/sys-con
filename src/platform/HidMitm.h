@@ -1,15 +1,25 @@
 #pragma once
 #include <switch.h>
 
-/*
- * HID MITM lifecycle facade, used only when the config `mode` is MITM.
- *
- * Implemented by HidMitmServer (src/platform/libnx/HidMitmServer.cpp).
- *
- * Initialize() also starts the shared HidSharedMemoryManager; Finalize() stops it.
- */
-namespace syscon::hid::mitm
+namespace syscon
 {
-    Result Initialize();
-    void Finalize();
-} // namespace syscon::hid::mitm
+    /*
+        The hid MITM (config mode=mitm) and the HidSharedMemoryManager it feeds, from Start()
+        to the destructor. Implemented by the server in src/platform/libnx/HidMitmServer.cpp;
+        there is one per process.
+    */
+    class HidMitm
+    {
+    public:
+        HidMitm() = default;
+        ~HidMitm();
+
+        HidMitm(const HidMitm &) = delete;
+        HidMitm &operator=(const HidMitm &) = delete;
+
+        Result Start();
+
+    private:
+        bool m_started = false;
+    };
+} // namespace syscon

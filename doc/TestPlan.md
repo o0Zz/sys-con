@@ -56,7 +56,7 @@ directory creation and file open) and the file-manager backend
 - No crash, and the existing config content is preserved (not corrupted/truncated).
 
 **If this test fails, investigate:**
-[config_handler.cpp](../src/app/config_handler.cpp) (auto-add path and
+[Config.cpp](../src/app/Config.cpp) (auto-add path and
 the `.ini` write-back) and [ini.h](../external/ini/ini.h).
 
 ---
@@ -109,7 +109,7 @@ The paired pad appears as a connected controller and all inputs work. No crash.
 
 **If this test fails, investigate:**
 [Xbox360WirelessController.cpp](../src/controllerlib/drivers/Xbox360WirelessController.cpp)
-and the device-attach path in [usb_module.cpp](../src/app/usb_module.cpp).
+and the device-attach path in [UsbDiscovery.cpp](../src/app/UsbDiscovery.cpp).
 
 ---
 
@@ -123,8 +123,8 @@ and the device-attach path in [usb_module.cpp](../src/app/usb_module.cpp).
 The controller disconnects cleanly; log shows the disconnect; the system remains stable.
 
 **If this test fails, investigate:**
-The disconnect/teardown path in [usb_module.cpp](../src/app/usb_module.cpp)
-and [controller_handler.cpp](../src/app/controller_handler.cpp).
+The disconnect/teardown path in [UsbDiscovery.cpp](../src/app/UsbDiscovery.cpp)
+and [ControllerRegistry.cpp](../src/app/ControllerRegistry.cpp).
 
 ---
 
@@ -139,7 +139,7 @@ and [controller_handler.cpp](../src/app/controller_handler.cpp).
 The controller reconnects and works exactly as in TC5. No crash, no duplicate entries.
 
 **If this test fails, investigate:**
-[controller_handler.cpp](../src/app/controller_handler.cpp) (stale state
+[ControllerRegistry.cpp](../src/app/ControllerRegistry.cpp) (stale state
 not released on TC6) and
 [Xbox360WirelessController.cpp](../src/controllerlib/drivers/Xbox360WirelessController.cpp).
 
@@ -181,7 +181,7 @@ buffer would truncate the large DS4 report).
   buttons or sticks bound), so it shows up but does not respond to input.
 
 **If this test fails, investigate:**
-[config_handler.cpp](../src/app/config_handler.cpp) (missing-file
+[Config.cpp](../src/app/Config.cpp) (missing-file
 handling / fallback to defaults) and [ini.h](../external/ini/ini.h).
 
 ---
@@ -201,10 +201,10 @@ Sleep/wake, reboot and shutdown all complete cleanly with the controller(s) conn
 No crash, and on wake the controller keeps working.
 
 **If this test fails, investigate:**
-[psc_module.cpp](../src/app/psc_module.cpp). On each power transition the
-`PscThreadFunc` handler runs `controllers::Clear()` on `psc_thread_stack`; its teardown
-chains through every connected controller plus stack-heavy `Log*()`/`vsnprintf` calls.
-A crash here means `psc_thread_stack` is likely undersized.
+[PowerManager.cpp](../src/app/PowerManager.cpp). On each power transition the
+PSC thread runs `ControllerRegistry::Clear()` on its own stack; the teardown chains
+through every connected controller plus stack-heavy `Log*()`/`vsnprintf` calls.
+A crash here means that stack is likely undersized.
 
 ---
 
@@ -220,8 +220,8 @@ A crash here means `psc_thread_stack` is likely undersized.
 - No virtual pad appears; the console is otherwise unaffected.
 
 **If this test fails, investigate:**
-[main.cpp](../src/app/main.cpp) (`RunApp`, the `VirtualPadMode::DISABLED` early return) and
-[config_handler.cpp](../src/app/config_handler.cpp) (`mode` parsing).
+[App.cpp](../src/app/App.cpp) (`RunSysmodule`, the `VirtualPadMode::Disabled` early return) and
+[Config.cpp](../src/app/Config.cpp) (`mode` parsing).
 
 ---
 
@@ -242,7 +242,7 @@ A crash here means `psc_thread_stack` is likely undersized.
   and no network pad is created. No crash.
 
 **If this test fails, investigate:**
-[network_module.cpp](../src/app/network_module.cpp) (`CreatePad`),
+[NetworkPad.cpp](../src/app/NetworkPad.cpp) (`AddPad`),
 [UdpDevice.cpp](../src/platform/UdpDevice.cpp) and
 [NetworkController.cpp](../src/controllerlib/drivers/NetworkController.cpp).
 

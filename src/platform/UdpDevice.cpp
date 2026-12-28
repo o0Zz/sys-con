@@ -18,8 +18,6 @@ namespace syscon
 {
     namespace
     {
-        bool g_socket_initialized = false;
-
         constexpr u64 NetworkCheckIntervalNs = 500000000;
 
         /*
@@ -28,11 +26,11 @@ namespace syscon
             The transfer memory libnx asks bsd:u for is
                 sb_efficiency * page_round(tcp_tx_max + tcp_rx_max + udp_tx + udp_rx)
             (a zero max size reuses the initial one) and tmemCreate takes it from the process
-            heap with __libnx_aligned_alloc. The heap is 256 KiB (INNER_HEAP_SIZE in
+            heap with __libnx_aligned_alloc. The heap is a few hundred KiB (INNER_HEAP_SIZE in
             LibnxRuntime.cpp), so the libnx defaults -- 0x234000, about 2.2 MiB -- do not merely waste memory, they fail
             outright. Do not reach for them.
         */
-        constexpr SocketInitConfig g_socketInitConfig = {
+        constexpr SocketInitConfig SocketConfig = {
             // The pad never opens a TCP socket, so TCP gets one page each; the
             // UDP buffers keep Nintendo's sizes, since undersized ones bind and
             // poll but never deliver a datagram. That is 60 KiB out of the heap.
@@ -50,9 +48,9 @@ namespace syscon
         };
     } // namespace
 
-    Result UdpSocketInitialize()
+    Result UdpSocketDriver::Start()
     {
-        if (g_socket_initialized)
+        if (m_started)
             return 0;
 
         /*
@@ -66,7 +64,7 @@ namespace syscon
             return rc;
         }
 
-        rc = socketInitialize(&g_socketInitConfig);
+        rc = socketInitialize(&SocketConfig);
         if (R_FAILED(rc))
         {
             smExit();
@@ -85,21 +83,19 @@ namespace syscon
 
         smExit();
 
-        g_socket_initialized = true;
+        m_started = true;
         syscon::LogDebug("NetworkPad: socket driver up");
 
         return 0;
     }
 
-    void UdpSocketFinalize()
+    UdpSocketDriver::~UdpSocketDriver()
     {
-        if (!g_socket_initialized)
+        if (!m_started)
             return;
 
         nifmExit();
         socketExit();
-
-        g_socket_initialized = false;
     }
 
     UdpEndpoint::UdpEndpoint(uint16_t port)
