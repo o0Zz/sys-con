@@ -4,33 +4,27 @@
 #include "controller_handler.h"
 #include "network_module.h"
 #include "logger.h"
+#include "Thread.h"
 
 namespace syscon::psc
 {
     namespace
     {
         PscPmModule pscModule;
-        // libnx's waits retry on svcCancelSynchronization, so the thread is stopped through this.
-        UEvent g_stop_event;
         const uint32_t dependencies[] = {PscPmModuleId_Fs};
-
-        // Thread to check for psc:pm state change (console waking up/going to sleep)
-        void PscThreadFunc(void *arg);
 
         // Must be large enough for controllers::Clear()'s teardown on sleep/shutdown: destructor
         // chains through every connected controller plus several Log*() calls, each driving
         // newlib's stack-heavy vsnprintf internals. 0x1000 was observed to overflow (crash report
         // showed SP sitting exactly at the stack region's floor) - sized to match the USB threads.
-        alignas(0x1000) u8 psc_thread_stack[0x4000];
-        Thread g_psc_thread{};
+        syscon::Thread g_psc_thread{0x4000, 0x2C, -2};
 
         bool is_psc_thread_running = false;
         bool is_psc_module_open = false;
 
-        void PscThreadFunc(void *arg)
+        void PscThreadFunc()
         {
-            (void)arg;
-            const Waiter waiters[] = {waiterForEvent(&pscModule.event), waiterForUEvent(&g_stop_event)};
+            const Waiter waiters[] = {waiterForEvent(&pscModule.event), g_psc_thread.StopWaiter()};
             do
             {
                 s32 idx = 0;
@@ -78,22 +72,11 @@ namespace syscon::psc
             return rc;
 
         is_psc_module_open = true;
-        ueventCreate(&g_stop_event, false);
-        rc = threadCreate(&g_psc_thread, &PscThreadFunc, nullptr, psc_thread_stack, sizeof(psc_thread_stack), 0x2C, -2);
-        if (R_FAILED(rc))
-            return rc;
-
         is_psc_thread_running = true;
-        rc = threadStart(&g_psc_thread);
+        rc = g_psc_thread.Start(PscThreadFunc);
         if (R_FAILED(rc))
-        {
             is_psc_thread_running = false;
-            threadClose(&g_psc_thread);
-            g_psc_thread = Thread{};
-            return rc;
-        }
-
-        return 0;
+        return rc;
     }
 
     bool IsRunning()
@@ -105,13 +88,7 @@ namespace syscon::psc
     {
         is_psc_thread_running = false;
 
-        if (g_psc_thread.handle != INVALID_HANDLE)
-        {
-            ueventSignal(&g_stop_event);
-            threadWaitForExit(&g_psc_thread);
-            threadClose(&g_psc_thread);
-            g_psc_thread = Thread{};
-        }
+        g_psc_thread.Stop();
 
         if (is_psc_module_open)
         {

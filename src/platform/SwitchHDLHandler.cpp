@@ -39,7 +39,7 @@ Result SwitchHDLHandler::Initialize()
 
     syscon::logger::LogDebug("SwitchHDLHandler[%04x-%04x] HDL state successfully initialized !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
 
-    rc = InitThread();
+    rc = StartThread();
     if (R_FAILED(rc))
         return rc;
 

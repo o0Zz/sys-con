@@ -56,15 +56,10 @@ namespace
     };
 } // namespace
 
-void SwitchKeyboardMouseHandlerThreadFunc(void *handler)
-{
-    static_cast<SwitchKeyboardMouseHandler *>(handler)->Run();
-}
-
 SwitchKeyboardMouseHandler::SwitchKeyboardMouseHandler(std::unique_ptr<IUSBDevice> &&device, int32_t polling_timeout_ms, int8_t thread_priority)
     : m_device(std::move(device)),
       m_polling_timeout_ms(polling_timeout_ms),
-      m_thread_priority(thread_priority)
+      m_thread(0x2000, thread_priority, 3 /* On CPU 3 responsible for input */)
 {
 }
 
@@ -121,24 +116,12 @@ Result SwitchKeyboardMouseHandler::Initialize()
     if (Failed(status))
         return syscon::ToHorizonResult(status);
 
-    m_thread_running = true;
-    Result rc = threadCreate(&m_thread, &SwitchKeyboardMouseHandlerThreadFunc, this, m_thread_stack->buffer, sizeof(m_thread_stack->buffer), m_thread_priority, 3 /* On CPU 3 responsible for input */);
-    if (R_FAILED(rc))
-        return rc;
-
-    return threadStart(&m_thread);
+    return m_thread.Start([this] { Run(); });
 }
 
 void SwitchKeyboardMouseHandler::Exit()
 {
-    if (m_thread.handle != INVALID_HANDLE)
-    {
-        m_thread_running = false;
-        svcCancelSynchronization(m_thread.handle);
-        threadWaitForExit(&m_thread);
-        threadClose(&m_thread);
-    }
-
+    m_thread.Stop();
     m_device->Close();
     Release();
 }
@@ -149,7 +132,7 @@ void SwitchKeyboardMouseHandler::Run()
 
     OnStart();
 
-    while (m_thread_running)
+    while (!m_thread.IsStopRequested())
     {
         size_t size = sizeof(report);
         Status status = m_endpoint->Read(report, &size, m_polling_timeout_ms * 1000);

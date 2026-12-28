@@ -81,7 +81,7 @@ Result SwitchMITMHandler::Initialize()
     if (R_FAILED(rc))
         return rc;
 
-    rc = InitThread();
+    rc = StartThread();
     if (R_FAILED(rc))
         return rc;
 

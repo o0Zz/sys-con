@@ -3,7 +3,7 @@
 #include "IController.h"
 #include "SwitchPadState.h"
 #include "SwitchDeviceHandler.h"
-#include "PageAligned.h"
+#include "Thread.h"
 #include <atomic>
 #include <memory>
 #include <mutex>
@@ -21,19 +21,13 @@ public:
 // Base class for SwitchHDLHandler (hiddbg) and SwitchMITMHandler (mitm).
 class SwitchVirtualGamepadHandler : public SwitchDeviceHandler
 {
-    friend void SwitchVirtualGamepadHandlerThreadFunc(void *arg);
-
 protected:
     SwitchVirtualGamepadHandlerData m_controllerData[CONTROLLER_MAX_INPUTS];
 
 protected:
     std::unique_ptr<controllerlib::IController> m_controller;
-    int32_t m_polling_thread_priority;
     int32_t m_polling_timeout_ms;
-
-    std::unique_ptr<PageAligned<0x2000>> m_thread_stack = std::make_unique<PageAligned<0x2000>>();
-    Thread m_Thread{};
-    bool m_ThreadIsRunning = false;
+    syscon::Thread m_thread;
 
     // Handed from the caller of QueueMapping to the input thread, the only one that reads the mapping.
     std::mutex m_mappingMutex;
@@ -52,6 +46,7 @@ protected:
     virtual Result DetachController(uint16_t input_idx) = 0;
 
     void OnRun();
+    Result StartThread();
 
 public:
     // thread_priority (0x00~0x3F); 0x2C is the usual priority of the main thread, 0x3B is a special priority on cores 0..2 that enables preemptive multithreading (0x3F on core 3).
@@ -60,9 +55,6 @@ public:
 
     Result Initialize() override;
     virtual void Exit();
-
-    Result InitThread();
-    void ExitThread();
 
     // Called in a loop by the input thread.
     virtual controllerlib::Status UpdateInput(uint32_t timeout_us);

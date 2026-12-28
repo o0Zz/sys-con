@@ -8,6 +8,7 @@
 #include "SwitchUSBLock.h"
 #include "HorizonResult.h"
 #include "logger.h"
+#include "Thread.h"
 #include <string.h>
 #include <algorithm>
 
@@ -22,19 +23,10 @@ namespace syscon::usb
         constexpr size_t MaxUsbHsInterfacesSize = 8;
         constexpr size_t MaxUsbEvents = 3; // MaxUsbEvents is limited by usbHsCreateInterfaceAvailableEvent, we can have only up to 3 events
 
-        // Thread that waits on generic usb event
-        void UsbEventThreadFunc(void *arg);
-        // Thread that waits on any disconnected usb devices
-        void UsbInterfaceChangeThreadFunc(void *arg);
-
-        alignas(0x1000) u8 usb_event_thread_stack[0x4000];
-        alignas(0x1000) u8 usb_interface_change_thread_stack[0x4000];
-
-        Thread g_usb_event_thread;
-        Thread g_usb_interface_change_thread;
-
-        bool is_usb_event_thread_running = false;
-        bool is_usb_interface_change_thread_running = false;
+        // Waits on the usb events and starts the controllers it finds.
+        syscon::Thread g_usb_event_thread{0x4000, 0x3A, -2};
+        // Waits on interface state changes and drops the controllers that are gone.
+        syscon::Thread g_usb_interface_change_thread{0x4000, 0x2C, -2};
         bool g_auto_add_controller = false;
         IFileManager *g_file_manager = nullptr;
 
@@ -48,12 +40,11 @@ namespace syscon::usb
         std::vector<syscon::config::ControllerVidPid> g_excluded_vidpid;
 
         Event g_usbEvent[MaxUsbEvents] = {};
-        // The usb events, then g_rescanEvent: Rescan() wakes the sweep without a usb event.
+        // The usb events, then g_rescanEvent (Rescan() wakes the sweep without a usb event),
+        // then the thread's stop event.
         Waiter g_usbWaiters[MaxUsbEvents + 2] = {};
         size_t g_usbEventCount = 0;
         UEvent g_rescanEvent;
-        // Stops both threads: libnx's waits retry on svcCancelSynchronization. Never cleared.
-        UEvent g_stopEvent;
 
         s32 QueryAcquiredInterfaces(UsbHsInterface *interfaces, size_t interfaces_maxsize);
         s32 QueryAvailableInterfaces(UsbHsInterface *interfaces, size_t interfaces_maxsize, const UsbHsInterfaceFilter &filter);
@@ -262,12 +253,11 @@ namespace syscon::usb
 
         Result AddEvent(UsbHsInterfaceFilter *filter, const std::string &name);
 
-        void UsbEventThreadFunc(void *arg)
+        void UsbEventThreadFunc()
         {
             static UsbHsInterface interfaces[MaxUsbHsInterfacesSize];
             u64 timeoutNs = MS_TO_NS(1);
             bool limit_logged = false;
-            (void)arg;
 
             do
             {
@@ -281,7 +271,7 @@ namespace syscon::usb
                     break;
                 if (R_FAILED(rc) && R_VALUE(rc) != KERNELRESULT(TimedOut))
                 {
-                    if (is_usb_event_thread_running)
+                    if (!g_usb_event_thread.IsStopRequested())
                     {
                         syscon::logger::LogError("Waiting for USB devices failed (Error: 0x%08X)", rc);
                         svcSleepThread(MS_TO_NS(1000));
@@ -337,14 +327,13 @@ namespace syscon::usb
                 timeoutNs = MS_TO_NS(1); // Everytime we find a controller we reset the timeout to loop again on next controllers
 
                 StartDevice(matched->kind, matched->default_profile, interfaces, count);
-            } while (is_usb_event_thread_running);
+            } while (!g_usb_event_thread.IsStopRequested());
         }
 
-        void UsbInterfaceChangeThreadFunc(void *arg)
+        void UsbInterfaceChangeThreadFunc()
         {
-            (void)arg;
             UsbHsInterface interfaces[MaxUsbHsInterfacesSize] = {};
-            const Waiter waiters[] = {waiterForEvent(usbHsGetInterfaceStateChangeEvent()), waiterForUEvent(&g_stopEvent)};
+            const Waiter waiters[] = {waiterForEvent(usbHsGetInterfaceStateChangeEvent()), g_usb_interface_change_thread.StopWaiter()};
 
             do
             {
@@ -369,7 +358,7 @@ namespace syscon::usb
                     controllers::RemoveAllNonPlugged(interfaceIDsPlugged);
                 }
 
-            } while (is_usb_interface_change_thread_running);
+            } while (!g_usb_interface_change_thread.IsStopRequested());
         }
 
         s32 QueryAcquiredInterfaces(UsbHsInterface *interfaces, size_t interfaces_maxsize)
@@ -432,7 +421,6 @@ namespace syscon::usb
         const std::vector<syscon::config::ControllerVidPid> &discovery_vidpid = config.discovery_vidpid;
 
         ueventCreate(&g_rescanEvent, true);
-        ueventCreate(&g_stopEvent, false);
 
         g_file_manager = &fileManager;
         g_auto_add_controller = config.auto_add_controller;
@@ -524,38 +512,18 @@ namespace syscon::usb
         }
 
         g_usbWaiters[g_usbEventCount] = waiterForUEvent(&g_rescanEvent);
-        g_usbWaiters[g_usbEventCount + 1] = waiterForUEvent(&g_stopEvent);
+        g_usbWaiters[g_usbEventCount + 1] = g_usb_event_thread.StopWaiter();
 
-        is_usb_event_thread_running = true;
-        Result rc = threadCreate(&g_usb_event_thread, &UsbEventThreadFunc, nullptr, usb_event_thread_stack, sizeof(usb_event_thread_stack), 0x3A, -2);
+        const Result rc = g_usb_event_thread.Start(UsbEventThreadFunc);
         if (R_FAILED(rc))
             return rc;
-        rc = threadStart(&g_usb_event_thread);
-        if (R_FAILED(rc))
-            return rc;
-
-        is_usb_interface_change_thread_running = true;
-        rc = threadCreate(&g_usb_interface_change_thread, &UsbInterfaceChangeThreadFunc, nullptr, usb_interface_change_thread_stack, sizeof(usb_interface_change_thread_stack), 0x2C, -2);
-        if (R_FAILED(rc))
-            return rc;
-        rc = threadStart(&g_usb_interface_change_thread);
-        if (R_FAILED(rc))
-            return rc;
-
-        return 0;
+        return g_usb_interface_change_thread.Start(UsbInterfaceChangeThreadFunc);
     }
 
     void Exit()
     {
-        is_usb_event_thread_running = false;
-        is_usb_interface_change_thread_running = false;
-
-        ueventSignal(&g_stopEvent);
-        threadWaitForExit(&g_usb_event_thread);
-        threadClose(&g_usb_event_thread);
-
-        threadWaitForExit(&g_usb_interface_change_thread);
-        threadClose(&g_usb_interface_change_thread);
+        g_usb_event_thread.Stop();
+        g_usb_interface_change_thread.Stop();
 
         for (size_t i = 0; i < g_usbEventCount; i++)
         {

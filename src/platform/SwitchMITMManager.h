@@ -5,6 +5,7 @@
 #include "IController.h"
 #include "SwitchMotion.h"
 #include "SwitchPadState.h"
+#include "Thread.h"
 
 #include <array>
 #include <vector>
@@ -111,7 +112,6 @@ private:
 
 class HidSharedMemoryManager
 {
-    friend void HidSharedMemoryManagerThreadFunc(void *arg);
     friend HidSharedMemoryController;
 
 public:
@@ -164,10 +164,8 @@ private:
     void RunGarbageCollector();
     void DumpProcessesAndMemoryAddr();
 
-    alignas(0x1000) u8 m_thread_stack[0x4000];
-
-    bool m_running;
-    ::Thread m_thread{};
+    bool m_running = false;
+    syscon::Thread m_thread;
 
 protected:
     // Lock order is always m_mutex_controller then m_mutex_sharedmemory.

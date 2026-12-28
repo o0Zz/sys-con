@@ -258,13 +258,8 @@ u64 HidSharedMemoryEntry::GetProgramId() const
     return m_program_id;
 }
 
-void HidSharedMemoryManagerThreadFunc(void *manager)
-{
-    static_cast<HidSharedMemoryManager *>(manager)->OnRun();
-}
-
 HidSharedMemoryManager::HidSharedMemoryManager()
-    : m_running(false)
+    : m_thread(0x4000, 38, 3 /* On CPU 3 responsible for input */)
 {
     // Do not write any logs in this function, it's a static constructor
 }
@@ -593,25 +588,11 @@ int HidSharedMemoryManager::Start()
             rc = view_rc;
     }
 
-    m_running = true;
-
-    const Result thread_rc = threadCreate(&m_thread, &HidSharedMemoryManagerThreadFunc, this, m_thread_stack, sizeof(m_thread_stack), 38, 3 /* On CPU 3 responsible for input */);
+    const Result thread_rc = m_thread.Start([this] { OnRun(); });
     if (R_FAILED(thread_rc))
-    {
-        m_running = false;
-        m_thread = Thread{};
         return thread_rc;
-    }
 
-    const Result start_rc = threadStart(&m_thread);
-    if (R_FAILED(start_rc))
-    {
-        m_running = false;
-        threadClose(&m_thread);
-        m_thread = Thread{};
-        return start_rc;
-    }
-
+    m_running = true;
     return rc;
 }
 
@@ -622,11 +603,7 @@ void HidSharedMemoryManager::Stop()
 
     ::syscon::logger::LogDebug("HidSharedMemoryManager::Stop stopping...");
     m_running = false;
-
-    svcCancelSynchronization(m_thread.handle);
-
-    threadWaitForExit(&m_thread);
-    threadClose(&m_thread);
+    m_thread.Stop();
 
     DestroyFakeSharedMemories();
 }
@@ -677,7 +654,7 @@ void HidSharedMemoryManager::OnRun()
 {
     ::syscon::logger::LogDebug("HidSharedMemoryManager::OnRun running...");
 
-    while (m_running)
+    while (!m_thread.IsStopRequested())
     {
         auto startTimer = std::chrono::steady_clock::now();
 

@@ -4,6 +4,7 @@
 #include "usb_module.h"
 #include "logger.h"
 #include "HorizonResult.h"
+#include "Thread.h"
 #include <cstring>
 #include <vector>
 
@@ -20,11 +21,9 @@ namespace syscon::control
         const Result ResultExitRefusedInMitm = MAKERESULT(ModuleSysCon, 21);
 
         // Runs controllers::Clear(), whose teardown needs the same stack as the PSC thread's.
-        alignas(0x1000) u8 g_thread_stack[0x4000];
-        Thread g_thread{};
+        syscon::Thread g_thread{0x4000, 0x2C, -2};
         Handle g_port = INVALID_HANDLE;
         std::vector<Handle> g_handles; // [0]=port, [1+]=sessions
-        bool g_stop = false;
         UEvent g_exit_event;
         config::VirtualPadMode g_mode = config::VirtualPadMode::HIDDBG;
 
@@ -152,13 +151,13 @@ namespace syscon::control
             }
         }
 
-        void ServerThreadFunc(void *)
+        void ServerThreadFunc()
         {
             Handle reply_target = INVALID_HANDLE;
             Reply reply;
             bool exit_after_reply = false;
 
-            while (!g_stop)
+            while (!g_thread.IsStopRequested())
             {
                 if (reply_target != INVALID_HANDLE)
                 {
@@ -217,34 +216,15 @@ namespace syscon::control
         }
         g_handles.push_back(g_port);
 
-        rc = threadCreate(&g_thread, &ServerThreadFunc, nullptr, g_thread_stack, sizeof(g_thread_stack), 0x2C, -2);
+        rc = g_thread.Start(ServerThreadFunc);
         if (R_FAILED(rc))
-        {
             Exit();
-            return rc;
-        }
-
-        rc = threadStart(&g_thread);
-        if (R_FAILED(rc))
-        {
-            threadClose(&g_thread);
-            g_thread = Thread{};
-            Exit();
-        }
         return rc;
     }
 
     void Exit()
     {
-        g_stop = true;
-
-        if (g_thread.handle != INVALID_HANDLE)
-        {
-            svcCancelSynchronization(g_thread.handle);
-            threadWaitForExit(&g_thread);
-            threadClose(&g_thread);
-            g_thread = Thread{};
-        }
+        g_thread.Stop();
 
         if (g_port != INVALID_HANDLE)
         {

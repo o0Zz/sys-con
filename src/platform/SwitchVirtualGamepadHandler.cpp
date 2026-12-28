@@ -2,13 +2,15 @@
 #include "HorizonResult.h"
 #include "SwitchLogger.h"
 #include <chrono>
-#include <cassert>
 #include <cstring>
 
 using namespace controllerlib;
 
 namespace
 {
+    // Input is handled on CPU 3.
+    constexpr int InputCore = 3;
+
     constexpr struct
     {
         GamepadButton button;
@@ -148,16 +150,14 @@ static bool IsDeviceFailure(Status status)
 
 SwitchVirtualGamepadHandler::SwitchVirtualGamepadHandler(std::unique_ptr<IController> &&controller, int32_t polling_timeout_ms, int8_t thread_priority)
     : m_controller(std::move(controller)),
-      m_polling_thread_priority(thread_priority),
-      m_polling_timeout_ms(polling_timeout_ms)
+      m_polling_timeout_ms(polling_timeout_ms),
+      m_thread(0x2000, thread_priority, InputCore)
 {
 }
 
 SwitchVirtualGamepadHandler::~SwitchVirtualGamepadHandler()
 {
-    // Do NOT call Exit() here: calling virtuals in destructor is unsafe
-    // User must call Exit() manually before destruction in the derived class.
-    assert(!m_ThreadIsRunning);
+    // Exit() calls virtuals, so the derived destructor must have run it already.
 }
 
 Result SwitchVirtualGamepadHandler::Initialize()
@@ -183,7 +183,7 @@ void SwitchVirtualGamepadHandler::Exit()
 
     syscon::logger::LogDebug("SwitchVirtualGamepadHandler[%04x-%04x] Exiting ...", vendor, product);
 
-    ExitThread();
+    m_thread.Stop();
 
     m_controller->Exit();
 
@@ -230,7 +230,7 @@ void SwitchVirtualGamepadHandler::OnRun()
             svcSleepThread(100000000);
         }
 
-    } while (m_ThreadIsRunning);
+    } while (!m_thread.IsStopRequested());
 
     ::syscon::logger::LogDebug("SwitchVirtualGamepadHandler InputThread stopped !");
 }
@@ -254,44 +254,9 @@ void SwitchVirtualGamepadHandler::ApplyPendingMapping()
     ::syscon::logger::LogInfo("Controller[%04x-%04x] mapping reloaded", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
 }
 
-void SwitchVirtualGamepadHandlerThreadFunc(void *handler)
+Result SwitchVirtualGamepadHandler::StartThread()
 {
-    static_cast<SwitchVirtualGamepadHandler *>(handler)->OnRun();
-}
-
-Result SwitchVirtualGamepadHandler::InitThread()
-{
-    Result rc = threadCreate(&m_Thread, &SwitchVirtualGamepadHandlerThreadFunc, this, m_thread_stack->buffer, sizeof(m_thread_stack->buffer), m_polling_thread_priority, 3 /* On CPU 3 responsible for input */);
-    if (R_FAILED(rc))
-    {
-        m_Thread = Thread{};
-        return rc;
-    }
-
-    m_ThreadIsRunning = true;
-    rc = threadStart(&m_Thread);
-    if (R_FAILED(rc))
-    {
-        m_ThreadIsRunning = false;
-        threadClose(&m_Thread);
-        m_Thread = Thread{};
-        return rc;
-    }
-
-    return 0;
-}
-
-// Exit() also runs for a handler whose Initialize() failed, before any thread was created.
-void SwitchVirtualGamepadHandler::ExitThread()
-{
-    if (m_Thread.handle == INVALID_HANDLE)
-        return;
-
-    m_ThreadIsRunning = false;
-    svcCancelSynchronization(m_Thread.handle);
-    threadWaitForExit(&m_Thread);
-    threadClose(&m_Thread);
-    m_Thread = Thread{};
+    return m_thread.Start([this] { OnRun(); });
 }
 
 Status SwitchVirtualGamepadHandler::UpdateInput(uint32_t timeout_us)

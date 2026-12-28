@@ -3,7 +3,7 @@
 #include <switch.h>
 #include "SwitchDeviceHandler.h"
 #include "HidKeyboardMouse.h"
-#include "PageAligned.h"
+#include "Thread.h"
 #include <memory>
 
 /*
@@ -14,16 +14,10 @@
 */
 class SwitchKeyboardMouseHandler : public SwitchDeviceHandler
 {
-    friend void SwitchKeyboardMouseHandlerThreadFunc(void *arg);
-
     std::unique_ptr<controllerlib::IUSBDevice> m_device;
     controllerlib::IUSBEndpoint *m_endpoint = nullptr;
     int32_t m_polling_timeout_ms;
-    int8_t m_thread_priority;
-
-    std::unique_ptr<PageAligned<0x2000>> m_thread_stack = std::make_unique<PageAligned<0x2000>>();
-    Thread m_thread{};
-    bool m_thread_running = false;
+    syscon::Thread m_thread;
 
     void Run();
 

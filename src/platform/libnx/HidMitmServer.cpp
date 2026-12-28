@@ -1072,14 +1072,8 @@ namespace syscon::hid::mitm
         }
 
         Server g_server;
-        Thread g_thread;
-        alignas(0x1000) u8 g_thread_stack[0x4000];
+        syscon::Thread g_thread{0x4000, ThreadPriority, ThreadCpuId};
         bool g_initialized = false;
-
-        void ServerThreadFunc(void *)
-        {
-            g_server.Run();
-        }
     } // namespace
 
     Result Initialize()
@@ -1101,17 +1095,10 @@ namespace syscon::hid::mitm
         if (R_FAILED(manager_rc))
             ::syscon::logger::LogError("HidMitm: HidSharedMemoryManager failed to start (0x%08X): motion and the mirror are unavailable for the views it reports", manager_rc);
 
-        rc = threadCreate(&g_thread, ServerThreadFunc, nullptr, g_thread_stack, sizeof(g_thread_stack), ThreadPriority, ThreadCpuId);
+        rc = g_thread.Start([] { g_server.Run(); });
         if (R_FAILED(rc))
         {
-            ::syscon::logger::LogError("HidMitm: threadCreate failed: 0x%X", rc);
-            return rc;
-        }
-
-        rc = threadStart(&g_thread);
-        if (R_FAILED(rc))
-        {
-            ::syscon::logger::LogError("HidMitm: threadStart failed: 0x%X", rc);
+            ::syscon::logger::LogError("HidMitm: server thread failed to start: 0x%X", rc);
             return rc;
         }
 
@@ -1125,9 +1112,7 @@ namespace syscon::hid::mitm
             return;
 
         g_server.RequestStop();
-        svcCancelSynchronization(g_thread.handle);
-        threadWaitForExit(&g_thread);
-        threadClose(&g_thread);
+        g_thread.Stop();
 
         HidSharedMemoryManager::GetHidSharedMemoryManager().Stop();
         smMitmExit();

@@ -11,7 +11,7 @@
 
 // Static, so it is charged to the ~7 MB of system memory Atmosphere leaves for every homebrew
 // sysmodule on 21.0.0+. main.cpp logs what is actually used; size it from that.
-#define INNER_HEAP_SIZE 0x40000 // 256 KiB
+#define INNER_HEAP_SIZE 0x5C000 // 368 KiB, thread stacks included
 
 #define R_ABORT_UNLESS(rc)             \
     {                                  \
