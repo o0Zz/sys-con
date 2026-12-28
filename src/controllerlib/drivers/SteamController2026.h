@@ -179,7 +179,7 @@ namespace controllerlib
 
         virtual bool IsControllerConnected(uint16_t input_idx) override;
 
-        bool Support(ControllerFeature feature) const override { return feature == SUPPORTS_RUMBLE || feature == SUPPORTS_MOTION; }
+        bool Support(ControllerFeature feature) const override { return feature == ControllerFeature::Rumble || feature == ControllerFeature::Motion; }
 
         Status SetRumble(uint16_t input_idx, const RumbleValue &rumble) override;
     };

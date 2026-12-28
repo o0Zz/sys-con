@@ -42,7 +42,7 @@ namespace
     int ComboCount(const ControllerConfig &config)
     {
         int count = 0;
-        while (count < MaxCombos && config.simulateCombos[count].buttonSimulated != GamepadButton::NONE)
+        while (count < MaxCombos && config.simulateCombos[count].buttonSimulated != GamepadButton::None)
             count++;
         return count;
     }
@@ -54,9 +54,9 @@ TEST(ConfigRules, test_single_button_combo)
 
     ASSERT_TRUE(loaded.ok);
     ASSERT_EQ(ComboCount(loaded.config), 1);
-    EXPECT_EQ(loaded.config.simulateCombos[0].buttonSimulated, GamepadButton::HOME);
-    EXPECT_EQ(loaded.config.simulateCombos[0].buttons[0], GamepadButton::MINUS);
-    EXPECT_EQ(loaded.config.simulateCombos[0].buttons[1], GamepadButton::NONE);
+    EXPECT_EQ(loaded.config.simulateCombos[0].buttonSimulated, GamepadButton::Home);
+    EXPECT_EQ(loaded.config.simulateCombos[0].buttons[0], GamepadButton::Minus);
+    EXPECT_EQ(loaded.config.simulateCombos[0].buttons[1], GamepadButton::None);
 }
 
 TEST(ConfigRules, test_vidpid_combo_replaces_default_one)
@@ -66,10 +66,10 @@ TEST(ConfigRules, test_vidpid_combo_replaces_default_one)
         "[1234-5678]\nsimulate_home=plus\n");
 
     ASSERT_EQ(ComboCount(loaded.config), 2);
-    EXPECT_EQ(loaded.config.simulateCombos[0].buttonSimulated, GamepadButton::HOME);
-    EXPECT_EQ(loaded.config.simulateCombos[0].buttons[0], GamepadButton::PLUS);
-    EXPECT_EQ(loaded.config.simulateCombos[0].buttons[1], GamepadButton::NONE);
-    EXPECT_EQ(loaded.config.simulateCombos[1].buttonSimulated, GamepadButton::CAPTURE);
+    EXPECT_EQ(loaded.config.simulateCombos[0].buttonSimulated, GamepadButton::Home);
+    EXPECT_EQ(loaded.config.simulateCombos[0].buttons[0], GamepadButton::Plus);
+    EXPECT_EQ(loaded.config.simulateCombos[0].buttons[1], GamepadButton::None);
+    EXPECT_EQ(loaded.config.simulateCombos[1].buttonSimulated, GamepadButton::Capture);
 }
 
 TEST(ConfigRules, test_empty_combo_removes_it_and_keeps_the_rest_packed)
@@ -79,7 +79,7 @@ TEST(ConfigRules, test_empty_combo_removes_it_and_keeps_the_rest_packed)
         "[1234-5678]\nsimulate_home=\n");
 
     ASSERT_EQ(ComboCount(loaded.config), 1);
-    EXPECT_EQ(loaded.config.simulateCombos[0].buttonSimulated, GamepadButton::CAPTURE);
+    EXPECT_EQ(loaded.config.simulateCombos[0].buttonSimulated, GamepadButton::Capture);
 }
 
 TEST(ConfigRules, test_vidpid_combo_is_not_added_twice_with_a_profile)
@@ -216,8 +216,8 @@ TEST(ConfigRules, test_stick_direction_follows_a_button)
     Loaded loaded = LoadController("[default]\nrstick_up=-Rz\nZR=Ry\n[1234-5678]\nrstick_up=ZR\n");
 
     ASSERT_TRUE(loaded.ok);
-    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::ZR);
-    EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RSTICK_UP].bind, AnalogAxis::Unknown);
+    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RightStickUp], GamepadButton::ZR);
+    EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RightStickUp].bind, AnalogAxis::Unknown);
     EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::ZR].bind, AnalogAxis::Ry);
 }
 
@@ -226,7 +226,7 @@ TEST(ConfigRules, test_button_cannot_follow_a_button)
     Loaded loaded = LoadController("[default]\nA=ZR\n");
 
     ASSERT_TRUE(loaded.ok);
-    EXPECT_EQ(loaded.config.stickSource[GamepadButton::A], GamepadButton::NONE);
+    EXPECT_EQ(loaded.config.stickSource[GamepadButton::A], GamepadButton::None);
 }
 
 TEST(ConfigRules, test_x_names_the_axis_in_a_stick_binding)
@@ -234,8 +234,8 @@ TEST(ConfigRules, test_x_names_the_axis_in_a_stick_binding)
     Loaded loaded = LoadController("[default]\nrstick_up=X\n");
 
     ASSERT_TRUE(loaded.ok);
-    EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RSTICK_UP].bind, AnalogAxis::X);
-    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::NONE);
+    EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RightStickUp].bind, AnalogAxis::X);
+    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RightStickUp], GamepadButton::None);
 }
 
 TEST(ConfigRules, test_preset_applies_over_the_controller_section)
@@ -243,7 +243,7 @@ TEST(ConfigRules, test_preset_applies_over_the_controller_section)
     Loaded loaded = LoadController("[global]\npreset=racing\n[default]\nrstick_up=-Rz\n[1234-5678]\nrstick_up=-Ry\n[racing]\nrstick_up=ZR\n");
 
     ASSERT_TRUE(loaded.ok);
-    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::ZR);
+    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RightStickUp], GamepadButton::ZR);
 }
 
 TEST(ConfigRules, test_preset_none_applies_nothing)
@@ -251,8 +251,8 @@ TEST(ConfigRules, test_preset_none_applies_nothing)
     Loaded loaded = LoadController("[global]\npreset=none\n[default]\nrstick_up=-Rz\n[none]\nrstick_up=ZR\n");
 
     ASSERT_TRUE(loaded.ok);
-    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::NONE);
-    EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RSTICK_UP].bind, AnalogAxis::Rz);
+    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RightStickUp], GamepadButton::None);
+    EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RightStickUp].bind, AnalogAxis::Rz);
 }
 
 TEST(ConfigRules, test_global_preset_is_read)

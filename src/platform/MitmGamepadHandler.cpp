@@ -206,7 +206,7 @@ namespace syscon
             return MAKERESULT(Module_Libnx, LibnxError_NotFound);
         }
 
-        m_controllers[input_idx] = HidSharedMemoryManager::Instance().AttachControllerAt(player_idx, m_controller->Support(SUPPORTS_MOTION));
+        m_controllers[input_idx] = HidSharedMemoryManager::Instance().AttachControllerAt(player_idx, m_controller->Support(ControllerFeature::Motion));
         if (m_controllers[input_idx] == nullptr)
         {
             ReleaseController(input_idx);
@@ -278,7 +278,7 @@ namespace syscon
     */
     Result MitmGamepadHandler::UpdateOutput()
     {
-        if (!m_controller->Support(SUPPORTS_RUMBLE))
+        if (!m_controller->Support(ControllerFeature::Rumble))
             return 0;
 
         const uint16_t input_count = std::min<uint16_t>(m_controller->GetInputCount(), MaxControllerInputs);

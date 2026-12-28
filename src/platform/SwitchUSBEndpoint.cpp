@@ -38,7 +38,7 @@ Status SwitchUSBEndpoint::Open(int maxPacketSize)
 
     syscon::LogDebug("SwitchUSBEndpoint[0x%02X] Successfully opened !", m_descriptor->bEndpointAddress);
 
-    if (GetDirection() == USB_ENDPOINT_OUT)
+    if (GetDirection() == Direction::Out)
         return Status::Success;
 
     m_read_size = std::min<u32>(maxPacketSize, sizeof(m_read_buffer->buffer));
@@ -78,7 +78,7 @@ Status SwitchUSBEndpoint::Write(const uint8_t *inBuffer, size_t bufferSize)
     // usb:hs wants a 0x1000-aligned transfer buffer; every write copies into it under the USB lock.
     alignas(0x1000) static u8 transferBuffer[0x1000];
 
-    if (GetDirection() == USB_ENDPOINT_IN)
+    if (GetDirection() == Direction::In)
         syscon::LogError("SwitchUSBEndpoint[0x%02X] Trying to write an INPUT endpoint!", m_descriptor->bEndpointAddress);
 
     if (bufferSize > sizeof(transferBuffer))
@@ -114,7 +114,7 @@ Status SwitchUSBEndpoint::Write(const uint8_t *inBuffer, size_t bufferSize)
 
 Status SwitchUSBEndpoint::Read(uint8_t *outBuffer, size_t *bufferSizeInOut, u64 aTimeoutUs)
 {
-    if (GetDirection() == USB_ENDPOINT_OUT)
+    if (GetDirection() == Direction::Out)
     {
         syscon::LogError("SwitchUSBEndpoint[0x%02X] Trying to read an OUTPUT endpoint!", m_descriptor->bEndpointAddress);
         return Status::InvalidArgument;
@@ -186,7 +186,7 @@ Status SwitchUSBEndpoint::Read(uint8_t *outBuffer, size_t *bufferSizeInOut, u64 
 
 IUSBEndpoint::Direction SwitchUSBEndpoint::GetDirection()
 {
-    return ((m_descriptor->bEndpointAddress & USB_ENDPOINT_IN) ? USB_ENDPOINT_IN : USB_ENDPOINT_OUT);
+    return ((m_descriptor->bEndpointAddress & USB_ENDPOINT_IN) ? Direction::In : Direction::Out);
 }
 
 IUSBEndpoint::EndpointDescriptor *SwitchUSBEndpoint::GetDescriptor()

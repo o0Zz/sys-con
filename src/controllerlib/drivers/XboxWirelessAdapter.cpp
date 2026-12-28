@@ -100,7 +100,7 @@ namespace controllerlib
 
         for (uint8_t idx = 0; idx < 15; idx++)
         {
-            for (IUSBEndpoint::Direction direction : {IUSBEndpoint::USB_ENDPOINT_IN, IUSBEndpoint::USB_ENDPOINT_OUT})
+            for (IUSBEndpoint::Direction direction : {IUSBEndpoint::Direction::In, IUSBEndpoint::Direction::Out})
             {
                 IUSBEndpoint *endpoint = interface->GetEndpoint(direction, idx);
                 if (endpoint == nullptr)
@@ -121,7 +121,7 @@ namespace controllerlib
                 }
 
                 *slot = endpoint;
-                (direction == IUSBEndpoint::USB_ENDPOINT_IN ? m_inPipe : m_outPipe).push_back(endpoint);
+                (direction == IUSBEndpoint::Direction::In ? m_inPipe : m_outPipe).push_back(endpoint);
             }
         }
 

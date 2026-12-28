@@ -83,7 +83,7 @@ namespace
             m_descriptor.bEndpointAddress = 0x81;
             m_descriptor.wMaxPacketSize = 64;
 
-            auto endpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
+            auto endpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
             m_endpoint = endpointIn.get();
 
             EXPECT_CALL(*m_endpoint, Open(_)).WillRepeatedly(Return(Status::Success));
@@ -142,8 +142,8 @@ TEST(NetworkProfile, test_profile_pins_match_the_identity_mapping)
     EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], static_cast<uint8_t>(GamepadButton::B));
     EXPECT_EQ(config.buttonsPin[GamepadButton::L][0], static_cast<uint8_t>(GamepadButton::L));
     EXPECT_EQ(config.buttonsPin[GamepadButton::ZR][0], static_cast<uint8_t>(GamepadButton::ZR));
-    EXPECT_EQ(config.buttonsPin[GamepadButton::DPAD_LEFT][0], static_cast<uint8_t>(GamepadButton::DPAD_LEFT));
-    EXPECT_EQ(config.buttonsPin[GamepadButton::HOME][0], static_cast<uint8_t>(GamepadButton::HOME));
+    EXPECT_EQ(config.buttonsPin[GamepadButton::DpadLeft][0], static_cast<uint8_t>(GamepadButton::DpadLeft));
+    EXPECT_EQ(config.buttonsPin[GamepadButton::Home][0], static_cast<uint8_t>(GamepadButton::Home));
 }
 
 TEST(NetworkProfile, test_profile_clears_the_stick_deadzones)
@@ -162,12 +162,12 @@ TEST(NetworkProfile, test_pressing_a_button_reaches_the_normalized_output)
 {
     NetworkPadUnderTest pad(LoadNetworkProfile());
 
-    NormalizedButtonData data = pad.Feed(MakePacket(Bit(GamepadButton::A) | Bit(GamepadButton::DPAD_UP)));
+    NormalizedButtonData data = pad.Feed(MakePacket(Bit(GamepadButton::A) | Bit(GamepadButton::DpadUp)));
 
     EXPECT_TRUE(data.buttons[GamepadButton::A]);
-    EXPECT_TRUE(data.buttons[GamepadButton::DPAD_UP]);
+    EXPECT_TRUE(data.buttons[GamepadButton::DpadUp]);
     EXPECT_FALSE(data.buttons[GamepadButton::B]);
-    EXPECT_FALSE(data.buttons[GamepadButton::HOME]);
+    EXPECT_FALSE(data.buttons[GamepadButton::Home]);
 }
 
 TEST(NetworkProfile, test_triggers_are_digital_not_analog)

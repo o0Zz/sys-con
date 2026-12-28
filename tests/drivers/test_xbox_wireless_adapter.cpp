@@ -59,7 +59,7 @@ namespace
             return Status::Success;
         }
 
-        Direction GetDirection() override { return (m_descriptor.bEndpointAddress & 0x80) ? USB_ENDPOINT_IN : USB_ENDPOINT_OUT; }
+        Direction GetDirection() override { return (m_descriptor.bEndpointAddress & 0x80) ? Direction::In : Direction::Out; }
         EndpointDescriptor *GetDescriptor() override { return &m_descriptor; }
 
         std::vector<Bytes> writes;
@@ -123,7 +123,7 @@ namespace
         {
             if (index >= 2)
                 return nullptr;
-            return direction == IUSBEndpoint::USB_ENDPOINT_IN ? m_in[index].get() : m_out[index].get();
+            return direction == IUSBEndpoint::Direction::In ? m_in[index].get() : m_out[index].get();
         }
 
         InterfaceDescriptor *GetDescriptor() override { return &m_descriptor; }
@@ -273,7 +273,7 @@ namespace
 
             config.buttonsPin[GamepadButton::A][0] = PinId(2);
             config.buttonsPin[GamepadButton::B][0] = PinId(1);
-            config.buttonsPin[GamepadButton::HOME][0] = PinId(12);
+            config.buttonsPin[GamepadButton::Home][0] = PinId(12);
 
             adapter = std::make_unique<XboxWirelessAdapter>(std::make_unique<FakeDevice>(std::move(interfacePtr)), config,
                                                             std::make_unique<MockLogger>(), std::make_unique<MemoryFirmware>(image));
@@ -461,7 +461,7 @@ TEST(XboxWirelessAdapter, guide_button_is_acknowledged_and_reported)
     NormalizedButtonData data;
     uint16_t slot;
     ASSERT_EQ(fixture.Read(&data, &slot), Status::Success);
-    EXPECT_TRUE(data.buttons[GamepadButton::HOME]);
+    EXPECT_TRUE(data.buttons[GamepadButton::Home]);
     EXPECT_TRUE(AnyWriteContains(fixture.interface->Out(), {0x01, 0x20, 0x09, 0x09, 0x00, 0x07, 0x20, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00}));
 }
 

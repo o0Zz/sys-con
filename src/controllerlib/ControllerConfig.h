@@ -28,28 +28,28 @@ namespace controllerlib
         uint32_t rgbaValue;
     };
 
-    enum ControllerType
+    enum class ControllerType
     {
-        ControllerType_Unknown = 0,
-        ControllerType_Pro,
-        ControllerType_ProWithBattery,
-        ControllerType_Tarragon,
-        ControllerType_Snes,
-        ControllerType_PokeballPlus,
-        ControllerType_Gamecube,
-        ControllerType_3rdPartyPro,
-        ControllerType_N64,
-        ControllerType_Sega,
-        ControllerType_Nes,
-        ControllerType_Famicom,
+        Unknown = 0,
+        Pro,
+        ProWithBattery,
+        Tarragon,
+        Snes,
+        PokeballPlus,
+        Gamecube,
+        ThirdPartyPro,
+        N64,
+        Sega,
+        Nes,
+        Famicom,
         // Never read from the config: a pad becomes one when re-attached with Left/Right held, then L+R or ZL+ZR.
-        ControllerType_JoyLeft,
-        ControllerType_JoyRight
+        JoyLeft,
+        JoyRight
     };
 
     inline bool IsJoyCon(ControllerType type)
     {
-        return type == ControllerType_JoyLeft || type == ControllerType_JoyRight;
+        return type == ControllerType::JoyLeft || type == ControllerType::JoyRight;
     }
 
     struct ControllerAnalogConfig
@@ -79,8 +79,8 @@ namespace controllerlib
 
     struct ControllerComboConfig
     {
-        GamepadButton buttonSimulated{GamepadButton::NONE};
-        GamepadButton buttons[2]{GamepadButton::NONE, GamepadButton::NONE};
+        GamepadButton buttonSimulated{GamepadButton::None};
+        GamepadButton buttons[2]{GamepadButton::None, GamepadButton::None};
     };
 
     class ControllerConfig
@@ -92,7 +92,7 @@ namespace controllerlib
         uint32_t inputMaxPacketSize{0};
         uint32_t outputMaxPacketSize{0};
 
-        ControllerType controllerType{ControllerType_Pro};
+        ControllerType controllerType{ControllerType::Pro};
         // EnumArray, so these can only be indexed with an AnalogAxis, and the braced value
         // initializes every element (a plain array would set only element 0).
         AnalogPercentages analogDeadzonePercent{0};
@@ -136,9 +136,9 @@ namespace controllerlib
         {
             for (int i = 0; i < MaxCombos; i++)
             {
-                simulateCombos[i].buttonSimulated = GamepadButton::NONE;
+                simulateCombos[i].buttonSimulated = GamepadButton::None;
                 for (int j = 0; j < 2; j++)
-                    simulateCombos[i].buttons[j] = GamepadButton::NONE;
+                    simulateCombos[i].buttons[j] = GamepadButton::None;
             }
         }
     };

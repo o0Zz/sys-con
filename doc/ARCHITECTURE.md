@@ -127,7 +127,7 @@ Two consequences to be careful about:
   "unmapped" sentinel.
 - The D-pad occupies pseudo-pins above the HID button range: `DPAD_UP_BUTTON_ID` 32,
   `DPAD_DOWN_BUTTON_ID` 33, `DPAD_LEFT_BUTTON_ID` 34, `DPAD_RIGHT_BUTTON_ID` 35
-  (`PinId.h`), separate from `GamepadButton::DPAD_UP`.
+  (`PinId.h`), separate from `GamepadButton::DpadUp`.
 
 ---
 

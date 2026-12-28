@@ -22,8 +22,8 @@ namespace
 
             for (int i = 0; i < slots; i++)
             {
-                auto in = std::make_unique<NiceMock<MockUSBEndpoint>>(IUSBEndpoint::USB_ENDPOINT_IN);
-                auto out = std::make_unique<NiceMock<MockUSBEndpoint>>(IUSBEndpoint::USB_ENDPOINT_OUT);
+                auto in = std::make_unique<NiceMock<MockUSBEndpoint>>(IUSBEndpoint::Direction::In);
+                auto out = std::make_unique<NiceMock<MockUSBEndpoint>>(IUSBEndpoint::Direction::Out);
                 ON_CALL(*in, Open(_)).WillByDefault(Return(Status::Success));
                 ON_CALL(*out, Open(_)).WillByDefault(Return(Status::Success));
                 ON_CALL(*out, Write(_, _)).WillByDefault(Return(Status::Success));

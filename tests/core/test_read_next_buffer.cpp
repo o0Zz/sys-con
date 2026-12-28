@@ -58,7 +58,7 @@ TEST(ReadNextBuffer, test_read_drains_to_latest_report)
     ControllerConfig config;
     IUSBEndpoint::EndpointDescriptor desc = MakeDescriptor();
 
-    MockUSBEndpoint endpoint(IUSBEndpoint::USB_ENDPOINT_IN);
+    MockUSBEndpoint endpoint(IUSBEndpoint::Direction::In);
     EXPECT_CALL(endpoint, GetDescriptor()).WillRepeatedly(Return(&desc));
     EXPECT_CALL(endpoint, Read(_, _, _))
         .WillOnce(ReturnReport({0x42, 0x01}))               // first report
@@ -86,9 +86,9 @@ TEST(ReadNextBuffer, test_read_skips_idle_endpoint)
     ControllerConfig config;
     IUSBEndpoint::EndpointDescriptor desc = MakeDescriptor();
 
-    MockUSBEndpoint idleEndpoint(IUSBEndpoint::USB_ENDPOINT_IN);
-    MockUSBEndpoint activeEndpoint(IUSBEndpoint::USB_ENDPOINT_IN);
-    MockUSBEndpoint unusedEndpoint(IUSBEndpoint::USB_ENDPOINT_IN);
+    MockUSBEndpoint idleEndpoint(IUSBEndpoint::Direction::In);
+    MockUSBEndpoint activeEndpoint(IUSBEndpoint::Direction::In);
+    MockUSBEndpoint unusedEndpoint(IUSBEndpoint::Direction::In);
 
     EXPECT_CALL(idleEndpoint, GetDescriptor()).WillRepeatedly(Return(&desc));
     EXPECT_CALL(activeEndpoint, GetDescriptor()).WillRepeatedly(Return(&desc));
@@ -123,8 +123,8 @@ TEST(ReadNextBuffer, test_read_all_idle)
     ControllerConfig config;
     IUSBEndpoint::EndpointDescriptor desc = MakeDescriptor();
 
-    MockUSBEndpoint endpoint0(IUSBEndpoint::USB_ENDPOINT_IN);
-    MockUSBEndpoint endpoint1(IUSBEndpoint::USB_ENDPOINT_IN);
+    MockUSBEndpoint endpoint0(IUSBEndpoint::Direction::In);
+    MockUSBEndpoint endpoint1(IUSBEndpoint::Direction::In);
 
     EXPECT_CALL(endpoint0, GetDescriptor()).WillRepeatedly(Return(&desc));
     EXPECT_CALL(endpoint1, GetDescriptor()).WillRepeatedly(Return(&desc));

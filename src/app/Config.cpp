@@ -55,28 +55,28 @@ namespace syscon
             {"a", GamepadButton::A},
             {"x", GamepadButton::X},
             {"y", GamepadButton::Y},
-            {"lstick_click", GamepadButton::LSTICK_CLICK},
-            {"lstick_left", GamepadButton::LSTICK_LEFT},
-            {"lstick_right", GamepadButton::LSTICK_RIGHT},
-            {"lstick_up", GamepadButton::LSTICK_UP},
-            {"lstick_down", GamepadButton::LSTICK_DOWN},
-            {"rstick_click", GamepadButton::RSTICK_CLICK},
-            {"rstick_left", GamepadButton::RSTICK_LEFT},
-            {"rstick_right", GamepadButton::RSTICK_RIGHT},
-            {"rstick_up", GamepadButton::RSTICK_UP},
-            {"rstick_down", GamepadButton::RSTICK_DOWN},
+            {"lstick_click", GamepadButton::LeftStickClick},
+            {"lstick_left", GamepadButton::LeftStickLeft},
+            {"lstick_right", GamepadButton::LeftStickRight},
+            {"lstick_up", GamepadButton::LeftStickUp},
+            {"lstick_down", GamepadButton::LeftStickDown},
+            {"rstick_click", GamepadButton::RightStickClick},
+            {"rstick_left", GamepadButton::RightStickLeft},
+            {"rstick_right", GamepadButton::RightStickRight},
+            {"rstick_up", GamepadButton::RightStickUp},
+            {"rstick_down", GamepadButton::RightStickDown},
             {"l", GamepadButton::L},
             {"r", GamepadButton::R},
             {"zl", GamepadButton::ZL},
             {"zr", GamepadButton::ZR},
-            {"minus", GamepadButton::MINUS},
-            {"plus", GamepadButton::PLUS},
-            {"dpad_up", GamepadButton::DPAD_UP},
-            {"dpad_right", GamepadButton::DPAD_RIGHT},
-            {"dpad_down", GamepadButton::DPAD_DOWN},
-            {"dpad_left", GamepadButton::DPAD_LEFT},
-            {"capture", GamepadButton::CAPTURE},
-            {"home", GamepadButton::HOME},
+            {"minus", GamepadButton::Minus},
+            {"plus", GamepadButton::Plus},
+            {"dpad_up", GamepadButton::DpadUp},
+            {"dpad_right", GamepadButton::DpadRight},
+            {"dpad_down", GamepadButton::DpadDown},
+            {"dpad_left", GamepadButton::DpadLeft},
+            {"capture", GamepadButton::Capture},
+            {"home", GamepadButton::Home},
         };
 
         GamepadButton ParseButton(const char *name)
@@ -89,7 +89,7 @@ namespace syscon
                     return entry.button;
             }
 
-            return GamepadButton::NONE;
+            return GamepadButton::None;
         }
 
         RGBAColor ParseColor(const char *value)
@@ -160,7 +160,7 @@ namespace syscon
         // One or two buttons; an unused second button stays NONE.
         bool ParseHotKey(const char *value, GamepadButton hotkeys[2])
         {
-            hotkeys[0] = hotkeys[1] = GamepadButton::NONE;
+            hotkeys[0] = hotkeys[1] = GamepadButton::None;
 
             char *context;
             char *tok = strtok_r(const_cast<char *>(value), "+", &context);
@@ -171,13 +171,13 @@ namespace syscon
                     break;
 
                 hotkeys[i] = ParseButton(tok);
-                if (hotkeys[i] == GamepadButton::NONE)
+                if (hotkeys[i] == GamepadButton::None)
                     return false;
 
                 tok = strtok_r(nullptr, "+", &context);
             }
 
-            return hotkeys[0] != GamepadButton::NONE && tok == nullptr;
+            return hotkeys[0] != GamepadButton::None && tok == nullptr;
         }
 
         /*
@@ -189,12 +189,12 @@ namespace syscon
         {
             auto &combos = config->simulateCombos;
             int slot = 0;
-            while (slot < MaxCombos && combos[slot].buttonSimulated != GamepadButton::NONE && combos[slot].buttonSimulated != simulated)
+            while (slot < MaxCombos && combos[slot].buttonSimulated != GamepadButton::None && combos[slot].buttonSimulated != simulated)
                 slot++;
 
             if (value[0] == '\0')
             {
-                if (slot == MaxCombos || combos[slot].buttonSimulated == GamepadButton::NONE)
+                if (slot == MaxCombos || combos[slot].buttonSimulated == GamepadButton::None)
                     return;
 
                 for (int i = slot; i + 1 < MaxCombos; i++)
@@ -273,7 +273,7 @@ namespace syscon
             for (int i = 0; i < MaxPinsPerButton; i++)
                 button_pin[i] = PinId{};
             if (source != nullptr)
-                *source = GamepadButton::NONE;
+                *source = GamepadButton::None;
 
             while (tok != nullptr)
             {
@@ -295,7 +295,7 @@ namespace syscon
                 {
                     // Axes are matched first, so X and Y name the axes here, never the buttons.
                     const GamepadButton button = ParseButton(tok);
-                    if (source != nullptr && button != GamepadButton::NONE && !IsStickDirection(button))
+                    if (source != nullptr && button != GamepadButton::None && !IsStickDirection(button))
                         *source = button;
                     else
                         LogError("Invalid button/axis: %s (Ignoring it) !", tok);
@@ -310,17 +310,17 @@ namespace syscon
             std::string_view name;
             ControllerType type;
         } ControllerTypeNames[] = {
-            {"prowithbattery", ControllerType_ProWithBattery},
-            {"tarragon", ControllerType_Tarragon},
-            {"snes", ControllerType_Snes},
-            {"pokeballplus", ControllerType_PokeballPlus},
-            {"gamecube", ControllerType_Gamecube},
-            {"pro", ControllerType_Pro},
-            {"3rdpartypro", ControllerType_3rdPartyPro},
-            {"n64", ControllerType_N64},
-            {"sega", ControllerType_Sega},
-            {"nes", ControllerType_Nes},
-            {"famicom", ControllerType_Famicom},
+            {"prowithbattery", ControllerType::ProWithBattery},
+            {"tarragon", ControllerType::Tarragon},
+            {"snes", ControllerType::Snes},
+            {"pokeballplus", ControllerType::PokeballPlus},
+            {"gamecube", ControllerType::Gamecube},
+            {"pro", ControllerType::Pro},
+            {"3rdpartypro", ControllerType::ThirdPartyPro},
+            {"n64", ControllerType::N64},
+            {"sega", ControllerType::Sega},
+            {"nes", ControllerType::Nes},
+            {"famicom", ControllerType::Famicom},
         };
 
         ControllerType ParseControllerType(const char *value)
@@ -333,7 +333,7 @@ namespace syscon
                     return entry.type;
             }
 
-            return ControllerType_Unknown;
+            return ControllerType::Unknown;
         }
 
         // "none" is the explicit way to say no preset, which is what an Ultrahand option can write.
@@ -445,7 +445,7 @@ namespace syscon
             section->found = true;
 
             GamepadButton buttonId = ParseButton(nameStr.c_str());
-            if (buttonId != GamepadButton::NONE)
+            if (buttonId != GamepadButton::None)
             {
                 section->controller->buttonsAnalogUsed = true;
                 GamepadButton *source = IsStickDirection(buttonId) ? &section->controller->stickSource[buttonId] : nullptr;
@@ -464,7 +464,7 @@ namespace syscon
             else if (nameStr.starts_with("simulate_"))
             {
                 GamepadButton btn = ParseButton(nameStr.substr(9).c_str());
-                if (btn != GamepadButton::NONE && btn < GamepadButton::COUNT)
+                if (btn != GamepadButton::None && btn < GamepadButton::Count)
                     SetCombo(section->controller, btn, value);
                 else
                     LogError("Unknown key: %s, continue anyway ...", nameStr.c_str());

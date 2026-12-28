@@ -10,10 +10,10 @@ namespace controllerlib
     constexpr size_t HidReportBufferSize = 512;
 
     // What a driver can do beyond reporting buttons and axes. Queried through IController::Support().
-    enum ControllerFeature : uint8_t
+    enum class ControllerFeature : uint8_t
     {
-        SUPPORTS_RUMBLE,
-        SUPPORTS_MOTION,
+        Rumble,
+        Motion,
     };
 
     /*

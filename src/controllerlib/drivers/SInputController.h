@@ -114,7 +114,7 @@ namespace controllerlib
 
         bool Support(ControllerFeature feature) const override
         {
-            return feature == SUPPORTS_RUMBLE || (feature == SUPPORTS_MOTION && m_motion_supported);
+            return feature == ControllerFeature::Rumble || (feature == ControllerFeature::Motion && m_motion_supported);
         }
 
         virtual Status SetRumble(uint16_t input_idx, const RumbleValue &rumble) override;

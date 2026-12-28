@@ -28,7 +28,7 @@ namespace syscon
         {
             m_devices[i] = {};
 
-            LogDebug("HdlsGamepadHandler[%04x-%04x] Initializing HDL device idx: %d (Controller type: %d) ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), i, m_controller->GetConfig().controllerType);
+            LogDebug("HdlsGamepadHandler[%04x-%04x] Initializing HDL device idx: %d (Controller type: %d) ...", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), i, static_cast<int>(m_controller->GetConfig().controllerType));
 
             m_devices[i].state.battery_level = 4; // Set battery charge to full.
             m_devices[i].state.analog_stick_l.x = 0;

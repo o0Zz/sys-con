@@ -67,7 +67,7 @@ namespace controllerlib
 
             for (uint8_t idx = 0; idx < 15; idx++)
             {
-                IUSBEndpoint *inEndpoint = interface->GetEndpoint(IUSBEndpoint::USB_ENDPOINT_IN, idx);
+                IUSBEndpoint *inEndpoint = interface->GetEndpoint(IUSBEndpoint::Direction::In, idx);
                 if (inEndpoint == NULL)
                     continue;
 
@@ -83,7 +83,7 @@ namespace controllerlib
 
             for (uint8_t idx = 0; idx < 15; idx++)
             {
-                IUSBEndpoint *outEndpoint = interface->GetEndpoint(IUSBEndpoint::USB_ENDPOINT_OUT, idx);
+                IUSBEndpoint *outEndpoint = interface->GetEndpoint(IUSBEndpoint::Direction::Out, idx);
                 if (outEndpoint == NULL)
                     continue;
 
@@ -364,7 +364,7 @@ namespace controllerlib
         for (GamepadButton direction : AllStickDirections)
         {
             const GamepadButton source = GetConfig().stickSource[direction];
-            if (source != GamepadButton::NONE)
+            if (source != GamepadButton::None)
                 sourceTravel[direction] = ButtonTravel(source, rawData);
         }
 
@@ -375,14 +375,14 @@ namespace controllerlib
         // flips it for the Switch. So UP writes a negative value, for a bound axis and a pin alike.
         StickButton sticks_list[] = {
             // button value_addr, sign
-            StickButton(GamepadButton::LSTICK_LEFT, &normalData->sticks[0].axis_x, -1.0f),
-            StickButton(GamepadButton::LSTICK_RIGHT, &normalData->sticks[0].axis_x, +1.0f),
-            StickButton(GamepadButton::LSTICK_UP, &normalData->sticks[0].axis_y, -1.0f),
-            StickButton(GamepadButton::LSTICK_DOWN, &normalData->sticks[0].axis_y, +1.0f),
-            StickButton(GamepadButton::RSTICK_LEFT, &normalData->sticks[1].axis_x, -1.0f),
-            StickButton(GamepadButton::RSTICK_RIGHT, &normalData->sticks[1].axis_x, +1.0f),
-            StickButton(GamepadButton::RSTICK_UP, &normalData->sticks[1].axis_y, -1.0f),
-            StickButton(GamepadButton::RSTICK_DOWN, &normalData->sticks[1].axis_y, +1.0f),
+            StickButton(GamepadButton::LeftStickLeft, &normalData->sticks[0].axis_x, -1.0f),
+            StickButton(GamepadButton::LeftStickRight, &normalData->sticks[0].axis_x, +1.0f),
+            StickButton(GamepadButton::LeftStickUp, &normalData->sticks[0].axis_y, -1.0f),
+            StickButton(GamepadButton::LeftStickDown, &normalData->sticks[0].axis_y, +1.0f),
+            StickButton(GamepadButton::RightStickLeft, &normalData->sticks[1].axis_x, -1.0f),
+            StickButton(GamepadButton::RightStickRight, &normalData->sticks[1].axis_x, +1.0f),
+            StickButton(GamepadButton::RightStickUp, &normalData->sticks[1].axis_y, -1.0f),
+            StickButton(GamepadButton::RightStickDown, &normalData->sticks[1].axis_y, +1.0f),
         };
 
         for (auto &&stick : sticks_list)
@@ -411,17 +411,17 @@ namespace controllerlib
         for (GamepadButton direction : AllStickDirections)
         {
             const GamepadButton source = GetConfig().stickSource[direction];
-            if (source != GamepadButton::NONE)
+            if (source != GamepadButton::None)
                 normalData->buttons[source] = false;
         }
 
         for (int i = 0; i < MaxCombos; i++)
         {
             const ControllerComboConfig *combo = &GetConfig().simulateCombos[i];
-            if (combo->buttonSimulated == GamepadButton::NONE)
+            if (combo->buttonSimulated == GamepadButton::None)
                 break; // Stop at the first empty combo
 
-            const bool single = combo->buttons[1] == GamepadButton::NONE;
+            const bool single = combo->buttons[1] == GamepadButton::None;
             if (normalData->buttons[combo->buttons[0]] && (single || normalData->buttons[combo->buttons[1]]))
             {
                 normalData->buttons[combo->buttonSimulated] = true;

@@ -338,7 +338,7 @@ namespace syscon
 
     IUSBEndpoint::Direction UdpEndpoint::GetDirection()
     {
-        return USB_ENDPOINT_IN;
+        return Direction::In;
     }
 
     IUSBEndpoint::EndpointDescriptor *UdpEndpoint::GetDescriptor()
@@ -398,7 +398,7 @@ namespace syscon
 
     IUSBEndpoint *UdpInterface::GetEndpoint(IUSBEndpoint::Direction direction, uint8_t index)
     {
-        if (direction == IUSBEndpoint::USB_ENDPOINT_IN && index == 0)
+        if (direction == IUSBEndpoint::Direction::In && index == 0)
             return m_in_endpoint.get();
 
         return nullptr;

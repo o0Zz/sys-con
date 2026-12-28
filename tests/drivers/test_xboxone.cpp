@@ -19,8 +19,8 @@ TEST(Controller, test_xboxone_unknown_controller_init)
 {
     ControllerConfig config;
 
-    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
-    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_OUT);
+    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
     EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
     EXPECT_CALL(*mockUSBEndpointOut, Open).WillOnce(testing::Return(Status::Success));
 
@@ -37,8 +37,8 @@ TEST(Controller, test_xboxone_pdp_controller_init)
 {
     ControllerConfig config;
 
-    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
-    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_OUT);
+    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
     EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
     EXPECT_CALL(*mockUSBEndpointOut, Open).WillOnce(testing::Return(Status::Success));
 
@@ -68,8 +68,8 @@ TEST(Controller, test_xboxone_s_init)
 {
     ControllerConfig config;
 
-    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
-    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_OUT);
+    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
     EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
     EXPECT_CALL(*mockUSBEndpointOut, Open).WillOnce(testing::Return(Status::Success));
 

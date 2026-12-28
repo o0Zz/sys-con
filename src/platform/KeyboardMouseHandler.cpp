@@ -106,7 +106,7 @@ namespace syscon
         }
 
         for (uint8_t idx = 0; idx < SwitchUSBInterface::MaxEndpoints && m_endpoint == nullptr; idx++)
-            m_endpoint = interface->GetEndpoint(IUSBEndpoint::USB_ENDPOINT_IN, idx);
+            m_endpoint = interface->GetEndpoint(IUSBEndpoint::Direction::In, idx);
 
         if (m_endpoint == nullptr)
         {

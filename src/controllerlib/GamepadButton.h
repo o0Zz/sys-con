@@ -15,46 +15,46 @@ namespace controllerlib
 
         This is deliberately distinct from a physical pin (see PinId): a driver reports pins, a
         host's configuration maps pins onto these, and only these leave the library. Scoping the
-        enum also keeps NONE, X, A, B, Y, L, R, ZL, ZR, MINUS, PLUS, HOME, CAPTURE and COUNT out
+        enum also keeps None, X, A, B, Y, L, R, ZL, ZR, Minus, Plus, Home, Capture and Count out
         of the global namespace of every translation unit that includes IController.h.
     */
     enum class GamepadButton : uint8_t
     {
-        NONE = 0,
+        None = 0,
         X,
         A,
         B,
         Y,
-        LSTICK_CLICK,
-        LSTICK_LEFT,
-        LSTICK_RIGHT,
-        LSTICK_UP,
-        LSTICK_DOWN,
-        RSTICK_CLICK,
-        RSTICK_LEFT,
-        RSTICK_RIGHT,
-        RSTICK_UP,
-        RSTICK_DOWN,
+        LeftStickClick,
+        LeftStickLeft,
+        LeftStickRight,
+        LeftStickUp,
+        LeftStickDown,
+        RightStickClick,
+        RightStickLeft,
+        RightStickRight,
+        RightStickUp,
+        RightStickDown,
         L,
         R,
         ZL,
         ZR,
-        MINUS,
-        PLUS,
-        DPAD_UP,
-        DPAD_RIGHT,
-        DPAD_DOWN,
-        DPAD_LEFT,
-        CAPTURE,
-        HOME,
+        Minus,
+        Plus,
+        DpadUp,
+        DpadRight,
+        DpadDown,
+        DpadLeft,
+        Capture,
+        Home,
 
-        COUNT
+        Count
     };
 
-    inline constexpr std::size_t GamepadButtonCount = static_cast<std::size_t>(GamepadButton::COUNT);
+    inline constexpr std::size_t GamepadButtonCount = static_cast<std::size_t>(GamepadButton::Count);
 
     /*
-        The buttons that are mapped straight from a pin, i.e. everything except NONE and the
+        The buttons that are mapped straight from a pin, i.e. everything except None and the
         eight stick directions (those are derived from analog axes instead, see
         InputNormalizer/MapRawInputToNormalized).
     */
@@ -63,31 +63,31 @@ namespace controllerlib
         GamepadButton::A,
         GamepadButton::B,
         GamepadButton::Y,
-        GamepadButton::LSTICK_CLICK,
-        GamepadButton::RSTICK_CLICK,
+        GamepadButton::LeftStickClick,
+        GamepadButton::RightStickClick,
         GamepadButton::L,
         GamepadButton::R,
         GamepadButton::ZL,
         GamepadButton::ZR,
-        GamepadButton::MINUS,
-        GamepadButton::PLUS,
-        GamepadButton::CAPTURE,
-        GamepadButton::HOME,
-        GamepadButton::DPAD_UP,
-        GamepadButton::DPAD_DOWN,
-        GamepadButton::DPAD_RIGHT,
-        GamepadButton::DPAD_LEFT,
+        GamepadButton::Minus,
+        GamepadButton::Plus,
+        GamepadButton::Capture,
+        GamepadButton::Home,
+        GamepadButton::DpadUp,
+        GamepadButton::DpadDown,
+        GamepadButton::DpadRight,
+        GamepadButton::DpadLeft,
     };
 
     inline constexpr std::array<GamepadButton, 8> AllStickDirections{
-        GamepadButton::LSTICK_LEFT,
-        GamepadButton::LSTICK_RIGHT,
-        GamepadButton::LSTICK_UP,
-        GamepadButton::LSTICK_DOWN,
-        GamepadButton::RSTICK_LEFT,
-        GamepadButton::RSTICK_RIGHT,
-        GamepadButton::RSTICK_UP,
-        GamepadButton::RSTICK_DOWN,
+        GamepadButton::LeftStickLeft,
+        GamepadButton::LeftStickRight,
+        GamepadButton::LeftStickUp,
+        GamepadButton::LeftStickDown,
+        GamepadButton::RightStickLeft,
+        GamepadButton::RightStickRight,
+        GamepadButton::RightStickUp,
+        GamepadButton::RightStickDown,
     };
 
     inline constexpr bool IsStickDirection(GamepadButton button)
@@ -104,5 +104,5 @@ namespace controllerlib
     static_assert(GamepadButtonCount == 27, "GamepadButton gained or lost a value; check AllDigitalButtons too");
     static_assert(sizeof(GamepadButtonStates) == 27, "GamepadButtonStates should be exactly one bool per button");
     static_assert(AllDigitalButtons.size() == GamepadButtonCount - 1 - 8,
-                  "AllDigitalButtons should cover every button except NONE and the 8 stick directions");
+                  "AllDigitalButtons should cover every button except None and the 8 stick directions");
 } // namespace controllerlib

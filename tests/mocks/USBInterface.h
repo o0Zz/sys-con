@@ -19,11 +19,11 @@ public:
 
     controllerlib::IUSBEndpoint *GetEndpoint(controllerlib::IUSBEndpoint::Direction direction, uint8_t index) override
     {
-        if (direction == controllerlib::IUSBEndpoint::USB_ENDPOINT_IN && index == 0)
+        if (direction == controllerlib::IUSBEndpoint::Direction::In && index == 0)
         {
             return m_inEndpoint.get();
         }
-        else if (direction == controllerlib::IUSBEndpoint::USB_ENDPOINT_OUT && index == 0)
+        else if (direction == controllerlib::IUSBEndpoint::Direction::Out && index == 0)
         {
             return m_outEndpoint.get();
         }

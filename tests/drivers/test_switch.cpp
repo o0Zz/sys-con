@@ -18,8 +18,8 @@ namespace
 {
     std::unique_ptr<SwitchController> MakeInitializedController(const ControllerConfig &config, MockUSBEndpoint **outEndpoint)
     {
-        auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
-        auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_OUT);
+        auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+        auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
         *outEndpoint = mockUSBEndpointOut.get();
 
         EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
@@ -76,7 +76,7 @@ TEST(Controller, test_switch_imu_newest_sample_in_sdl_frame)
 
     EXPECT_EQ(controller.ParseData(buffer, sizeof(buffer), &rawData, &input_idx), Status::Success);
 
-    EXPECT_TRUE(controller.Support(SUPPORTS_MOTION));
+    EXPECT_TRUE(controller.Support(ControllerFeature::Motion));
     EXPECT_FLOAT_EQ(rawData.motion.accel[0], 0.0f);
     EXPECT_FLOAT_EQ(rawData.motion.accel[1], StandardGravity);
     EXPECT_FLOAT_EQ(rawData.motion.accel[2], 0.0f);
@@ -99,8 +99,8 @@ TEST(Controller, test_switch_init_handshake_writes_before_reading)
 {
     ControllerConfig config;
 
-    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
-    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_OUT);
+    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
     EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
     EXPECT_CALL(*mockUSBEndpointOut, Open).WillOnce(testing::Return(Status::Success));
 
@@ -156,7 +156,7 @@ TEST(Controller, test_switch_rumble_full_scale)
     MockUSBEndpoint *outEndpoint = nullptr;
     auto controller = MakeInitializedController(config, &outEndpoint);
 
-    EXPECT_TRUE(controller->Support(SUPPORTS_RUMBLE));
+    EXPECT_TRUE(controller->Support(ControllerFeature::Rumble));
 
     // Report 0x10, packet counter, then four bytes per actuator, left first. Both bands at full
     // scale on the default frequencies is the documented 00 C9 40 72, idle is 00 01 40 40.

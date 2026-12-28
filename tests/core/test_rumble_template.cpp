@@ -38,8 +38,8 @@ namespace
 
     std::unique_ptr<TemplateController> MakeController(const ControllerConfig &config, MockUSBEndpoint **outEndpoint)
     {
-        auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
-        auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_OUT);
+        auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+        auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
         *outEndpoint = mockUSBEndpointOut.get();
         EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
         EXPECT_CALL(*mockUSBEndpointOut, Open).WillOnce(testing::Return(Status::Success));
@@ -215,7 +215,7 @@ TEST(RumbleTemplate, test_controller_without_template_has_no_rumble)
     ControllerConfig config;
     TemplateController controller(std::make_unique<MockDevice>(), config, std::make_unique<MockLogger>());
 
-    EXPECT_FALSE(controller.Support(SUPPORTS_RUMBLE));
+    EXPECT_FALSE(controller.Support(ControllerFeature::Rumble));
     EXPECT_EQ(controller.SetRumble(0, RumbleValue{.left = {.amp_low = 1.0f, .amp_high = 1.0f}}), Status::NotImplemented);
 }
 
@@ -224,7 +224,7 @@ TEST(RumbleTemplate, test_controller_writes_the_template)
     MockUSBEndpoint *outEndpoint = nullptr;
     auto controller = MakeController(ConfigWithTemplate("00 08 00 LL RR 00 00 00"), &outEndpoint);
 
-    EXPECT_TRUE(controller->Support(SUPPORTS_RUMBLE));
+    EXPECT_TRUE(controller->Support(ControllerFeature::Rumble));
 
     uint8_t expected[]{0x00, 0x08, 0x00, 0xff, 0x7f, 0x00, 0x00, 0x00};
     EXPECT_CALL(*outEndpoint, Write(BufferMatches(expected, sizeof(expected)), sizeof(expected)))
@@ -254,6 +254,6 @@ TEST(RumbleTemplate, test_controller_without_output_endpoint)
     TemplateController controller(std::make_unique<MockDevice>(), config, std::make_unique<MockLogger>());
 
     // A template is not a motor: without somewhere to send it, the pad has no rumble.
-    EXPECT_FALSE(controller.Support(SUPPORTS_RUMBLE));
+    EXPECT_FALSE(controller.Support(ControllerFeature::Rumble));
     EXPECT_EQ(controller.SetRumble(0, RumbleValue{.left = {.amp_low = 1.0f, .amp_high = 1.0f}}), Status::InvalidIndex);
 }

@@ -39,11 +39,11 @@ namespace controllerlib
         uint8_t buffer[HidReportBufferSize];
         uint16_t size = sizeof(buffer);
 
-        result = m_interfaces[0]->ControlTransferOutput((uint8_t)IUSBEndpoint::USB_ENDPOINT_OUT | 0x20 | (uint8_t)USB_RECIPIENT_INTERFACE, UsbRequestSetIdle, 0, m_interfaces[0]->GetDescriptor()->bInterfaceNumber, nullptr, 0);
+        result = m_interfaces[0]->ControlTransferOutput((uint8_t)IUSBEndpoint::Direction::Out | 0x20 | (uint8_t)USB_RECIPIENT_INTERFACE, UsbRequestSetIdle, 0, m_interfaces[0]->GetDescriptor()->bInterfaceNumber, nullptr, 0);
         if (result != Status::Success)
             m_logger->Log(LogLevel::Error, "GenericHIDController[%04x-%04x] SET_IDLE failed, continue anyway ...", m_device->GetVendor(), m_device->GetProduct());
 
-        result = m_interfaces[0]->ControlTransferInput((uint8_t)IUSBEndpoint::USB_ENDPOINT_IN | (uint8_t)USB_RECIPIENT_INTERFACE, UsbRequestGetDescriptor, (UsbDescriptorTypeReport << 8), m_interfaces[0]->GetDescriptor()->bInterfaceNumber, buffer, &size);
+        result = m_interfaces[0]->ControlTransferInput((uint8_t)IUSBEndpoint::Direction::In | (uint8_t)USB_RECIPIENT_INTERFACE, UsbRequestGetDescriptor, (UsbDescriptorTypeReport << 8), m_interfaces[0]->GetDescriptor()->bInterfaceNumber, buffer, &size);
         if (result != Status::Success)
         {
             m_logger->Log(LogLevel::Error, "GenericHIDController[%04x-%04x] Failed to get HID report descriptor", m_device->GetVendor(), m_device->GetProduct());
@@ -67,7 +67,7 @@ namespace controllerlib
         }
 
         // Motors off, the report Linux's hid-betopff sends at init; #140 reports Betop pads need it.
-        if (Support(SUPPORTS_RUMBLE) && SetRumble(0, RumbleValue{}) != Status::Success)
+        if (Support(ControllerFeature::Rumble) && SetRumble(0, RumbleValue{}) != Status::Success)
             m_logger->Log(LogLevel::Warning, "GenericHIDController[%04x-%04x] Rumble off report failed", m_device->GetVendor(), m_device->GetProduct());
 
         m_logger->Log(LogLevel::Info, "GenericHIDController[%04x-%04x] USB joystick successfully opened (%d inputs detected) !", m_device->GetVendor(), m_device->GetProduct(), GetInputCount());

@@ -22,20 +22,20 @@ namespace syscon
             {GamepadButton::A, HidNpadButton_A},
             {GamepadButton::B, HidNpadButton_B},
             {GamepadButton::Y, HidNpadButton_Y},
-            {GamepadButton::LSTICK_CLICK, HidNpadButton_StickL},
-            {GamepadButton::RSTICK_CLICK, HidNpadButton_StickR},
+            {GamepadButton::LeftStickClick, HidNpadButton_StickL},
+            {GamepadButton::RightStickClick, HidNpadButton_StickR},
             {GamepadButton::L, HidNpadButton_L},
             {GamepadButton::R, HidNpadButton_R},
             {GamepadButton::ZL, HidNpadButton_ZL},
             {GamepadButton::ZR, HidNpadButton_ZR},
-            {GamepadButton::MINUS, HidNpadButton_Minus},
-            {GamepadButton::PLUS, HidNpadButton_Plus},
-            {GamepadButton::DPAD_UP, HidNpadButton_Up},
-            {GamepadButton::DPAD_RIGHT, HidNpadButton_Right},
-            {GamepadButton::DPAD_DOWN, HidNpadButton_Down},
-            {GamepadButton::DPAD_LEFT, HidNpadButton_Left},
-            {GamepadButton::CAPTURE, HiddbgNpadButton_Capture},
-            {GamepadButton::HOME, HiddbgNpadButton_Home},
+            {GamepadButton::Minus, HidNpadButton_Minus},
+            {GamepadButton::Plus, HidNpadButton_Plus},
+            {GamepadButton::DpadUp, HidNpadButton_Up},
+            {GamepadButton::DpadRight, HidNpadButton_Right},
+            {GamepadButton::DpadDown, HidNpadButton_Down},
+            {GamepadButton::DpadLeft, HidNpadButton_Left},
+            {GamepadButton::Capture, HiddbgNpadButton_Capture},
+            {GamepadButton::Home, HiddbgNpadButton_Home},
         };
 
         // Half the stick's travel, so a resting stick never turns L+R into a Joy-Con chord.
@@ -56,9 +56,9 @@ namespace syscon
         bool ChordJoyCon(const PadState &state, ControllerType *type_out)
         {
             if ((state.buttons & HidNpadButton_Left) || state.analog_stick_l.x < -ChordStickThreshold)
-                *type_out = ControllerType_JoyLeft;
+                *type_out = ControllerType::JoyLeft;
             else if ((state.buttons & HidNpadButton_Right) || state.analog_stick_l.x > ChordStickThreshold)
-                *type_out = ControllerType_JoyRight;
+                *type_out = ControllerType::JoyRight;
             else
                 return false;
             return true;
@@ -94,7 +94,7 @@ namespace syscon
                 {HidNpadButton_Y, HidNpadButton_Down, HidNpadButton_B},
             };
 
-            const bool left = side == ControllerType_JoyLeft;
+            const bool left = side == ControllerType::JoyLeft;
 
             PadState joycon = pad;
             joycon.buttons = pad.buttons & (HiddbgNpadButton_Home | HiddbgNpadButton_Capture);
@@ -328,7 +328,7 @@ namespace syscon
         ConvertAxisToSwitchAxis(buttonData.sticks[0].axis_x, buttonData.sticks[0].axis_y, &state.analog_stick_l.x, &state.analog_stick_l.y);
         ConvertAxisToSwitchAxis(buttonData.sticks[1].axis_x, buttonData.sticks[1].axis_y, &state.analog_stick_r.x, &state.analog_stick_r.y);
 
-        state.has_motion = m_controller->Support(SUPPORTS_MOTION);
+        state.has_motion = m_controller->Support(ControllerFeature::Motion);
         if (state.has_motion)
             ConvertMotionToSwitchMotion(buttonData.motion, &state.acceleration, &state.angular_velocity);
 
@@ -346,7 +346,7 @@ namespace syscon
 
         if (m_inputs[input_idx].reattach)
         {
-            LogInfo("GamepadHandler[%04x-%04x] Re-attaching controller on idx: %d as type %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, m_inputs[input_idx].attach_type);
+            LogInfo("GamepadHandler[%04x-%04x] Re-attaching controller on idx: %d as type %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, static_cast<int>(m_inputs[input_idx].attach_type));
             AttachController(input_idx);
             m_inputs[input_idx].reattach = false;
         }
@@ -422,19 +422,19 @@ namespace syscon
             ControllerType type;
             u8 device_type;
         } DeviceTypes[] = {
-            {ControllerType_ProWithBattery, HidDeviceType_FullKey3},
-            {ControllerType_Tarragon, HidDeviceType_FullKey6},
-            {ControllerType_Snes, HidDeviceType_Lucia},
-            {ControllerType_PokeballPlus, HidDeviceType_Palma},
-            {ControllerType_Gamecube, HidDeviceType_FullKey13},
-            {ControllerType_Pro, HidDeviceType_FullKey15},
-            {ControllerType_3rdPartyPro, HidDeviceType_System19},
-            {ControllerType_N64, HidDeviceType_Lagon},
-            {ControllerType_Sega, HidDeviceType_Lager},
-            {ControllerType_Nes, HidDeviceType_LarkNesLeft},
-            {ControllerType_Famicom, HidDeviceType_LarkHvcLeft},
-            {ControllerType_JoyLeft, HidDeviceType_JoyLeft2},
-            {ControllerType_JoyRight, HidDeviceType_JoyRight1},
+            {ControllerType::ProWithBattery, HidDeviceType_FullKey3},
+            {ControllerType::Tarragon, HidDeviceType_FullKey6},
+            {ControllerType::Snes, HidDeviceType_Lucia},
+            {ControllerType::PokeballPlus, HidDeviceType_Palma},
+            {ControllerType::Gamecube, HidDeviceType_FullKey13},
+            {ControllerType::Pro, HidDeviceType_FullKey15},
+            {ControllerType::ThirdPartyPro, HidDeviceType_System19},
+            {ControllerType::N64, HidDeviceType_Lagon},
+            {ControllerType::Sega, HidDeviceType_Lager},
+            {ControllerType::Nes, HidDeviceType_LarkNesLeft},
+            {ControllerType::Famicom, HidDeviceType_LarkHvcLeft},
+            {ControllerType::JoyLeft, HidDeviceType_JoyLeft2},
+            {ControllerType::JoyRight, HidDeviceType_JoyRight1},
         };
 
         for (const auto &entry : DeviceTypes)

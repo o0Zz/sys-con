@@ -152,7 +152,7 @@ IUSBEndpoint *SwitchUSBInterface::GetEndpoint(IUSBEndpoint::Direction direction,
     if (index >= MaxEndpoints)
         return NULL;
 
-    if (direction == IUSBEndpoint::USB_ENDPOINT_IN)
+    if (direction == IUSBEndpoint::Direction::In)
         return m_in_endpoints[index].get();
     else
         return m_out_endpoints[index].get();

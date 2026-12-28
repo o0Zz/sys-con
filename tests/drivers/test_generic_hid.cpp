@@ -36,7 +36,7 @@ namespace
     // A pad with an IN endpoint only, so output reports can only go through the control pipe.
     std::unique_ptr<GenericHIDController> MakePad(const ControllerConfig &config, NiceMock<MockUSBInterface> **interfaceOut)
     {
-        auto in = std::make_unique<NiceMock<MockUSBEndpoint>>(IUSBEndpoint::USB_ENDPOINT_IN);
+        auto in = std::make_unique<NiceMock<MockUSBEndpoint>>(IUSBEndpoint::Direction::In);
         ON_CALL(*in, Open(_)).WillByDefault(Return(Status::Success));
 
         auto interface = std::make_unique<NiceMock<MockUSBInterface>>(std::move(in), nullptr);
@@ -83,5 +83,5 @@ TEST(GenericHid, test_pad_without_template_sends_no_output_report)
     EXPECT_CALL(*interface, ControlTransferOutput(_, 0x09, _, _, _, _)).Times(0);
 
     ASSERT_EQ(pad->Initialize(), Status::Success);
-    EXPECT_FALSE(pad->Support(SUPPORTS_RUMBLE));
+    EXPECT_FALSE(pad->Support(ControllerFeature::Rumble));
 }

@@ -15,7 +15,7 @@ namespace syscon
         bool reattach = false;
         bool connected = false;
         // What the next attach creates: the configured type, or a Joy-Con picked by the re-attach chord.
-        controllerlib::ControllerType attach_type = controllerlib::ControllerType_Pro;
+        controllerlib::ControllerType attach_type = controllerlib::ControllerType::Pro;
     };
 
     // Base class for HdlsGamepadHandler (hiddbg) and MitmGamepadHandler (mitm).

@@ -175,7 +175,7 @@ TEST(Controller, test_sinput_motion_is_off_until_the_features_reply)
 
     EXPECT_EQ(controller.ParseData(report.Bytes(), Report::Size, &rawData, &input_idx), Status::Success);
 
-    EXPECT_FALSE(controller.Support(SUPPORTS_MOTION));
+    EXPECT_FALSE(controller.Support(ControllerFeature::Motion));
     EXPECT_FLOAT_EQ(rawData.motion.accel[1], 0.0f);
 }
 
@@ -186,7 +186,7 @@ TEST(Controller, test_sinput_motion_scaled_by_reported_ranges)
     SInputController controller = MakeController();
 
     FeedFeaturesReply(controller, SInputFeatureAccelerometer | SInputFeatureGyroscope, 8, 2000);
-    EXPECT_TRUE(controller.Support(SUPPORTS_MOTION));
+    EXPECT_TRUE(controller.Support(ControllerFeature::Motion));
 
     Report report;
     report.Data()->accel_z = 4096; // 1 g at +/-8 g full scale
@@ -208,7 +208,7 @@ TEST(Controller, test_sinput_features_without_imu_keep_motion_off)
 
     FeedFeaturesReply(controller, 0x01, 8, 2000);
 
-    EXPECT_FALSE(controller.Support(SUPPORTS_MOTION));
+    EXPECT_FALSE(controller.Support(ControllerFeature::Motion));
 }
 
 TEST(Controller, test_sinput_rejects_truncated_report)
@@ -227,8 +227,8 @@ TEST(Controller, test_sinput_rumble)
 {
     ControllerConfig config;
 
-    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
-    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_OUT);
+    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
     EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
     EXPECT_CALL(*mockUSBEndpointOut, Open).WillOnce(testing::Return(Status::Success));
 
@@ -267,8 +267,8 @@ TEST(Controller, test_sinput_rumble)
     SInputController controller(std::make_unique<MockDevice>(0x2e8a, 0x10c6, std::make_unique<MockUSBInterface>(std::move(mockUSBEndpointIn), std::move(mockUSBEndpointOut))), config, std::make_unique<MockLogger>());
 
     EXPECT_EQ(controller.Initialize(), Status::Success);
-    EXPECT_TRUE(controller.Support(SUPPORTS_RUMBLE));
-    EXPECT_TRUE(controller.Support(SUPPORTS_MOTION));
+    EXPECT_TRUE(controller.Support(ControllerFeature::Rumble));
+    EXPECT_TRUE(controller.Support(ControllerFeature::Motion));
     EXPECT_EQ(controller.SetRumble(0, RumbleValue{.left = {.amp_low = 0.5f, .amp_high = 1.0f}}), Status::Success);
 }
 

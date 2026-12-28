@@ -20,7 +20,7 @@ TEST(Configuration, test_load_config_unknown)
 
     EXPECT_EQ(config.driver, "");
     EXPECT_EQ(config.profile, "");
-    EXPECT_EQ(config.controllerType, ControllerType_Pro);
+    EXPECT_EQ(config.controllerType, ControllerType::Pro);
     EXPECT_EQ(config.buttonsPin[GamepadButton::X][0], 0);
     EXPECT_EQ(config.buttonsPin[GamepadButton::A][0], 0);
     EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], 0);
@@ -36,7 +36,7 @@ TEST(Configuration, test_load_config_no_profile)
 
     EXPECT_EQ(config.driver, "");
     EXPECT_EQ(config.profile, "");
-    EXPECT_EQ(config.controllerType, ControllerType_Pro);
+    EXPECT_EQ(config.controllerType, ControllerType::Pro);
     EXPECT_EQ(config.buttonsPin[GamepadButton::X][0], 1);
     EXPECT_EQ(config.buttonsPin[GamepadButton::A][0], 2);
     EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], 3);
@@ -52,14 +52,14 @@ TEST(Configuration, test_load_config_with_profile_xboxone)
 
     EXPECT_EQ(config.driver, "xboxone");
     EXPECT_EQ(config.profile, "xboxone");
-    EXPECT_EQ(config.controllerType, ControllerType_Pro);
+    EXPECT_EQ(config.controllerType, ControllerType::Pro);
     EXPECT_EQ(config.buttonsPin[GamepadButton::X][0], 4);
     EXPECT_EQ(config.buttonsPin[GamepadButton::A][0], 2);
     EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], 1);
     EXPECT_EQ(config.buttonsPin[GamepadButton::Y][0], 3);
-    EXPECT_EQ(config.simulateCombos[0].buttonSimulated, GamepadButton::CAPTURE);
-    EXPECT_EQ(config.simulateCombos[1].buttonSimulated, GamepadButton::HOME);
-    EXPECT_EQ(config.simulateCombos[2].buttonSimulated, GamepadButton::NONE);
+    EXPECT_EQ(config.simulateCombos[0].buttonSimulated, GamepadButton::Capture);
+    EXPECT_EQ(config.simulateCombos[1].buttonSimulated, GamepadButton::Home);
+    EXPECT_EQ(config.simulateCombos[2].buttonSimulated, GamepadButton::None);
 }
 
 TEST(Configuration, test_load_config_xbox_wireless_adapter)
@@ -75,7 +75,7 @@ TEST(Configuration, test_load_config_xbox_wireless_adapter)
         EXPECT_EQ(config.profile, "xboxadapter");
         EXPECT_EQ(config.buttonsPin[GamepadButton::A][0], 2);
         EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], 1);
-        EXPECT_EQ(config.buttonsPin[GamepadButton::HOME][0], 12);
+        EXPECT_EQ(config.buttonsPin[GamepadButton::Home][0], 12);
     }
 }
 

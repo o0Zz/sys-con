@@ -8,10 +8,10 @@ namespace controllerlib
     class IUSBEndpoint
     {
     public:
-        enum Direction : uint8_t
+        enum class Direction : uint8_t
         {
-            USB_ENDPOINT_IN = 0x80,
-            USB_ENDPOINT_OUT = 0x00,
+            In = 0x80,
+            Out = 0x00,
         };
 
         struct EndpointDescriptor

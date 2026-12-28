@@ -51,7 +51,7 @@ TEST(Controller, test_steam2026_imu_in_sdl_frame)
 
     EXPECT_EQ(controller.ParseData(buffer, sizeof(buffer), &rawData, &input_idx), Status::Success);
 
-    EXPECT_TRUE(controller.Support(SUPPORTS_MOTION));
+    EXPECT_TRUE(controller.Support(ControllerFeature::Motion));
     EXPECT_FLOAT_EQ(rawData.motion.accel[1], StandardGravity);
     EXPECT_FLOAT_EQ(rawData.motion.accel[2], -StandardGravity);
     EXPECT_FLOAT_EQ(rawData.motion.gyro[0], 1000.0f * RadiansPerDegree);
@@ -95,8 +95,8 @@ TEST(Controller, test_steam2026_rumble_is_a_triton_haptic_report)
     RawInputData rawData;
     uint16_t input_idx = 0;
 
-    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
-    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_OUT);
+    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
     MockUSBEndpoint *outEndpoint = mockUSBEndpointOut.get();
     EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
     EXPECT_CALL(*mockUSBEndpointOut, Open).WillOnce(testing::Return(Status::Success));
@@ -111,7 +111,7 @@ TEST(Controller, test_steam2026_rumble_is_a_triton_haptic_report)
 
     SteamController2026 controller(std::make_unique<MockDevice>(0x28de, 0x1304, std::move(mockUSBInterface)), config, std::make_unique<MockLogger>());
     EXPECT_EQ(controller.Initialize(), Status::Success);
-    EXPECT_TRUE(controller.Support(SUPPORTS_RUMBLE));
+    EXPECT_TRUE(controller.Support(ControllerFeature::Rumble));
 
     // Nothing is sent while the pad is not connected to the dongle.
     EXPECT_EQ(controller.SetRumble(0, RumbleValue{.left = {.amp_low = 1.0f, .amp_high = 1.0f}}), Status::NothingTodo);
@@ -142,8 +142,8 @@ TEST(Controller, test_steam2026_rumble_is_resent_before_the_pad_times_out)
     IUSBEndpoint::EndpointDescriptor endpointDescriptor{};
     endpointDescriptor.wMaxPacketSize = 64;
 
-    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
-    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_OUT);
+    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
     MockUSBEndpoint *outEndpoint = mockUSBEndpointOut.get();
     EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
     EXPECT_CALL(*mockUSBEndpointIn, GetDescriptor).WillRepeatedly(testing::Return(&endpointDescriptor));
@@ -187,8 +187,8 @@ TEST(Controller, test_steam2026_idle_rumble_is_not_resent)
     IUSBEndpoint::EndpointDescriptor endpointDescriptor{};
     endpointDescriptor.wMaxPacketSize = 64;
 
-    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_IN);
-    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::USB_ENDPOINT_OUT);
+    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
     MockUSBEndpoint *outEndpoint = mockUSBEndpointOut.get();
     EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
     EXPECT_CALL(*mockUSBEndpointIn, GetDescriptor).WillRepeatedly(testing::Return(&endpointDescriptor));

@@ -42,7 +42,7 @@ namespace controllerlib
 
         bool Support(ControllerFeature feature) const override
         {
-            return feature == SUPPORTS_RUMBLE && m_config.rumble.IsValid() && !m_interfaces.empty();
+            return feature == ControllerFeature::Rumble && m_config.rumble.IsValid() && !m_interfaces.empty();
         }
 
         virtual uint16_t GetInputCount() override;

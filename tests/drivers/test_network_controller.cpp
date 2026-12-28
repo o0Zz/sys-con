@@ -49,7 +49,7 @@ TEST(Controller, test_network_controller_passes_motion_through)
 
     EXPECT_EQ(controller.ParseData(buffer, sizeof(buffer), &rawData, &input_idx), Status::Success);
 
-    EXPECT_TRUE(controller.Support(SUPPORTS_MOTION));
+    EXPECT_TRUE(controller.Support(ControllerFeature::Motion));
     EXPECT_FLOAT_EQ(rawData.motion.accel[0], 0.0f);
     EXPECT_FLOAT_EQ(rawData.motion.accel[1], StandardGravity);
     EXPECT_FLOAT_EQ(rawData.motion.gyro[2], -1.5f);
@@ -66,20 +66,20 @@ TEST(Controller, test_network_controller_buttons_map_to_identical_pins)
 
     NetworkPadReport report = MakeReport();
     report.buttons = (1u << static_cast<uint8_t>(GamepadButton::A)) |
-                     (1u << static_cast<uint8_t>(GamepadButton::DPAD_LEFT)) |
-                     (1u << static_cast<uint8_t>(GamepadButton::HOME));
+                     (1u << static_cast<uint8_t>(GamepadButton::DpadLeft)) |
+                     (1u << static_cast<uint8_t>(GamepadButton::Home));
     Serialize(report, buffer);
 
     EXPECT_EQ(controller.ParseData(buffer, sizeof(buffer), &rawData, &input_idx), Status::Success);
 
     EXPECT_TRUE(rawData.buttons[static_cast<uint8_t>(GamepadButton::A)]);
-    EXPECT_TRUE(rawData.buttons[static_cast<uint8_t>(GamepadButton::DPAD_LEFT)]);
-    EXPECT_TRUE(rawData.buttons[static_cast<uint8_t>(GamepadButton::HOME)]);
+    EXPECT_TRUE(rawData.buttons[static_cast<uint8_t>(GamepadButton::DpadLeft)]);
+    EXPECT_TRUE(rawData.buttons[static_cast<uint8_t>(GamepadButton::Home)]);
 
     EXPECT_FALSE(rawData.buttons[static_cast<uint8_t>(GamepadButton::B)]);
-    EXPECT_FALSE(rawData.buttons[static_cast<uint8_t>(GamepadButton::DPAD_RIGHT)]);
+    EXPECT_FALSE(rawData.buttons[static_cast<uint8_t>(GamepadButton::DpadRight)]);
 
-    // Bit 0 is GamepadButton::NONE, which is also PinId::Unmapped: reading it must stay false
+    // Bit 0 is GamepadButton::None, which is also PinId::Unmapped: reading it must stay false
     // or every unmapped button in the config would read as pressed.
     EXPECT_FALSE(rawData.buttons[PinId::Unmapped]);
 }
@@ -101,7 +101,7 @@ TEST(Controller, test_network_controller_bit_zero_never_sets_the_unmapped_pin)
 
     EXPECT_FALSE(rawData.buttons[PinId::Unmapped]);
     EXPECT_TRUE(rawData.buttons[static_cast<uint8_t>(GamepadButton::X)]);
-    EXPECT_TRUE(rawData.buttons[static_cast<uint8_t>(GamepadButton::CAPTURE)]);
+    EXPECT_TRUE(rawData.buttons[static_cast<uint8_t>(GamepadButton::Capture)]);
 }
 
 TEST(Controller, test_network_controller_sticks_span_the_full_range)
@@ -206,7 +206,7 @@ TEST(Controller, test_network_controller_reports_no_rumble)
     ControllerConfig config;
     NetworkController controller(std::make_unique<MockDevice>(), config, std::make_unique<MockLogger>());
 
-    EXPECT_FALSE(controller.Support(SUPPORTS_RUMBLE));
+    EXPECT_FALSE(controller.Support(ControllerFeature::Rumble));
     EXPECT_EQ(controller.SetRumble(0, RumbleValue{.left = {.amp_low = 1.0f, .amp_high = 1.0f}}), Status::NotImplemented);
 }
 
