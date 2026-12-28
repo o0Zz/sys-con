@@ -687,15 +687,15 @@ namespace syscon
     // layer, and inih's own reader handles the line edge cases.
     bool ConfigFile::Read(std::string *contents) const
     {
-        std::unique_ptr<IFile> file = m_files.open(m_path, OpenFlags_Read);
+        std::unique_ptr<IFile> file = m_files.Open(m_path, OpenMode::Read);
         if (!file)
         {
             LogError("Unable to open configuration file: '%s' !", m_path.c_str());
             return false;
         }
 
-        contents->resize(m_files.file_size(m_path));
-        contents->resize(file->read(contents->data(), contents->size()));
+        contents->resize(m_files.FileSize(m_path));
+        contents->resize(file->Read(contents->data(), contents->size()));
         return true;
     }
 
@@ -727,14 +727,14 @@ namespace syscon
         gmtime_r(&timeT, &timeinfo);
 
         // Refuse to conjure a config file out of nothing; auto-add only extends an existing one.
-        if (m_files.file_size(m_path) == 0)
+        if (m_files.FileSize(m_path) == 0)
         {
             LogError("Error: Configuration file does not exist: %s", m_path.c_str());
             return false;
         }
 
-        std::unique_ptr<IFile> file = m_files.open(m_path, static_cast<OpenFlags>(OpenFlags_Write | OpenFlags_Append));
-        if (!file || !file->is_open())
+        std::unique_ptr<IFile> file = m_files.Open(m_path, OpenMode::Append);
+        if (!file)
         {
             LogError("Error: Unable to open configuration file: %s", m_path.c_str());
             return false;
@@ -750,7 +750,7 @@ namespace syscon
             payload += "profile=" + profile + "\n";
         else
             payload += "b=1\na=2\nx=3\ny=4\nl=5\nr=6\nzl=7\nzr=8\nminus=9\nplus=10\ncapture=11\nhome=12\n";
-        if (file->write(payload.data(), payload.size()) != payload.size())
+        if (file->Write(payload.data(), payload.size()) != payload.size())
         {
             LogError("Error: Failed to write to configuration file: %s", m_path.c_str());
             return false;

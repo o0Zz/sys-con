@@ -6,12 +6,10 @@
 
 namespace syscon
 {
-    enum OpenFlags
+    enum class OpenMode
     {
-        OpenFlags_None = 0,
-        OpenFlags_Read = (1 << 0),
-        OpenFlags_Write = (1 << 1),
-        OpenFlags_Append = (1 << 2),
+        Read,
+        Append,
     };
 
     class IFile
@@ -19,11 +17,8 @@ namespace syscon
     public:
         virtual ~IFile() = default;
 
-        virtual void close() noexcept = 0;
-        virtual bool is_open() const noexcept = 0;
-
-        virtual std::size_t read(void *buffer, std::size_t bytes) noexcept = 0;
-        virtual std::size_t write(const void *buffer, std::size_t bytes) noexcept = 0;
+        virtual std::size_t Read(void *buffer, std::size_t bytes) noexcept = 0;
+        virtual std::size_t Write(const void *buffer, std::size_t bytes) noexcept = 0;
     };
 
     class IFileManager
@@ -31,12 +26,13 @@ namespace syscon
     public:
         virtual ~IFileManager() = default;
 
-        virtual std::unique_ptr<IFile> open(const std::string &path, OpenFlags flags) = 0;
+        // Null when the file cannot be opened. Append creates it.
+        virtual std::unique_ptr<IFile> Open(const std::string &path, OpenMode mode) = 0;
 
-        virtual bool create_directories(const std::string &dir) = 0;
-        virtual bool remove(const std::string &p) = 0;
+        virtual bool CreateDirectories(const std::string &dir) = 0;
+        virtual bool Remove(const std::string &path) = 0;
 
-        virtual std::uintmax_t file_size(const std::string &p) const = 0;
+        virtual std::uintmax_t FileSize(const std::string &path) const = 0;
     };
 
 } // namespace syscon

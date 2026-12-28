@@ -74,13 +74,13 @@ namespace syscon
 
             if (g_size + length > LogFileRuntimeSizeMax)
             {
-                g_files->remove(g_path);
+                g_files->Remove(g_path);
                 g_size = 0;
             }
 
-            auto file = g_files->open(g_path, static_cast<OpenFlags>(OpenFlags_Write | OpenFlags_Append));
-            if (file && file->is_open())
-                g_size += file->write(text, length);
+            auto file = g_files->Open(g_path, OpenMode::Append);
+            if (file)
+                g_size += file->Write(text, length);
         }
     } // namespace
 
@@ -91,12 +91,12 @@ namespace syscon
         g_path = path;
         g_files = &files;
 
-        g_files->create_directories(g_path.substr(0, g_path.find_last_of('/')));
+        g_files->CreateDirectories(g_path.substr(0, g_path.find_last_of('/')));
 
-        if (g_files->file_size(g_path) >= LogFileStartSizeMax)
-            g_files->remove(g_path);
+        if (g_files->FileSize(g_path) >= LogFileStartSizeMax)
+            g_files->Remove(g_path);
 
-        g_size = g_files->file_size(g_path);
+        g_size = g_files->FileSize(g_path);
     }
 
     LogFile::~LogFile()

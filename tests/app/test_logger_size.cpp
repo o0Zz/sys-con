@@ -18,7 +18,7 @@ TEST(Logger, test_log_file_is_trimmed_while_running)
     for (int i = 0; i < 8000; i++)
         syscon::LogInfo("%s", payload.c_str());
 
-    const std::uintmax_t size = fileManager.file_size(kLogPath);
+    const std::uintmax_t size = fileManager.FileSize(kLogPath);
 
     EXPECT_GT(size, 0u);
     EXPECT_LE(size, kRuntimeMax);

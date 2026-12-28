@@ -44,9 +44,9 @@ namespace syscon
         class FileFirmwareSource final : public IFirmwareSource
         {
         public:
-            FileFirmwareSource(IFileManager &files, const std::string &path) : m_path(path), m_file(files.open(path, OpenFlags_Read)) {}
+            FileFirmwareSource(IFileManager &files, const std::string &path) : m_path(path), m_file(files.Open(path, OpenMode::Read)) {}
 
-            size_t Read(uint8_t *buffer, size_t size) override { return m_file ? m_file->read(buffer, size) : 0; }
+            size_t Read(uint8_t *buffer, size_t size) override { return m_file ? m_file->Read(buffer, size) : 0; }
             const char *GetName() const override { return m_path.c_str(); }
 
         private:
