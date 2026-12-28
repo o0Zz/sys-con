@@ -33,7 +33,7 @@ namespace controllerlib
     {
         uint32_t ilmLength = 0;
         uint32_t dlmLength = 0;
-        char buildTime[17] = {};
+        char build_time[17] = {};
     };
 
     using MacAddress = std::array<uint8_t, 6>;

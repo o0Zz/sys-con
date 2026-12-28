@@ -27,7 +27,7 @@ namespace controllerlib
 
         // The receiver only announces a pad when it links, so pads linked before sys-con opened
         // it (a restart, a replugged receiver) are asked for, as xpad does.
-        for (IUSBEndpoint *out : m_outPipe)
+        for (IUSBEndpoint *out : m_out_pipes)
             (void)out->Write(reconnectPacket, sizeof(reconnectPacket));
 
         return Status::Success;
@@ -110,7 +110,7 @@ namespace controllerlib
 
     Status Xbox360WirelessController::SetRumble(uint16_t input_idx, const RumbleValue &rumble)
     {
-        if (m_outPipe.size() <= input_idx)
+        if (m_out_pipes.size() <= input_idx)
             return Status::InvalidIndex;
 
         // The endpoint already selects the receiver slot, so byte 1 is the constant 0x01.
@@ -119,7 +119,7 @@ namespace controllerlib
                                    (uint8_t)ScaleAmplitude(rumble.HighAmplitude(), 255),
                                    0x00, 0x00, 0x00, 0x00, 0x00};
 
-        return m_outPipe[input_idx]->Write(rumbleData, sizeof(rumbleData));
+        return m_out_pipes[input_idx]->Write(rumbleData, sizeof(rumbleData));
     }
 
     bool Xbox360WirelessController::IsControllerConnected(uint16_t input_idx)
@@ -133,20 +133,20 @@ namespace controllerlib
     Status Xbox360WirelessController::SetLED(uint16_t input_idx, Xbox360LEDValue value)
     {
         uint8_t ledPacket[]{0x00, (uint8_t)(input_idx + 1), 0x08, (uint8_t)(value | 0x40), 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-        if (m_outPipe.size() <= input_idx)
+        if (m_out_pipes.size() <= input_idx)
             return Status::Success;
 
-        return m_outPipe[input_idx]->Write(ledPacket, sizeof(ledPacket));
+        return m_out_pipes[input_idx]->Write(ledPacket, sizeof(ledPacket));
     }
 
     void Xbox360WirelessController::OnControllerConnect(uint16_t input_idx)
     {
         m_logger->Log(LogLevel::Info, "Xbox360WirelessController Wireless controller connected (Idx: %d) ...", input_idx);
 
-        if (m_outPipe.size() > input_idx)
+        if (m_out_pipes.size() > input_idx)
         {
-            (void)m_outPipe[input_idx]->Write(reconnectPacket, sizeof(reconnectPacket));
-            (void)m_outPipe[input_idx]->Write(initDriverPacket, sizeof(initDriverPacket));
+            (void)m_out_pipes[input_idx]->Write(reconnectPacket, sizeof(reconnectPacket));
+            (void)m_out_pipes[input_idx]->Write(initDriverPacket, sizeof(initDriverPacket));
         }
 
         (void)SetLED(input_idx, (Xbox360LEDValue)((int)XBOX360LED_TOPLEFT + input_idx));
@@ -158,8 +158,8 @@ namespace controllerlib
     {
         m_logger->Log(LogLevel::Info, "Xbox360WirelessController Wireless controller disconnected (Idx: %d) ...", input_idx);
 
-        if (m_outPipe.size() > input_idx)
-            (void)m_outPipe[input_idx]->Write(poweroffPacket, sizeof(poweroffPacket));
+        if (m_out_pipes.size() > input_idx)
+            (void)m_out_pipes[input_idx]->Write(poweroffPacket, sizeof(poweroffPacket));
 
         m_is_connected[input_idx] = false;
     }

@@ -17,8 +17,8 @@ namespace controllerlib
     class BaseController : public IController
     {
     protected:
-        std::vector<IUSBEndpoint *> m_inPipe;
-        std::vector<IUSBEndpoint *> m_outPipe;
+        std::vector<IUSBEndpoint *> m_in_pipes;
+        std::vector<IUSBEndpoint *> m_out_pipes;
         std::vector<IUSBInterface *> m_interfaces;
         uint8_t m_current_controller_idx = 0;
 

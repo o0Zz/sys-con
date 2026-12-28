@@ -17,7 +17,7 @@ using testing::Return;
 
 /* --------------------------- Test setup --------------------------- */
 
-// Exposes the protected read path and lets a test inject mock IN endpoints into m_inPipe.
+// Exposes the protected read path and lets a test inject mock IN endpoints into m_in_pipes.
 class ReadTestController : public BaseController
 {
 public:
@@ -26,7 +26,7 @@ public:
 
     Status ParseData(uint8_t *, size_t, RawInputData *, uint16_t *) override { return Status::Success; }
 
-    void AddEndpoint(IUSBEndpoint *endpoint) { m_inPipe.push_back(endpoint); }
+    void AddEndpoint(IUSBEndpoint *endpoint) { m_in_pipes.push_back(endpoint); }
     uint8_t GetCurrentIdx() const { return m_current_controller_idx; }
 
     using BaseController::ReadNextBuffer;

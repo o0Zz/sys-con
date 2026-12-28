@@ -294,7 +294,7 @@ namespace syscon
             {
                 // If state change to connected, we need to re-attach the controller ASAP
                 m_inputs[input_idx].reattach = true;
-                m_inputs[input_idx].attach_type = m_controller->GetConfig().controllerType;
+                m_inputs[input_idx].attach_type = m_controller->GetConfig().controller_type;
             }
             else
             {
@@ -339,7 +339,7 @@ namespace syscon
         GamepadInput &data = m_inputs[input_idx];
         if (!IsControllerAttached(input_idx) && !data.reattach && HoldsReattachChord(state))
         {
-            data.attach_type = m_controller->GetConfig().controllerType;
+            data.attach_type = m_controller->GetConfig().controller_type;
             ChordJoyCon(state, &data.attach_type);
             data.reattach = true;
         }
@@ -391,10 +391,10 @@ namespace syscon
         deviceInfo->npadInterfaceType = IsJoyCon(type) ? HidNpadInterfaceType_Bluetooth : HidNpadInterfaceType_USB;
 
         // The grip colors are for Pro-Controller on [9.0.0+].
-        deviceInfo->singleColorBody = __builtin_bswap32(m_controller->GetConfig().bodyColor.rgbaValue);
-        deviceInfo->singleColorButtons = __builtin_bswap32(m_controller->GetConfig().buttonsColor.rgbaValue);
-        deviceInfo->colorLeftGrip = __builtin_bswap32(m_controller->GetConfig().leftGripColor.rgbaValue);
-        deviceInfo->colorRightGrip = __builtin_bswap32(m_controller->GetConfig().rightGripColor.rgbaValue);
+        deviceInfo->singleColorBody = __builtin_bswap32(m_controller->GetConfig().body_color.rgba_value);
+        deviceInfo->singleColorButtons = __builtin_bswap32(m_controller->GetConfig().buttons_color.rgba_value);
+        deviceInfo->colorLeftGrip = __builtin_bswap32(m_controller->GetConfig().left_grip_color.rgba_value);
+        deviceInfo->colorRightGrip = __builtin_bswap32(m_controller->GetConfig().right_grip_color.rgba_value);
     }
 
     void GamepadHandler::ConvertAxisToSwitchAxis(float x, float y, int32_t *x_out, int32_t *y_out)

@@ -33,7 +33,7 @@ namespace controllerlib
         if (result != Status::Success)
             return result;
 
-        if (m_outPipe.empty())
+        if (m_out_pipes.empty())
         {
             m_logger->Log(LogLevel::Error, "WiiController: Initialization failed, no output endpoint available");
             return Status::InvalidEndpoint;
@@ -50,7 +50,7 @@ namespace controllerlib
             Send initialization payload to the Wii controller (Needed for most of adapter)
         */
         const uint8_t init_payload[] = {0x13};
-        (void)m_outPipe[0]->Write(init_payload, sizeof(init_payload));
+        (void)m_out_pipes[0]->Write(init_payload, sizeof(init_payload));
 
         return Status::Success;
     }
@@ -144,7 +144,7 @@ namespace controllerlib
         if (input_idx >= WiiMaxInputs)
             return Status::InvalidIndex;
 
-        if (m_outPipe.empty())
+        if (m_out_pipes.empty())
             return Status::InvalidEndpoint;
 
         // The adapter only knows on and off, and the port needs the extra power lead for it.
@@ -153,6 +153,6 @@ namespace controllerlib
 
         rumbleData[1 + input_idx] = rumble.IsActive() ? 1 : 0;
 
-        return m_outPipe[0]->Write(rumbleData, sizeof(rumbleData));
+        return m_out_pipes[0]->Write(rumbleData, sizeof(rumbleData));
     }
 } // namespace controllerlib

@@ -59,13 +59,13 @@ TEST(RumbleTemplate, test_parses_single_byte_fields)
 
     EXPECT_TRUE(syscon::ParseRumbleTemplate("00 08 00 LL RR 00 00 00", &rumble));
 
-    EXPECT_EQ(rumble.packetSize, 8);
+    EXPECT_EQ(rumble.packet_size, 8);
     EXPECT_EQ(rumble.packet[1], 0x08);
     EXPECT_EQ(rumble.low.offset, 3);
     EXPECT_EQ(rumble.low.size, 1);
     EXPECT_EQ(rumble.high.offset, 4);
     EXPECT_EQ(rumble.high.size, 1);
-    EXPECT_FALSE(rumble.low.littleEndian);
+    EXPECT_FALSE(rumble.low.little_endian);
 }
 
 TEST(RumbleTemplate, test_parses_two_byte_fields_and_endianness)
@@ -74,14 +74,14 @@ TEST(RumbleTemplate, test_parses_two_byte_fields_and_endianness)
 
     EXPECT_TRUE(syscon::ParseRumbleTemplate("EBllllRRRR", &rumble));
 
-    EXPECT_EQ(rumble.packetSize, 5);
+    EXPECT_EQ(rumble.packet_size, 5);
     EXPECT_EQ(rumble.packet[0], 0xEB);
     EXPECT_EQ(rumble.low.offset, 1);
     EXPECT_EQ(rumble.low.size, 2);
-    EXPECT_TRUE(rumble.low.littleEndian);
+    EXPECT_TRUE(rumble.low.little_endian);
     EXPECT_EQ(rumble.high.offset, 3);
     EXPECT_EQ(rumble.high.size, 2);
-    EXPECT_FALSE(rumble.high.littleEndian);
+    EXPECT_FALSE(rumble.high.little_endian);
 }
 
 TEST(RumbleTemplate, test_repeat_expands_the_previous_byte)
@@ -90,12 +90,12 @@ TEST(RumbleTemplate, test_repeat_expands_the_previous_byte)
 
     EXPECT_TRUE(syscon::ParseRumbleTemplate("05 01 00 00 RR LL 00*26", &rumble));
 
-    EXPECT_EQ(rumble.packetSize, 32);
+    EXPECT_EQ(rumble.packet_size, 32);
     EXPECT_EQ(rumble.packet[0], 0x05);
     EXPECT_EQ(rumble.packet[1], 0x01);
     EXPECT_EQ(rumble.high.offset, 4);
     EXPECT_EQ(rumble.low.offset, 5);
-    for (uint8_t i = 6; i < rumble.packetSize; i++)
+    for (uint8_t i = 6; i < rumble.packet_size; i++)
         EXPECT_EQ(rumble.packet[i], 0x00);
 }
 
@@ -105,7 +105,7 @@ TEST(RumbleTemplate, test_repeat_keeps_the_repeated_value)
 
     EXPECT_TRUE(syscon::ParseRumbleTemplate("LL AB*3 RR", &rumble));
 
-    EXPECT_EQ(rumble.packetSize, 5);
+    EXPECT_EQ(rumble.packet_size, 5);
     EXPECT_EQ(rumble.packet[1], 0xAB);
     EXPECT_EQ(rumble.packet[2], 0xAB);
     EXPECT_EQ(rumble.packet[3], 0xAB);
@@ -116,7 +116,7 @@ TEST(RumbleTemplate, test_shipped_templates_are_the_documented_reports)
 {
     ControllerRumbleConfig dualsense;
     EXPECT_TRUE(syscon::ParseRumbleTemplate("02 03 00 RR LL 00*58", &dualsense));
-    EXPECT_EQ(dualsense.packetSize, 63);
+    EXPECT_EQ(dualsense.packet_size, 63);
     EXPECT_EQ(dualsense.packet[0], 0x02);
     EXPECT_EQ(dualsense.packet[1], 0x03);
     EXPECT_EQ(dualsense.high.offset, 3);
@@ -124,22 +124,22 @@ TEST(RumbleTemplate, test_shipped_templates_are_the_documented_reports)
 
     ControllerRumbleConfig dualshock4;
     EXPECT_TRUE(syscon::ParseRumbleTemplate("05 01 00 00 RR LL 00*26", &dualshock4));
-    EXPECT_EQ(dualshock4.packetSize, 32);
+    EXPECT_EQ(dualshock4.packet_size, 32);
 
     ControllerRumbleConfig mayflash;
     EXPECT_TRUE(syscon::ParseRumbleTemplate("RR LL", &mayflash));
-    EXPECT_EQ(mayflash.packetSize, 2);
+    EXPECT_EQ(mayflash.packet_size, 2);
     EXPECT_EQ(mayflash.high.offset, 0);
     EXPECT_EQ(mayflash.low.offset, 1);
 
     ControllerRumbleConfig stadia;
     EXPECT_TRUE(syscon::ParseRumbleTemplate("05 llll rrrr", &stadia));
-    EXPECT_EQ(stadia.packetSize, 5);
+    EXPECT_EQ(stadia.packet_size, 5);
     EXPECT_EQ(stadia.low.offset, 1);
     EXPECT_EQ(stadia.low.size, 2);
-    EXPECT_TRUE(stadia.low.littleEndian);
+    EXPECT_TRUE(stadia.low.little_endian);
     EXPECT_EQ(stadia.high.offset, 3);
-    EXPECT_TRUE(stadia.high.littleEndian);
+    EXPECT_TRUE(stadia.high.little_endian);
 }
 
 TEST(RumbleTemplate, test_rejects_malformed_templates)
@@ -172,14 +172,14 @@ TEST(RumbleTemplate, test_packet_cannot_exceed_the_buffer)
     // A placeholder run is the one thing that is not a byte-at-a-time append, so it is the
     // one that can walk past the end.
     EXPECT_TRUE(syscon::ParseRumbleTemplate("00*62 LLLL", &rumble));
-    EXPECT_EQ(rumble.packetSize, MaxRumblePacketSize);
+    EXPECT_EQ(rumble.packet_size, MaxRumblePacketSize);
 
     EXPECT_FALSE(syscon::ParseRumbleTemplate("00*63 LLLL", &rumble));
     EXPECT_FALSE(syscon::ParseRumbleTemplate("00*62 LLLL RR", &rumble));
     EXPECT_FALSE(syscon::ParseRumbleTemplate("00*63 LL 00*2", &rumble));
 
     EXPECT_TRUE(syscon::ParseRumbleTemplate("LL AB*63", &rumble));
-    EXPECT_EQ(rumble.packetSize, MaxRumblePacketSize);
+    EXPECT_EQ(rumble.packet_size, MaxRumblePacketSize);
 }
 
 TEST(RumbleTemplate, test_repeat_count_cannot_overflow)
@@ -204,10 +204,10 @@ TEST(RumbleTemplate, test_rejected_template_leaves_the_previous_one_intact)
     EXPECT_FALSE(syscon::ParseRumbleTemplate("00 ZZ LL", &rumble));
     EXPECT_FALSE(syscon::ParseRumbleTemplate("00*63 LLLL", &rumble));
 
-    EXPECT_EQ(rumble.packetSize, good.packetSize);
+    EXPECT_EQ(rumble.packet_size, good.packet_size);
     EXPECT_EQ(rumble.low.offset, good.low.offset);
     EXPECT_EQ(rumble.high.offset, good.high.offset);
-    EXPECT_EQ(std::memcmp(rumble.packet.data(), good.packet.data(), good.packetSize), 0);
+    EXPECT_EQ(std::memcmp(rumble.packet.data(), good.packet.data(), good.packet_size), 0);
 }
 
 TEST(RumbleTemplate, test_controller_without_template_has_no_rumble)

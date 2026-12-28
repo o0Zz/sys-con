@@ -191,9 +191,9 @@ namespace controllerlib
                 return Status::UnexpectedData;
             }
 
-            DecodeInput(*buttonData, &m_rawInput);
+            DecodeInput(*buttonData, &m_raw_input);
 
-            *rawData = m_rawInput;
+            *rawData = m_raw_input;
 
             return Status::Success;
         }
@@ -205,7 +205,7 @@ namespace controllerlib
                 return Status::UnexpectedData;
             }
 
-            m_rawInput.buttons[12] = buffer[4];
+            m_raw_input.buttons[12] = buffer[4];
 
             if (buffer[1] == (GipOptAck | GipOptInternal))
             {
@@ -214,7 +214,7 @@ namespace controllerlib
                     return result;
             }
 
-            *rawData = m_rawInput;
+            *rawData = m_raw_input;
 
             return Status::Success;
         }
@@ -226,7 +226,7 @@ namespace controllerlib
     {
         uint8_t packet_seq = 1;
 
-        if (m_outPipe.size() <= input_idx)
+        if (m_out_pipes.size() <= input_idx)
             return Status::Success;
 
         for (size_t i = 0; i < sizeof(xboxone_init_packets) / sizeof(struct xboxone_init_packet); i++)
@@ -243,7 +243,7 @@ namespace controllerlib
             // Make sure packet sequence is incremented (Otherwise some controller will not work) (Like PDP)
             bufferOut.data()[2] = packet_seq++;
 
-            Status result = m_outPipe[input_idx]->Write(bufferOut.data(), bufferOut.size());
+            Status result = m_out_pipes[input_idx]->Write(bufferOut.data(), bufferOut.size());
             if (result != Status::Success)
                 return result;
 
@@ -252,7 +252,7 @@ namespace controllerlib
             */
             uint8_t bufferIn[256];
             size_t size = sizeof(bufferIn);
-            (void)m_inPipe[input_idx]->Read(bufferIn, &size, 250 * 1000); // 250ms timeout
+            (void)m_in_pipes[input_idx]->Read(bufferIn, &size, 250 * 1000); // 250ms timeout
         }
 
         return Status::Success;
@@ -265,15 +265,15 @@ namespace controllerlib
             sequence,
             9, 0x00, GipCmdVirtualKey, GipOptInternal, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00};
 
-        if (m_outPipe.size() <= input_idx)
+        if (m_out_pipes.size() <= input_idx)
             return Status::Success;
 
-        return m_outPipe[input_idx]->Write(report, sizeof(report));
+        return m_out_pipes[input_idx]->Write(report, sizeof(report));
     }
 
     Status XboxOneController::SetRumble(uint16_t input_idx, const RumbleValue &rumble)
     {
-        if (m_outPipe.size() <= input_idx)
+        if (m_out_pipes.size() <= input_idx)
             return Status::InvalidIndex;
 
         if (++m_rumble_sequence == GipSeq0)
@@ -289,6 +289,6 @@ namespace controllerlib
             (uint8_t)ScaleAmplitude(rumble.HighAmplitude(), GipMotorLevelMax),
             0xff, 0x00, 0xff};
 
-        return m_outPipe[input_idx]->Write(rumble_data, sizeof(rumble_data));
+        return m_out_pipes[input_idx]->Write(rumble_data, sizeof(rumble_data));
     }
 } // namespace controllerlib

@@ -416,7 +416,7 @@ namespace controllerlib
             uint16_t buildVersion;
             uint16_t firmwareVersion;
             uint32_t padding;
-            char buildTime[16];
+            char build_time[16];
         });
 
         _PACKED(struct DmaConfig {
@@ -744,7 +744,7 @@ namespace controllerlib
         const auto info = FromWord<RxInfoGeneric>(infoWord);
 
         const uint8_t *packet = transfer + sizeof(uint32_t);
-        const size_t packetSize = size - 2 * sizeof(uint32_t);
+        const size_t packet_size = size - 2 * sizeof(uint32_t);
         bool isWlanPacket = false;
 
         if (info.port == CpuRxPort)
@@ -771,7 +771,7 @@ namespace controllerlib
             isWlanPacket = FromWord<RxInfoPacket>(infoWord).is80211;
         }
 
-        if (!isWlanPacket || packetSize <= sizeof(RxWi) + sizeof(WlanFrame))
+        if (!isWlanPacket || packet_size <= sizeof(RxWi) + sizeof(WlanFrame))
             return event;
 
         RxWi rxWi;
@@ -783,7 +783,7 @@ namespace controllerlib
             return event;
 
         const uint8_t *body = packet + sizeof(RxWi) + sizeof(WlanFrame);
-        const size_t bodySize = packetSize - sizeof(RxWi) - sizeof(WlanFrame);
+        const size_t bodySize = packet_size - sizeof(RxWi) - sizeof(WlanFrame);
         std::memcpy(event.address.data(), wlanFrame.source, event.address.size());
         event.wcid = rxWi.wcid;
 
@@ -828,17 +828,17 @@ namespace controllerlib
         if (firmware.Read(reinterpret_cast<uint8_t *>(&header), sizeof(header)) != sizeof(header))
             return Status::UnexpectedData;
 
-        static_assert(sizeof(info->buildTime) == sizeof(header.buildTime) + 1);
+        static_assert(sizeof(info->build_time) == sizeof(header.build_time) + 1);
         info->ilmLength = header.ilmLength;
         info->dlmLength = header.dlmLength;
-        std::memcpy(info->buildTime, header.buildTime, sizeof(header.buildTime));
-        info->buildTime[sizeof(header.buildTime)] = '\0';
+        std::memcpy(info->build_time, header.build_time, sizeof(header.build_time));
+        info->build_time[sizeof(header.build_time)] = '\0';
         return Status::Success;
     }
 
     Status Mt76::LoadFirmware(IFirmwareSource &firmware, const FirmwareInfo &info)
     {
-        m_logger.Log(LogLevel::Info, "Mt76: Firmware ILM %u bytes, DLM %u bytes, built %s", info.ilmLength, info.dlmLength, info.buildTime);
+        m_logger.Log(LogLevel::Info, "Mt76: Firmware ILM %u bytes, DLM %u bytes, built %s", info.ilmLength, info.dlmLength, info.build_time);
 
         uint32_t dmaAddress;
         Status result = ReadRegister(reg::FceDmaAddr, &dmaAddress, VendReadCfg);

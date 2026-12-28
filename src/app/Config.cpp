@@ -95,19 +95,19 @@ namespace syscon
         RGBAColor ParseColor(const char *value)
         {
             RGBAColor color;
-            color.rgbaValue = 0x000000FF;
+            color.rgba_value = 0x000000FF;
 
             if (value[0] == '#')
                 value = &value[1];
 
             if (strlen(value) == 8) // R G B A
             {
-                color.rgbaValue = strtol(value, nullptr, 16);
+                color.rgba_value = strtol(value, nullptr, 16);
             }
             else if (strlen(value) == 6) // R G B
             {
-                color.rgbaValue = strtol(value, nullptr, 16);
-                color.rgbaValue = (color.rgbaValue << 8) | 0xFF; // Add Alpha
+                color.rgba_value = strtol(value, nullptr, 16);
+                color.rgba_value = (color.rgba_value << 8) | 0xFF; // Add Alpha
             }
             else
             {
@@ -187,14 +187,14 @@ namespace syscon
         */
         void SetCombo(ControllerConfig *config, GamepadButton simulated, const char *value)
         {
-            auto &combos = config->simulateCombos;
+            auto &combos = config->simulate_combos;
             int slot = 0;
-            while (slot < MaxCombos && combos[slot].buttonSimulated != GamepadButton::None && combos[slot].buttonSimulated != simulated)
+            while (slot < MaxCombos && combos[slot].button_simulated != GamepadButton::None && combos[slot].button_simulated != simulated)
                 slot++;
 
             if (value[0] == '\0')
             {
-                if (slot == MaxCombos || combos[slot].buttonSimulated == GamepadButton::None)
+                if (slot == MaxCombos || combos[slot].button_simulated == GamepadButton::None)
                     return;
 
                 for (int i = slot; i + 1 < MaxCombos; i++)
@@ -210,7 +210,7 @@ namespace syscon
             }
 
             ControllerComboConfig combo{};
-            combo.buttonSimulated = simulated;
+            combo.button_simulated = simulated;
             if (!ParseHotKey(value, combo.buttons))
             {
                 LogError("Invalid simulate_ combo: '%s' (expected one or two buttons joined by '+') - Ignoring it !", value);
@@ -447,20 +447,20 @@ namespace syscon
             GamepadButton buttonId = ParseButton(nameStr.c_str());
             if (buttonId != GamepadButton::None)
             {
-                section->controller->buttonsAnalogUsed = true;
-                GamepadButton *source = IsStickDirection(buttonId) ? &section->controller->stickSource[buttonId] : nullptr;
-                ParseBinding(value, section->controller->buttonsPin[buttonId], &section->controller->buttonsAnalog[buttonId], source);
+                section->controller->buttons_analog_used = true;
+                GamepadButton *source = IsStickDirection(buttonId) ? &section->controller->stick_source[buttonId] : nullptr;
+                ParseBinding(value, section->controller->buttons_pin[buttonId], &section->controller->buttons_analog[buttonId], source);
             }
             else if (nameStr == "driver")
                 section->controller->driver = ToLower(value);
             else if (nameStr == "profile")
                 section->controller->profile = ToLower(value);
             else if (nameStr == "input_max_packet_size")
-                section->controller->inputMaxPacketSize = atoi(value);
+                section->controller->input_max_packet_size = atoi(value);
             else if (nameStr == "output_max_packet_size")
-                section->controller->outputMaxPacketSize = atoi(value);
+                section->controller->output_max_packet_size = atoi(value);
             else if (nameStr == "controller_type")
-                section->controller->controllerType = ParseControllerType(value);
+                section->controller->controller_type = ParseControllerType(value);
             else if (nameStr.starts_with("simulate_"))
             {
                 GamepadButton btn = ParseButton(nameStr.substr(9).c_str());
@@ -474,13 +474,13 @@ namespace syscon
                 // 100 would divide by zero when the deadzone rescales the rest of the range.
                 long percent = 0;
                 if (ParseIntInRange(name, value, 0, 99, &percent))
-                    section->controller->analogDeadzonePercent[deadzoneAxis] = static_cast<uint8_t>(percent);
+                    section->controller->analog_deadzone_percent[deadzoneAxis] = static_cast<uint8_t>(percent);
             }
             else if (AnalogAxis factorAxis = ParseAnalogAxis(nameStr, "factor_"); factorAxis != AnalogAxis::Unknown)
             {
                 long percent = 0;
                 if (ParseIntInRange(name, value, 0, 255, &percent))
-                    section->controller->analogFactorPercent[factorAxis] = static_cast<uint8_t>(percent);
+                    section->controller->analog_factor_percent[factorAxis] = static_cast<uint8_t>(percent);
             }
             else if (nameStr == "vibration")
             {
@@ -489,13 +489,13 @@ namespace syscon
                     section->controller->rumble = ControllerRumbleConfig{};
             }
             else if (nameStr == "color_body")
-                section->controller->bodyColor = ParseColor(value);
+                section->controller->body_color = ParseColor(value);
             else if (nameStr == "color_buttons")
-                section->controller->buttonsColor = ParseColor(value);
+                section->controller->buttons_color = ParseColor(value);
             else if (nameStr == "color_leftgrip")
-                section->controller->leftGripColor = ParseColor(value);
+                section->controller->left_grip_color = ParseColor(value);
             else if (nameStr == "color_rightgrip")
-                section->controller->rightGripColor = ParseColor(value);
+                section->controller->right_grip_color = ParseColor(value);
             else
             {
                 LogError("Unknown key: %s, continue anyway ...", name);
@@ -631,7 +631,7 @@ namespace syscon
 
             field.offset = static_cast<uint8_t>(nibble / 2);
             field.size = static_cast<uint8_t>(runLength / 2);
-            field.littleEndian = islower(static_cast<unsigned char>(*runStart)) != 0;
+            field.little_endian = islower(static_cast<unsigned char>(*runStart)) != 0;
             nibble += runLength;
         }
 
@@ -647,7 +647,7 @@ namespace syscon
             return false;
         }
 
-        parsed.packetSize = static_cast<uint8_t>(nibble / 2);
+        parsed.packet_size = static_cast<uint8_t>(nibble / 2);
         *rumble = parsed;
 
         return true;
@@ -832,10 +832,10 @@ namespace syscon
         if (!LoadLayers(&config, vendor_id, product_id, auto_add, default_profile))
             return std::nullopt;
 
-        if (std::none_of(AllDigitalButtons.begin(), AllDigitalButtons.end(), [&config](GamepadButton button) { return config.buttonsPin[button][0] != 0; }))
+        if (std::none_of(AllDigitalButtons.begin(), AllDigitalButtons.end(), [&config](GamepadButton button) { return config.buttons_pin[button][0] != 0; }))
             LogError("No buttons configured for this controller [%04x-%04x] - Stick might works but buttons will not work (https://github.com/o0Zz/sys-con/blob/master/doc/Troubleshooting.md)", vendor_id, product_id);
         else
-            LogInfo("Controller successfully loaded (B=%d, A=%d, Y=%d, X=%d, ...) !", config.buttonsPin[GamepadButton::B][0].Raw(), config.buttonsPin[GamepadButton::A][0].Raw(), config.buttonsPin[GamepadButton::Y][0].Raw(), config.buttonsPin[GamepadButton::X][0].Raw());
+            LogInfo("Controller successfully loaded (B=%d, A=%d, Y=%d, X=%d, ...) !", config.buttons_pin[GamepadButton::B][0].Raw(), config.buttons_pin[GamepadButton::A][0].Raw(), config.buttons_pin[GamepadButton::Y][0].Raw(), config.buttons_pin[GamepadButton::X][0].Raw());
 
         return config;
     }

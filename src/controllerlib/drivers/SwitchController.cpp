@@ -31,7 +31,7 @@ namespace controllerlib
         if (result != Status::Success)
             return result;
 
-        if (m_outPipe.empty())
+        if (m_out_pipes.empty())
         {
             m_logger->Log(LogLevel::Error, "SwitchController: Initialization not complete ! No output endpoint found !");
             return Status::InvalidEndpoint;
@@ -42,18 +42,18 @@ namespace controllerlib
            pads that already stream 0x30 reports at enumeration (HOJA). Stale 81 xx / 0x30
            reports need no draining: ParseData discards anything that is not 0x30. */
         uint8_t initPacket1[InputBufferSize]{0x80, 0x02};
-        (void)m_outPipe[0]->Write(initPacket1, sizeof(initPacket1));
+        (void)m_out_pipes[0]->Write(initPacket1, sizeof(initPacket1));
 
         uint8_t buffer[InputBufferSize]{0x00};
         size_t size = sizeof(buffer);
-        (void)m_inPipe[0]->Read(buffer, &size, 500 * 1000 /*timeout_us*/);
+        (void)m_in_pipes[0]->Read(buffer, &size, 500 * 1000 /*timeout_us*/);
 
         // Forces the Joy-Con or Pro Controller to only talk over USB HID without any timeouts.
         uint8_t initPacket2_ForceToUSB[InputBufferSize]{0x80, 0x04};
-        (void)m_outPipe[0]->Write(initPacket2_ForceToUSB, sizeof(initPacket2_ForceToUSB));
+        (void)m_out_pipes[0]->Write(initPacket2_ForceToUSB, sizeof(initPacket2_ForceToUSB));
 
         size = sizeof(buffer);
-        (void)m_inPipe[0]->Read(buffer, &size, 500 * 1000 /*timeout_us*/);
+        (void)m_in_pipes[0]->Read(buffer, &size, 500 * 1000 /*timeout_us*/);
 
         // The motors ignore every rumble report until this subcommand turns them on.
         uint8_t enableVibration[]{
@@ -61,10 +61,10 @@ namespace controllerlib
             0x00, 0x01, 0x40, 0x40,
             0x00, 0x01, 0x40, 0x40,
             SubcommandEnableVibration, 0x01};
-        (void)m_outPipe[0]->Write(enableVibration, sizeof(enableVibration));
+        (void)m_out_pipes[0]->Write(enableVibration, sizeof(enableVibration));
 
         size = sizeof(buffer);
-        (void)m_inPipe[0]->Read(buffer, &size, 500 * 1000 /*timeout_us*/);
+        (void)m_in_pipes[0]->Read(buffer, &size, 500 * 1000 /*timeout_us*/);
 
         // 0x30 reports carry zeroed IMU samples until this subcommand turns the sensor on.
         uint8_t enableIMU[]{
@@ -72,7 +72,7 @@ namespace controllerlib
             0x00, 0x01, 0x40, 0x40,
             0x00, 0x01, 0x40, 0x40,
             SubcommandEnableImu, 0x01};
-        (void)m_outPipe[0]->Write(enableIMU, sizeof(enableIMU));
+        (void)m_out_pipes[0]->Write(enableIMU, sizeof(enableIMU));
 
         return Status::Success;
     }
@@ -147,14 +147,14 @@ namespace controllerlib
         if (input_idx != 0)
             return Status::InvalidIndex;
 
-        if (m_outPipe.empty())
+        if (m_out_pipes.empty())
             return Status::InvalidEndpoint;
 
         uint8_t rumblePacket[10]{OutputIdRumble, (uint8_t)(m_packet_counter++ & 0x0F)};
         EncodeRumble(&rumblePacket[2], rumble.left);
         EncodeRumble(&rumblePacket[6], rumble.right);
 
-        return m_outPipe[0]->Write(rumblePacket, sizeof(rumblePacket));
+        return m_out_pipes[0]->Write(rumblePacket, sizeof(rumblePacket));
     }
 
     Status SwitchController::ParseData(uint8_t *buffer, size_t size, RawInputData *rawData, uint16_t *input_idx)

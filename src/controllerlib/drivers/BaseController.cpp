@@ -71,14 +71,14 @@ namespace controllerlib
                 if (inEndpoint == NULL)
                     continue;
 
-                Status endpointResult = inEndpoint->Open(GetConfig().inputMaxPacketSize);
+                Status endpointResult = inEndpoint->Open(GetConfig().input_max_packet_size);
                 if (endpointResult != Status::Success)
                 {
                     m_logger->Log(LogLevel::Error, "Controller[%04x-%04x] Failed to open input endpoint idx: %d !", m_device->GetVendor(), m_device->GetProduct(), idx);
                     return endpointResult;
                 }
 
-                m_inPipe.push_back(inEndpoint);
+                m_in_pipes.push_back(inEndpoint);
             }
 
             for (uint8_t idx = 0; idx < 15; idx++)
@@ -87,20 +87,20 @@ namespace controllerlib
                 if (outEndpoint == NULL)
                     continue;
 
-                Status endpointResult = outEndpoint->Open(GetConfig().outputMaxPacketSize);
+                Status endpointResult = outEndpoint->Open(GetConfig().output_max_packet_size);
                 if (endpointResult != Status::Success)
                 {
                     m_logger->Log(LogLevel::Error, "Controller[%04x-%04x] Failed to open output endpoint idx: %d !", m_device->GetVendor(), m_device->GetProduct(), idx);
                     return endpointResult;
                 }
 
-                m_outPipe.push_back(outEndpoint);
+                m_out_pipes.push_back(outEndpoint);
             }
 
             m_interfaces.push_back(interface.get());
         }
 
-        if (m_inPipe.empty())
+        if (m_in_pipes.empty())
         {
             m_logger->Log(LogLevel::Error, "Controller[%04x-%04x] Not input endpoint found !", m_device->GetVendor(), m_device->GetProduct());
             return Status::InvalidEndpoint;
@@ -115,12 +115,12 @@ namespace controllerlib
         m_device->Close();
 
         /*
-            m_inPipe/m_outPipe/m_interfaces are non-owning pointers into the device we just
+            m_in_pipes/m_out_pipes/m_interfaces are non-owning pointers into the device we just
             closed. Drop them so a later ReadInput()/SetRumble() can't dereference endpoints
             that no longer exist; both now see empty pipe lists and fail cleanly instead.
         */
-        m_inPipe.clear();
-        m_outPipe.clear();
+        m_in_pipes.clear();
+        m_out_pipes.clear();
         m_interfaces.clear();
     }
 
@@ -133,7 +133,7 @@ namespace controllerlib
 
         for (uint8_t i = 0; i < field.size; i++)
         {
-            const uint8_t shift = field.littleEndian ? (i * 8) : ((field.size - 1 - i) * 8);
+            const uint8_t shift = field.little_endian ? (i * 8) : ((field.size - 1 - i) * 8);
             packet[field.offset + i] = (uint8_t)(value >> shift);
         }
     }
@@ -146,27 +146,27 @@ namespace controllerlib
             return Status::NotImplemented;
 
         uint8_t packet[MaxRumblePacketSize];
-        memcpy(packet, config.packet.data(), config.packetSize);
+        memcpy(packet, config.packet.data(), config.packet_size);
 
         StoreAmplitude(packet, config.low, rumble.LowAmplitude());
         StoreAmplitude(packet, config.high, rumble.HighAmplitude());
 
-        if (!m_outPipe.empty())
-            return (input_idx < m_outPipe.size()) ? m_outPipe[input_idx]->Write(packet, config.packetSize) : Status::InvalidIndex;
+        if (!m_out_pipes.empty())
+            return (input_idx < m_out_pipes.size()) ? m_out_pipes[input_idx]->Write(packet, config.packet_size) : Status::InvalidIndex;
 
         if (m_interfaces.empty())
             return Status::InvalidIndex;
 
         // HID 1.11 7.2.2: without an interrupt OUT endpoint, an output report goes as SET_REPORT (Output, ID 0).
-        return m_interfaces[0]->ControlTransferOutput(0x21, 0x09, 0x0200, m_interfaces[0]->GetDescriptor()->bInterfaceNumber, packet, config.packetSize);
+        return m_interfaces[0]->ControlTransferOutput(0x21, 0x09, 0x0200, m_interfaces[0]->GetDescriptor()->bInterfaceNumber, packet, config.packet_size);
     }
 
     Status BaseController::ReadEndpointLatest(uint16_t endpoint_idx, uint8_t *buffer, size_t *size, uint32_t timeout_us)
     {
-        const size_t capacity = std::min((size_t)m_inPipe[endpoint_idx]->GetDescriptor()->wMaxPacketSize, *size);
+        const size_t capacity = std::min((size_t)m_in_pipes[endpoint_idx]->GetDescriptor()->wMaxPacketSize, *size);
 
         size_t latestSize = capacity;
-        Status result = m_inPipe[endpoint_idx]->Read(buffer, &latestSize, timeout_us);
+        Status result = m_in_pipes[endpoint_idx]->Read(buffer, &latestSize, timeout_us);
         if (result != Status::Success)
             return result;
 
@@ -183,7 +183,7 @@ namespace controllerlib
         for (;;)
         {
             size_t drainSize = std::min(capacity, sizeof(drainBuffer));
-            if (m_inPipe[endpoint_idx]->Read(drainBuffer, &drainSize, 0) != Status::Success || drainSize == 0)
+            if (m_in_pipes[endpoint_idx]->Read(drainBuffer, &drainSize, 0) != Status::Success || drainSize == 0)
                 break;
 
             memcpy(buffer, drainBuffer, drainSize);
@@ -196,7 +196,7 @@ namespace controllerlib
 
     Status BaseController::ReadNextBuffer(uint8_t *buffer, size_t *size, uint16_t *input_idx, uint32_t timeout_us)
     {
-        const size_t endpoint_count = m_inPipe.size();
+        const size_t endpoint_count = m_in_pipes.size();
         if (endpoint_count == 0)
             return Status::NothingTodo;
 
@@ -291,20 +291,20 @@ namespace controllerlib
     */
     float BaseController::ButtonTravel(GamepadButton button, const RawInputData &rawData) const
     {
-        const auto &pins = GetConfig().buttonsPin[button];
+        const auto &pins = GetConfig().buttons_pin[button];
         if (rawData.buttons[pins[0]] || rawData.buttons[pins[1]])
             return 1.0f;
 
-        const ControllerAnalogConfig &binding = GetConfig().buttonsAnalog[button];
+        const ControllerAnalogConfig &binding = GetConfig().buttons_analog[button];
         if (binding.bind == AnalogAxis::Unknown)
             return 0.0f;
 
         const float travel = (binding.sign * rawData.analog[binding.bind] + 1.0f) / 2.0f;
-        const float deadzone = GetConfig().analogDeadzonePercent[binding.bind] / 100.0f;
+        const float deadzone = GetConfig().analog_deadzone_percent[binding.bind] / 100.0f;
         if (travel <= deadzone)
             return 0.0f;
 
-        const float scaled = (travel - deadzone) / (1.0f - deadzone) * (GetConfig().analogFactorPercent[binding.bind] / 100.0f);
+        const float scaled = (travel - deadzone) / (1.0f - deadzone) * (GetConfig().analog_factor_percent[binding.bind] / 100.0f);
         return std::min(scaled, 1.0f);
     }
 
@@ -363,13 +363,13 @@ namespace controllerlib
         EnumArray<GamepadButton, float, GamepadButtonCount> sourceTravel{};
         for (GamepadButton direction : AllStickDirections)
         {
-            const GamepadButton source = GetConfig().stickSource[direction];
+            const GamepadButton source = GetConfig().stick_source[direction];
             if (source != GamepadButton::None)
                 sourceTravel[direction] = ButtonTravel(source, rawData);
         }
 
         for (AnalogAxis axis : AllAnalogAxes)
-            rawData.analog[axis] = BaseController::ApplyDeadzone(GetConfig().analogDeadzonePercent[axis], rawData.analog[axis]);
+            rawData.analog[axis] = BaseController::ApplyDeadzone(GetConfig().analog_deadzone_percent[axis], rawData.analog[axis]);
 
         // axis_y follows the HID convention every driver reports in, +Y down; the platform
         // flips it for the Switch. So UP writes a negative value, for a bound axis and a pin alike.
@@ -387,44 +387,44 @@ namespace controllerlib
 
         for (auto &&stick : sticks_list)
         {
-            ControllerAnalogConfig analogCfg = GetConfig().buttonsAnalog[stick.button];
-            float value = (analogCfg.sign * rawData.analog[analogCfg.bind]) * (GetConfig().analogFactorPercent[analogCfg.bind] / 100.0f);
+            ControllerAnalogConfig analogCfg = GetConfig().buttons_analog[stick.button];
+            float value = (analogCfg.sign * rawData.analog[analogCfg.bind]) * (GetConfig().analog_factor_percent[analogCfg.bind] / 100.0f);
             if (value > 1.0f)
                 value = 1.0f;
 
             value = std::max(value, sourceTravel[stick.button]);
-            if (rawData.buttons[GetConfig().buttonsPin[stick.button][0]] || rawData.buttons[GetConfig().buttonsPin[stick.button][1]])
+            if (rawData.buttons[GetConfig().buttons_pin[stick.button][0]] || rawData.buttons[GetConfig().buttons_pin[stick.button][1]])
                 *stick.value_addr = stick.sign * 1.0f;
             else if (value > 0.0f) // Is positive
                 *stick.value_addr = stick.sign * value;
         }
 
         for (GamepadButton controllerButton : AllDigitalButtons)
-            normalData->buttons[controllerButton] = rawData.buttons[GetConfig().buttonsPin[controllerButton][0]] || rawData.buttons[GetConfig().buttonsPin[controllerButton][1]];
+            normalData->buttons[controllerButton] = rawData.buttons[GetConfig().buttons_pin[controllerButton][0]] || rawData.buttons[GetConfig().buttons_pin[controllerButton][1]];
 
-        if (GetConfig().buttonsAnalogUsed)
+        if (GetConfig().buttons_analog_used)
         {
             for (GamepadButton controllerButton : AllDigitalButtons)
-                normalData->buttons[controllerButton] |= (GetConfig().buttonsAnalog[controllerButton].sign * rawData.analog[GetConfig().buttonsAnalog[controllerButton].bind]) > 0.0f;
+                normalData->buttons[controllerButton] |= (GetConfig().buttons_analog[controllerButton].sign * rawData.analog[GetConfig().buttons_analog[controllerButton].bind]) > 0.0f;
         }
 
         for (GamepadButton direction : AllStickDirections)
         {
-            const GamepadButton source = GetConfig().stickSource[direction];
+            const GamepadButton source = GetConfig().stick_source[direction];
             if (source != GamepadButton::None)
                 normalData->buttons[source] = false;
         }
 
         for (int i = 0; i < MaxCombos; i++)
         {
-            const ControllerComboConfig *combo = &GetConfig().simulateCombos[i];
-            if (combo->buttonSimulated == GamepadButton::None)
+            const ControllerComboConfig *combo = &GetConfig().simulate_combos[i];
+            if (combo->button_simulated == GamepadButton::None)
                 break; // Stop at the first empty combo
 
             const bool single = combo->buttons[1] == GamepadButton::None;
             if (normalData->buttons[combo->buttons[0]] && (single || normalData->buttons[combo->buttons[1]]))
             {
-                normalData->buttons[combo->buttonSimulated] = true;
+                normalData->buttons[combo->button_simulated] = true;
                 normalData->buttons[combo->buttons[0]] = false;
                 if (!single)
                     normalData->buttons[combo->buttons[1]] = false;

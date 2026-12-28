@@ -200,13 +200,13 @@ namespace
     constexpr char SlimFirmwareBuild[] = "201703281033____";
     constexpr char OriginalFirmwareBuild[] = "201509162123____";
 
-    Bytes FirmwareImage(uint32_t ilmLength, uint32_t dlmLength, const char *buildTime = SlimFirmwareBuild)
+    Bytes FirmwareImage(uint32_t ilmLength, uint32_t dlmLength, const char *build_time = SlimFirmwareBuild)
     {
         Bytes image;
         AppendWord(image, ilmLength);
         AppendWord(image, dlmLength);
         image.resize(16, 0);
-        image.insert(image.end(), buildTime, buildTime + 16);
+        image.insert(image.end(), build_time, build_time + 16);
         for (uint32_t i = 0; i < ilmLength + dlmLength; i++)
             image.push_back(static_cast<uint8_t>(i * 7));
         return image;
@@ -271,9 +271,9 @@ namespace
             auto interfacePtr = std::make_unique<FakeAdapterInterface>();
             interface = interfacePtr.get();
 
-            config.buttonsPin[GamepadButton::A][0] = PinId(2);
-            config.buttonsPin[GamepadButton::B][0] = PinId(1);
-            config.buttonsPin[GamepadButton::Home][0] = PinId(12);
+            config.buttons_pin[GamepadButton::A][0] = PinId(2);
+            config.buttons_pin[GamepadButton::B][0] = PinId(1);
+            config.buttons_pin[GamepadButton::Home][0] = PinId(12);
 
             adapter = std::make_unique<XboxWirelessAdapter>(std::make_unique<FakeDevice>(std::move(interfacePtr)), config,
                                                             std::make_unique<MockLogger>(), std::make_unique<MemoryFirmware>(image));

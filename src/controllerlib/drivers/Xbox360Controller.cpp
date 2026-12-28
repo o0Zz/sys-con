@@ -66,7 +66,7 @@ namespace controllerlib
 
     Status Xbox360Controller::SetRumble(uint16_t input_idx, const RumbleValue &rumble)
     {
-        if (m_outPipe.size() <= input_idx)
+        if (m_out_pipes.size() <= input_idx)
             return Status::InvalidIndex;
 
         const uint8_t rumbleData[]{0x00, 0x08, 0x00,
@@ -74,15 +74,15 @@ namespace controllerlib
                                    (uint8_t)ScaleAmplitude(rumble.HighAmplitude(), 255),
                                    0x00, 0x00, 0x00};
 
-        return m_outPipe[input_idx]->Write(rumbleData, sizeof(rumbleData));
+        return m_out_pipes[input_idx]->Write(rumbleData, sizeof(rumbleData));
     }
 
     Status Xbox360Controller::SetLED(uint16_t input_idx, Xbox360LEDValue value)
     {
         uint8_t ledPacket[]{0x01, 0x03, (uint8_t)(value)};
-        if (m_outPipe.size() <= input_idx)
+        if (m_out_pipes.size() <= input_idx)
             return Status::Success;
 
-        return m_outPipe[input_idx]->Write(ledPacket, sizeof(ledPacket));
+        return m_out_pipes[input_idx]->Write(ledPacket, sizeof(ledPacket));
     }
 } // namespace controllerlib

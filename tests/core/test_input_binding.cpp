@@ -22,19 +22,19 @@ TEST(BaseController, test_input_binding_basis)
     NormalizedButtonData normalizedData{};
 
     ControllerConfig config;
-    config.buttonsPin[GamepadButton::X][0] = 1;
-    config.buttonsPin[GamepadButton::Y][0] = 2;
-    config.buttonsPin[GamepadButton::A][0] = 3;
-    config.buttonsPin[GamepadButton::B][0] = 4;
-    config.buttonsPin[GamepadButton::RightStickClick][0] = 15;
-    config.buttonsAnalog[GamepadButton::LeftStickLeft].bind = AnalogAxis::X;
-    config.buttonsAnalog[GamepadButton::LeftStickLeft].sign = -1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickRight].bind = AnalogAxis::X;
-    config.buttonsAnalog[GamepadButton::LeftStickRight].sign = +1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickUp].bind = AnalogAxis::Y;
-    config.buttonsAnalog[GamepadButton::LeftStickUp].sign = -1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickDown].bind = AnalogAxis::Y;
-    config.buttonsAnalog[GamepadButton::LeftStickDown].sign = +1.0f;
+    config.buttons_pin[GamepadButton::X][0] = 1;
+    config.buttons_pin[GamepadButton::Y][0] = 2;
+    config.buttons_pin[GamepadButton::A][0] = 3;
+    config.buttons_pin[GamepadButton::B][0] = 4;
+    config.buttons_pin[GamepadButton::RightStickClick][0] = 15;
+    config.buttons_analog[GamepadButton::LeftStickLeft].bind = AnalogAxis::X;
+    config.buttons_analog[GamepadButton::LeftStickLeft].sign = -1.0f;
+    config.buttons_analog[GamepadButton::LeftStickRight].bind = AnalogAxis::X;
+    config.buttons_analog[GamepadButton::LeftStickRight].sign = +1.0f;
+    config.buttons_analog[GamepadButton::LeftStickUp].bind = AnalogAxis::Y;
+    config.buttons_analog[GamepadButton::LeftStickUp].sign = -1.0f;
+    config.buttons_analog[GamepadButton::LeftStickDown].bind = AnalogAxis::Y;
+    config.buttons_analog[GamepadButton::LeftStickDown].sign = +1.0f;
 
     RawInputData inputData;
     inputData.buttons[1] = true;
@@ -60,17 +60,17 @@ TEST(BaseController, test_input_deadzone)
     NormalizedButtonData normalizedData{};
 
     ControllerConfig config;
-    config.buttonsAnalog[GamepadButton::LeftStickLeft].bind = AnalogAxis::X;
-    config.buttonsAnalog[GamepadButton::LeftStickLeft].sign = -1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickRight].bind = AnalogAxis::X;
-    config.buttonsAnalog[GamepadButton::LeftStickRight].sign = +1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickUp].bind = AnalogAxis::Y;
-    config.buttonsAnalog[GamepadButton::LeftStickUp].sign = -1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickDown].bind = AnalogAxis::Y;
-    config.buttonsAnalog[GamepadButton::LeftStickDown].sign = +1.0f;
+    config.buttons_analog[GamepadButton::LeftStickLeft].bind = AnalogAxis::X;
+    config.buttons_analog[GamepadButton::LeftStickLeft].sign = -1.0f;
+    config.buttons_analog[GamepadButton::LeftStickRight].bind = AnalogAxis::X;
+    config.buttons_analog[GamepadButton::LeftStickRight].sign = +1.0f;
+    config.buttons_analog[GamepadButton::LeftStickUp].bind = AnalogAxis::Y;
+    config.buttons_analog[GamepadButton::LeftStickUp].sign = -1.0f;
+    config.buttons_analog[GamepadButton::LeftStickDown].bind = AnalogAxis::Y;
+    config.buttons_analog[GamepadButton::LeftStickDown].sign = +1.0f;
 
-    config.analogDeadzonePercent[AnalogAxis::X] = 10;
-    config.analogDeadzonePercent[AnalogAxis::Y] = 10;
+    config.analog_deadzone_percent[AnalogAxis::X] = 10;
+    config.analog_deadzone_percent[AnalogAxis::Y] = 10;
 
     RawInputData inputData;
     inputData.analog[AnalogAxis::X] = 0.1f;
@@ -88,17 +88,17 @@ TEST(BaseController, test_input_factor)
     NormalizedButtonData normalizedData{};
 
     ControllerConfig config;
-    config.buttonsAnalog[GamepadButton::LeftStickLeft].bind = AnalogAxis::X;
-    config.buttonsAnalog[GamepadButton::LeftStickLeft].sign = -1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickRight].bind = AnalogAxis::X;
-    config.buttonsAnalog[GamepadButton::LeftStickRight].sign = +1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickUp].bind = AnalogAxis::Y;
-    config.buttonsAnalog[GamepadButton::LeftStickUp].sign = -1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickDown].bind = AnalogAxis::Y;
-    config.buttonsAnalog[GamepadButton::LeftStickDown].sign = +1.0f;
+    config.buttons_analog[GamepadButton::LeftStickLeft].bind = AnalogAxis::X;
+    config.buttons_analog[GamepadButton::LeftStickLeft].sign = -1.0f;
+    config.buttons_analog[GamepadButton::LeftStickRight].bind = AnalogAxis::X;
+    config.buttons_analog[GamepadButton::LeftStickRight].sign = +1.0f;
+    config.buttons_analog[GamepadButton::LeftStickUp].bind = AnalogAxis::Y;
+    config.buttons_analog[GamepadButton::LeftStickUp].sign = -1.0f;
+    config.buttons_analog[GamepadButton::LeftStickDown].bind = AnalogAxis::Y;
+    config.buttons_analog[GamepadButton::LeftStickDown].sign = +1.0f;
 
-    config.analogFactorPercent[AnalogAxis::X] = 110;
-    config.analogFactorPercent[AnalogAxis::Y] = 120;
+    config.analog_factor_percent[AnalogAxis::X] = 110;
+    config.analog_factor_percent[AnalogAxis::Y] = 120;
 
     RawInputData inputData;
     inputData.analog[AnalogAxis::X] = 0.9f;
@@ -116,16 +116,16 @@ TEST(BaseController, test_input_simulate_home_capture)
     NormalizedButtonData normalizedData{};
 
     ControllerConfig config;
-    config.buttonsPin[GamepadButton::X][0] = 1;
-    config.buttonsPin[GamepadButton::Y][0] = 2;
-    config.buttonsPin[GamepadButton::A][0] = 3;
-    config.buttonsPin[GamepadButton::B][0] = 4;
-    config.simulateCombos[0].buttonSimulated = GamepadButton::Home;
-    config.simulateCombos[0].buttons[0] = GamepadButton::X;
-    config.simulateCombos[0].buttons[1] = GamepadButton::Y;
-    config.simulateCombos[1].buttonSimulated = GamepadButton::Capture;
-    config.simulateCombos[1].buttons[0] = GamepadButton::A;
-    config.simulateCombos[1].buttons[1] = GamepadButton::B;
+    config.buttons_pin[GamepadButton::X][0] = 1;
+    config.buttons_pin[GamepadButton::Y][0] = 2;
+    config.buttons_pin[GamepadButton::A][0] = 3;
+    config.buttons_pin[GamepadButton::B][0] = 4;
+    config.simulate_combos[0].button_simulated = GamepadButton::Home;
+    config.simulate_combos[0].buttons[0] = GamepadButton::X;
+    config.simulate_combos[0].buttons[1] = GamepadButton::Y;
+    config.simulate_combos[1].button_simulated = GamepadButton::Capture;
+    config.simulate_combos[1].buttons[0] = GamepadButton::A;
+    config.simulate_combos[1].buttons[1] = GamepadButton::B;
 
     RawInputData inputData;
     inputData.buttons[1] = true;
@@ -149,9 +149,9 @@ TEST(BaseController, test_input_simulate_single_button)
     NormalizedButtonData normalizedData{};
 
     ControllerConfig config;
-    config.buttonsPin[GamepadButton::ZL][0] = 1;
-    config.simulateCombos[0].buttonSimulated = GamepadButton::RightStickClick;
-    config.simulateCombos[0].buttons[0] = GamepadButton::ZL;
+    config.buttons_pin[GamepadButton::ZL][0] = 1;
+    config.simulate_combos[0].button_simulated = GamepadButton::RightStickClick;
+    config.simulate_combos[0].buttons[0] = GamepadButton::ZL;
 
     RawInputData inputData;
     inputData.buttons[1] = true;
@@ -168,10 +168,10 @@ TEST(BaseController, test_input_stick_by_buttons)
     NormalizedButtonData normalizedData{};
 
     ControllerConfig config;
-    config.buttonsPin[GamepadButton::LeftStickLeft][0] = 1;
-    config.buttonsPin[GamepadButton::LeftStickDown][0] = 2;
-    config.buttonsPin[GamepadButton::RightStickRight][0] = 3;
-    config.buttonsPin[GamepadButton::RightStickUp][0] = 4;
+    config.buttons_pin[GamepadButton::LeftStickLeft][0] = 1;
+    config.buttons_pin[GamepadButton::LeftStickDown][0] = 2;
+    config.buttons_pin[GamepadButton::RightStickRight][0] = 3;
+    config.buttons_pin[GamepadButton::RightStickUp][0] = 4;
 
     RawInputData inputData;
     inputData.buttons[1] = true;
@@ -198,8 +198,8 @@ TEST(BaseController, test_input_multiple_pin)
     NormalizedButtonData normalizedData{};
 
     ControllerConfig config;
-    config.buttonsPin[GamepadButton::X][0] = 1;
-    config.buttonsPin[GamepadButton::X][1] = 2;
+    config.buttons_pin[GamepadButton::X][0] = 1;
+    config.buttons_pin[GamepadButton::X][1] = 2;
 
     RawInputData inputData;
     inputData.buttons[2] = true;
@@ -216,40 +216,40 @@ TEST(BaseController, test_input_complex_combination)
 
     ControllerConfig config;
 
-    config.buttonsPin[GamepadButton::A][0] = 2;
-    config.buttonsPin[GamepadButton::X][0] = DPAD_UP_BUTTON_ID;
+    config.buttons_pin[GamepadButton::A][0] = 2;
+    config.buttons_pin[GamepadButton::X][0] = DPAD_UP_BUTTON_ID;
 
-    config.buttonsPin[GamepadButton::DpadUp][0] = DPAD_UP_BUTTON_ID;
-    config.buttonsPin[GamepadButton::DpadDown][0] = DPAD_DOWN_BUTTON_ID;
-    config.buttonsPin[GamepadButton::DpadRight][0] = DPAD_RIGHT_BUTTON_ID;
-    config.buttonsPin[GamepadButton::DpadLeft][0] = DPAD_LEFT_BUTTON_ID;
+    config.buttons_pin[GamepadButton::DpadUp][0] = DPAD_UP_BUTTON_ID;
+    config.buttons_pin[GamepadButton::DpadDown][0] = DPAD_DOWN_BUTTON_ID;
+    config.buttons_pin[GamepadButton::DpadRight][0] = DPAD_RIGHT_BUTTON_ID;
+    config.buttons_pin[GamepadButton::DpadLeft][0] = DPAD_LEFT_BUTTON_ID;
 
-    config.buttonsAnalog[GamepadButton::Y].bind = AnalogAxis::X;
-    config.buttonsAnalog[GamepadButton::Y].sign = -1.0f;
+    config.buttons_analog[GamepadButton::Y].bind = AnalogAxis::X;
+    config.buttons_analog[GamepadButton::Y].sign = -1.0f;
 
-    config.buttonsPin[GamepadButton::L][0] = 1;
-    config.buttonsPin[GamepadButton::L][1] = 2;
+    config.buttons_pin[GamepadButton::L][0] = 1;
+    config.buttons_pin[GamepadButton::L][1] = 2;
 
-    config.buttonsPin[GamepadButton::R][0] = DPAD_RIGHT_BUTTON_ID;
+    config.buttons_pin[GamepadButton::R][0] = DPAD_RIGHT_BUTTON_ID;
 
-    config.simulateCombos[0].buttonSimulated = GamepadButton::Home;
-    config.simulateCombos[0].buttons[0] = GamepadButton::X;
-    config.simulateCombos[0].buttons[1] = GamepadButton::Y;
-    config.simulateCombos[1].buttonSimulated = GamepadButton::Capture;
-    config.simulateCombos[1].buttons[0] = GamepadButton::L;
-    config.simulateCombos[1].buttons[1] = GamepadButton::R;
+    config.simulate_combos[0].button_simulated = GamepadButton::Home;
+    config.simulate_combos[0].buttons[0] = GamepadButton::X;
+    config.simulate_combos[0].buttons[1] = GamepadButton::Y;
+    config.simulate_combos[1].button_simulated = GamepadButton::Capture;
+    config.simulate_combos[1].buttons[0] = GamepadButton::L;
+    config.simulate_combos[1].buttons[1] = GamepadButton::R;
 
-    config.buttonsAnalogUsed = true;
+    config.buttons_analog_used = true;
 
-    config.buttonsAnalog[GamepadButton::LeftStickLeft].bind = AnalogAxis::X;
-    config.buttonsAnalog[GamepadButton::LeftStickLeft].sign = -1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickRight].bind = AnalogAxis::X;
-    config.buttonsAnalog[GamepadButton::LeftStickRight].sign = +1.0f;
+    config.buttons_analog[GamepadButton::LeftStickLeft].bind = AnalogAxis::X;
+    config.buttons_analog[GamepadButton::LeftStickLeft].sign = -1.0f;
+    config.buttons_analog[GamepadButton::LeftStickRight].bind = AnalogAxis::X;
+    config.buttons_analog[GamepadButton::LeftStickRight].sign = +1.0f;
 
-    config.buttonsAnalog[GamepadButton::LeftStickUp].bind = AnalogAxis::Y;
-    config.buttonsAnalog[GamepadButton::LeftStickUp].sign = -1.0f;
-    config.buttonsAnalog[GamepadButton::LeftStickDown].bind = AnalogAxis::Y;
-    config.buttonsAnalog[GamepadButton::LeftStickDown].sign = +1.0f;
+    config.buttons_analog[GamepadButton::LeftStickUp].bind = AnalogAxis::Y;
+    config.buttons_analog[GamepadButton::LeftStickUp].sign = -1.0f;
+    config.buttons_analog[GamepadButton::LeftStickDown].bind = AnalogAxis::Y;
+    config.buttons_analog[GamepadButton::LeftStickDown].sign = +1.0f;
 
     RawInputData inputData;
     inputData.analog[AnalogAxis::X] = -0.5f;
@@ -283,11 +283,11 @@ namespace
     ControllerConfig RacingConfig()
     {
         ControllerConfig config;
-        config.buttonsAnalogUsed = true;
-        config.buttonsAnalog[GamepadButton::ZR] = {+1.0f, AnalogAxis::Ry};
-        config.buttonsAnalog[GamepadButton::ZL] = {+1.0f, AnalogAxis::Rx};
-        config.stickSource[GamepadButton::RightStickUp] = GamepadButton::ZR;
-        config.stickSource[GamepadButton::RightStickDown] = GamepadButton::ZL;
+        config.buttons_analog_used = true;
+        config.buttons_analog[GamepadButton::ZR] = {+1.0f, AnalogAxis::Ry};
+        config.buttons_analog[GamepadButton::ZL] = {+1.0f, AnalogAxis::Rx};
+        config.stick_source[GamepadButton::RightStickUp] = GamepadButton::ZR;
+        config.stick_source[GamepadButton::RightStickDown] = GamepadButton::ZL;
         return config;
     }
 } // namespace
@@ -324,7 +324,7 @@ TEST(BaseController, test_trigger_travel_deadzone_starts_at_release)
 {
     NormalizedButtonData normalizedData{};
     ControllerConfig config = RacingConfig();
-    config.analogDeadzonePercent[AnalogAxis::Ry] = 10;
+    config.analog_deadzone_percent[AnalogAxis::Ry] = 10;
 
     RawInputData inputData;
     inputData.analog[AnalogAxis::Ry] = -0.85f; // 7.5% of the travel
@@ -343,8 +343,8 @@ TEST(BaseController, test_stick_follows_a_pin_bound_button)
 {
     NormalizedButtonData normalizedData{};
     ControllerConfig config;
-    config.buttonsPin[GamepadButton::ZR][0] = 8;
-    config.stickSource[GamepadButton::RightStickUp] = GamepadButton::ZR;
+    config.buttons_pin[GamepadButton::ZR][0] = 8;
+    config.stick_source[GamepadButton::RightStickUp] = GamepadButton::ZR;
 
     RawInputData inputData;
     inputData.buttons[8] = true;
@@ -360,15 +360,15 @@ TEST(BaseController, test_set_mapping_keeps_the_driver)
 {
     ControllerConfig initial;
     initial.driver = "xboxone";
-    initial.controllerType = ControllerType::Pro;
+    initial.controller_type = ControllerType::Pro;
     MockBaseController controller(std::make_unique<MockDevice>(), initial, std::make_unique<MockLogger>());
 
     ControllerConfig reloaded = RacingConfig();
     reloaded.driver = "other";
-    reloaded.controllerType = ControllerType::Snes;
+    reloaded.controller_type = ControllerType::Snes;
     controller.SetMapping(reloaded);
 
     EXPECT_EQ(controller.GetConfig().driver, "xboxone");
-    EXPECT_EQ(controller.GetConfig().controllerType, ControllerType::Pro);
-    EXPECT_EQ(controller.GetConfig().stickSource[GamepadButton::RightStickUp], GamepadButton::ZR);
+    EXPECT_EQ(controller.GetConfig().controller_type, ControllerType::Pro);
+    EXPECT_EQ(controller.GetConfig().stick_source[GamepadButton::RightStickUp], GamepadButton::ZR);
 }

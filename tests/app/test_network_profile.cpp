@@ -138,12 +138,12 @@ TEST(NetworkProfile, test_profile_pins_match_the_identity_mapping)
 
     // NetworkController::ParseData writes bit N to pin N, so the profile has to read pin N back
     // for button N. Spot-checking one per group: face, shoulder, trigger, d-pad, system.
-    EXPECT_EQ(config.buttonsPin[GamepadButton::A][0], static_cast<uint8_t>(GamepadButton::A));
-    EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], static_cast<uint8_t>(GamepadButton::B));
-    EXPECT_EQ(config.buttonsPin[GamepadButton::L][0], static_cast<uint8_t>(GamepadButton::L));
-    EXPECT_EQ(config.buttonsPin[GamepadButton::ZR][0], static_cast<uint8_t>(GamepadButton::ZR));
-    EXPECT_EQ(config.buttonsPin[GamepadButton::DpadLeft][0], static_cast<uint8_t>(GamepadButton::DpadLeft));
-    EXPECT_EQ(config.buttonsPin[GamepadButton::Home][0], static_cast<uint8_t>(GamepadButton::Home));
+    EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], static_cast<uint8_t>(GamepadButton::A));
+    EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], static_cast<uint8_t>(GamepadButton::B));
+    EXPECT_EQ(config.buttons_pin[GamepadButton::L][0], static_cast<uint8_t>(GamepadButton::L));
+    EXPECT_EQ(config.buttons_pin[GamepadButton::ZR][0], static_cast<uint8_t>(GamepadButton::ZR));
+    EXPECT_EQ(config.buttons_pin[GamepadButton::DpadLeft][0], static_cast<uint8_t>(GamepadButton::DpadLeft));
+    EXPECT_EQ(config.buttons_pin[GamepadButton::Home][0], static_cast<uint8_t>(GamepadButton::Home));
 }
 
 TEST(NetworkProfile, test_profile_clears_the_stick_deadzones)
@@ -152,10 +152,10 @@ TEST(NetworkProfile, test_profile_clears_the_stick_deadzones)
 
     // [default] sets these to 20, which would quietly swallow every small stick movement a
     // test asks for. The sender already says exactly where the stick is.
-    EXPECT_EQ(config.analogDeadzonePercent[AnalogAxis::X], 0);
-    EXPECT_EQ(config.analogDeadzonePercent[AnalogAxis::Y], 0);
-    EXPECT_EQ(config.analogDeadzonePercent[AnalogAxis::Z], 0);
-    EXPECT_EQ(config.analogDeadzonePercent[AnalogAxis::Rz], 0);
+    EXPECT_EQ(config.analog_deadzone_percent[AnalogAxis::X], 0);
+    EXPECT_EQ(config.analog_deadzone_percent[AnalogAxis::Y], 0);
+    EXPECT_EQ(config.analog_deadzone_percent[AnalogAxis::Z], 0);
+    EXPECT_EQ(config.analog_deadzone_percent[AnalogAxis::Rz], 0);
 }
 
 TEST(NetworkProfile, test_pressing_a_button_reaches_the_normalized_output)

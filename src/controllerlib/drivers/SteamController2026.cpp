@@ -12,7 +12,7 @@ namespace controllerlib
         m_controller_count = 1;
 
         for (int i = 0; i < SteamControllerMaxInputs; i++)
-            m_controllerInfo[i].m_is_connected = false;
+            m_controller_info[i].m_is_connected = false;
     }
 
     SteamController2026::~SteamController2026()
@@ -95,7 +95,7 @@ namespace controllerlib
             input.motion.gyro[2] = -controllerData->imu.sGyroY * GyroScale;
 
             *rawData = input;
-            if (!m_controllerInfo[*input_idx].m_is_connected)
+            if (!m_controller_info[*input_idx].m_is_connected)
                 OnControllerConnect(*input_idx);
 
             return Status::Success;
@@ -106,7 +106,7 @@ namespace controllerlib
                 return Status::NothingTodo;
 
             TritonWirelessStatus *statusData = reinterpret_cast<TritonWirelessStatus *>(buffer);
-            bool was_connected = m_controllerInfo[*input_idx].m_is_connected;
+            bool was_connected = m_controller_info[*input_idx].m_is_connected;
             bool is_connected = statusData->state != 0x01;
 
             if (!was_connected && is_connected)
@@ -127,13 +127,13 @@ namespace controllerlib
         if (input_idx >= SteamControllerMaxInputs)
             return false;
 
-        return m_controllerInfo[input_idx].m_is_connected;
+        return m_controller_info[input_idx].m_is_connected;
     }
 
     void SteamController2026::OnControllerConnect(uint16_t input_idx)
     {
         m_logger->Log(LogLevel::Info, "SteamController2026 controller connected (Idx: %d) ...", input_idx);
-        m_controllerInfo[input_idx].m_is_connected = true;
+        m_controller_info[input_idx].m_is_connected = true;
 
         const Status result = UpdateLizard(input_idx);
         if (result != Status::Success && result != Status::NothingTodo)
@@ -143,7 +143,7 @@ namespace controllerlib
     void SteamController2026::OnControllerDisconnect(uint16_t input_idx)
     {
         m_logger->Log(LogLevel::Info, "SteamController2026 controller disconnected (Idx: %d) ...", input_idx);
-        m_controllerInfo[input_idx].m_is_connected = false;
+        m_controller_info[input_idx].m_is_connected = false;
 
         // Otherwise the resend would hand the effect back to whoever connects into this slot.
         m_rumble[input_idx] = SteamControllerRumble{};
@@ -151,7 +151,7 @@ namespace controllerlib
 
     Status SteamController2026::UpdateLizard(uint16_t input_idx)
     {
-        if (!m_controllerInfo[input_idx].m_is_connected)
+        if (!m_controller_info[input_idx].m_is_connected)
             return Status::NothingTodo;
 
         if (input_idx >= m_interfaces.size())
@@ -207,10 +207,10 @@ namespace controllerlib
 
     Status SteamController2026::SendRumble(uint16_t input_idx)
     {
-        if (m_outPipe.size() <= input_idx)
+        if (m_out_pipes.size() <= input_idx)
             return Status::InvalidIndex;
 
-        if (!m_controllerInfo[input_idx].m_is_connected)
+        if (!m_controller_info[input_idx].m_is_connected)
         {
             // Dropped rather than kept, so it cannot fire at whoever connects into this slot.
             m_rumble[input_idx] = SteamControllerRumble{};
@@ -224,7 +224,7 @@ namespace controllerlib
 
         m_rumble[input_idx].sent_at = std::chrono::steady_clock::now();
 
-        return m_outPipe[input_idx]->Write(reinterpret_cast<const uint8_t *>(&report), sizeof(report));
+        return m_out_pipes[input_idx]->Write(reinterpret_cast<const uint8_t *>(&report), sizeof(report));
     }
 
     Status SteamController2026::SendFeatureReport(uint16_t input_idx, const uint8_t *buffer, uint16_t size)

@@ -156,7 +156,7 @@ namespace controllerlib
     class SteamController2026 : public BaseController
     {
     private:
-        SteamControllerInfo m_controllerInfo[SteamControllerMaxInputs];
+        SteamControllerInfo m_controller_info[SteamControllerMaxInputs];
         SteamControllerRumble m_rumble[SteamControllerMaxInputs]{};
         uint8_t m_controller_count;
 

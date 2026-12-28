@@ -61,11 +61,11 @@ namespace controllerlib
             return nullptr;
         }
 
-        const AdapterModel *FindModelByBuildTime(const char *buildTime)
+        const AdapterModel *FindModelByBuildTime(const char *build_time)
         {
             for (const AdapterModel &model : AdapterModels)
             {
-                if (std::strcmp(model.firmwareBuildTime, buildTime) == 0)
+                if (std::strcmp(model.firmwareBuildTime, build_time) == 0)
                     return &model;
             }
             return nullptr;
@@ -107,9 +107,9 @@ namespace controllerlib
                     continue;
 
                 const uint8_t address = endpoint->GetDescriptor()->bEndpointAddress;
-                IUSBEndpoint **slot = address == Mt76::EndpointRead         ? &m_eventEndpoint
-                                      : address == Mt76::EndpointReadPacket ? &m_packetEndpoint
-                                      : address == Mt76::EndpointWrite      ? &m_writeEndpoint
+                IUSBEndpoint **slot = address == Mt76::EndpointRead         ? &m_event_endpoint
+                                      : address == Mt76::EndpointReadPacket ? &m_packet_endpoint
+                                      : address == Mt76::EndpointWrite      ? &m_write_endpoint
                                                                             : nullptr;
                 if (slot == nullptr)
                     continue;
@@ -121,11 +121,11 @@ namespace controllerlib
                 }
 
                 *slot = endpoint;
-                (direction == IUSBEndpoint::Direction::In ? m_inPipe : m_outPipe).push_back(endpoint);
+                (direction == IUSBEndpoint::Direction::In ? m_in_pipes : m_out_pipes).push_back(endpoint);
             }
         }
 
-        if (m_eventEndpoint == nullptr || m_packetEndpoint == nullptr || m_writeEndpoint == nullptr)
+        if (m_event_endpoint == nullptr || m_packet_endpoint == nullptr || m_write_endpoint == nullptr)
         {
             m_logger->Log(LogLevel::Error, "XboxWirelessAdapter: Endpoints 0x%02x/0x%02x/0x%02x not all present", Mt76::EndpointRead, Mt76::EndpointReadPacket, Mt76::EndpointWrite);
             return Status::InvalidEndpoint;
@@ -149,7 +149,7 @@ namespace controllerlib
         if ((result = BaseController::Initialize()) != Status::Success)
             return result;
 
-        m_radio = std::make_unique<Mt76>(*m_interfaces[0], *m_writeEndpoint, *m_logger);
+        m_radio = std::make_unique<Mt76>(*m_interfaces[0], *m_write_endpoint, *m_logger);
         result = m_radio->Start(*m_firmware, firmware);
         m_firmware.reset();
 
@@ -177,18 +177,18 @@ namespace controllerlib
         {
             m_logger->Log(LogLevel::Error, "XboxWirelessAdapter: firmware '%s' not found (or shorter than its header).", m_firmware->GetName());
         }
-        else if (std::strcmp(firmware->buildTime, model->firmwareBuildTime) == 0)
+        else if (std::strcmp(firmware->build_time, model->firmwareBuildTime) == 0)
         {
             return Status::Success;
         }
-        else if (const AdapterModel *other = FindModelByBuildTime(firmware->buildTime))
+        else if (const AdapterModel *other = FindModelByBuildTime(firmware->build_time))
         {
             m_logger->Log(LogLevel::Error, "XboxWirelessAdapter: '%s' is the firmware of the %s adapter (045e-%04x), this adapter is the %s one (045e-%04x).",
                           m_firmware->GetName(), other->name, other->productId, model->name, model->productId);
         }
         else
         {
-            m_logger->Log(LogLevel::Error, "XboxWirelessAdapter: '%s' is not a firmware sys-con knows (built '%s').", m_firmware->GetName(), firmware->buildTime);
+            m_logger->Log(LogLevel::Error, "XboxWirelessAdapter: '%s' is not a firmware sys-con knows (built '%s').", m_firmware->GetName(), firmware->build_time);
         }
 
         m_logger->Log(LogLevel::Error, "  Microsoft does not allow sys-con to ship it, install it once for the %s adapter (045e-%04x):", model->name, model->productId);
@@ -220,7 +220,7 @@ namespace controllerlib
         }
 
         m_clients = {};
-        m_eventEndpoint = m_packetEndpoint = m_writeEndpoint = nullptr;
+        m_event_endpoint = m_packet_endpoint = m_write_endpoint = nullptr;
         BaseController::Exit();
     }
 
@@ -236,7 +236,7 @@ namespace controllerlib
         for (uint16_t slot = 0; slot < m_clients.size(); slot++)
             (void)FlushRumble(slot);
 
-        for (IUSBEndpoint *endpoint : {m_packetEndpoint, m_eventEndpoint})
+        for (IUSBEndpoint *endpoint : {m_packet_endpoint, m_event_endpoint})
         {
             size_t transferSize = sizeof(transfer);
             if (endpoint->Read(transfer, &transferSize, 0) == Status::Success && transferSize > 0)
@@ -247,7 +247,7 @@ namespace controllerlib
         // lands meanwhile for the whole timeout, while pairing and disconnect events can afford
         // to be picked up by the probe above one period late.
         size_t transferSize = sizeof(transfer);
-        Status result = m_packetEndpoint->Read(transfer, &transferSize, timeout_us);
+        Status result = m_packet_endpoint->Read(transfer, &transferSize, timeout_us);
         if (result != Status::Success)
             return result;
 
@@ -337,10 +337,10 @@ namespace controllerlib
         // A refused controller keeps asking; it is logged once, not at every retry.
         if (!slot)
         {
-            if (m_lastRefused != address)
+            if (m_last_refused != address)
                 m_logger->Log(LogLevel::Warning, "XboxWirelessAdapter: All %d slots taken, ignoring controller %02x:%02x:%02x:%02x:%02x:%02x",
                               static_cast<int>(m_clients.size()), address[0], address[1], address[2], address[3], address[4], address[5]);
-            m_lastRefused = address;
+            m_last_refused = address;
             return Status::NothingTodo;
         }
 
@@ -464,7 +464,7 @@ namespace controllerlib
         if (input_idx >= m_clients.size() || !m_clients[input_idx].announced)
             return Status::InvalidIndex;
 
-        m_clients[input_idx].pendingRumble = rumble;
+        m_clients[input_idx].pending_rumble = rumble;
         return FlushRumble(input_idx);
     }
 
@@ -472,16 +472,16 @@ namespace controllerlib
     Status XboxWirelessAdapter::FlushRumble(uint16_t slot)
     {
         Client &client = m_clients[slot];
-        if (!client.pendingRumble || !client.announced)
+        if (!client.pending_rumble || !client.announced)
             return Status::Success;
 
         const auto now = std::chrono::steady_clock::now();
-        if (now - client.lastRumble < RumbleInterval)
+        if (now - client.last_rumble < RumbleInterval)
             return Status::Success;
 
-        const RumbleValue rumble = *client.pendingRumble;
-        client.pendingRumble.reset();
-        client.lastRumble = now;
+        const RumbleValue rumble = *client.pending_rumble;
+        client.pending_rumble.reset();
+        client.last_rumble = now;
 
         // The last byte is the repeat count; with 0 the effect plays once and dies while the
         // game keeps holding the same amplitude.

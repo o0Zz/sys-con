@@ -23,11 +23,11 @@ namespace controllerlib
         if (result != Status::Success)
             return result;
 
-        if (m_outPipe.empty() || m_inPipe.empty())
+        if (m_out_pipes.empty() || m_in_pipes.empty())
             return Status::InvalidEndpoint;
 
         uint8_t featuresCommand[SInputCommandBufferSize]{SInputReportIdCommand, SInputCommandFeatures};
-        (void)m_outPipe[0]->Write(featuresCommand, sizeof(featuresCommand));
+        (void)m_out_pipes[0]->Write(featuresCommand, sizeof(featuresCommand));
 
         for (int read = 0; read < 100 && !m_features_received; read++)
         {
@@ -35,7 +35,7 @@ namespace controllerlib
             size_t size = sizeof(buffer);
             RawInputData rawData;
             uint16_t input_idx = 0;
-            if (m_inPipe[0]->Read(buffer, &size, 10 * 1000) == Status::Success)
+            if (m_in_pipes[0]->Read(buffer, &size, 10 * 1000) == Status::Success)
                 (void)ParseData(buffer, size, &rawData, &input_idx);
         }
 
@@ -149,7 +149,7 @@ namespace controllerlib
 
     Status SInputController::SetRumble(uint16_t input_idx, const RumbleValue &rumble)
     {
-        if (m_outPipe.size() <= input_idx)
+        if (m_out_pipes.size() <= input_idx)
             return Status::InvalidIndex;
 
         // Haptic type 2 is the ERM model: an amplitude and a brake flag per side, low frequency
@@ -163,7 +163,7 @@ namespace controllerlib
             static_cast<uint8_t>(ScaleAmplitude(rumble.HighAmplitude(), 255)),
             0x00};
 
-        return m_outPipe[input_idx]->Write(rumbleData, sizeof(rumbleData));
+        return m_out_pipes[input_idx]->Write(rumbleData, sizeof(rumbleData));
     }
 
     size_t SInputController::GetMaxInputBufferSize()

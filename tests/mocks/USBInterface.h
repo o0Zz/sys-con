@@ -7,8 +7,8 @@ class MockUSBInterface : public controllerlib::IUSBInterface
 public:
     MockUSBInterface(std::unique_ptr<controllerlib::IUSBEndpoint> &&input, std::unique_ptr<controllerlib::IUSBEndpoint> &&output) : IUSBInterface()
     {
-        m_inEndpoint = std::move(input);
-        m_outEndpoint = std::move(output);
+        m_in_endpoint = std::move(input);
+        m_out_endpoint = std::move(output);
     }
     ~MockUSBInterface() override {}
 
@@ -21,17 +21,17 @@ public:
     {
         if (direction == controllerlib::IUSBEndpoint::Direction::In && index == 0)
         {
-            return m_inEndpoint.get();
+            return m_in_endpoint.get();
         }
         else if (direction == controllerlib::IUSBEndpoint::Direction::Out && index == 0)
         {
-            return m_outEndpoint.get();
+            return m_out_endpoint.get();
         }
         return nullptr;
     }
     MOCK_METHOD(InterfaceDescriptor *, GetDescriptor, (), (override));
 
 private:
-    std::unique_ptr<controllerlib::IUSBEndpoint> m_inEndpoint;
-    std::unique_ptr<controllerlib::IUSBEndpoint> m_outEndpoint;
+    std::unique_ptr<controllerlib::IUSBEndpoint> m_in_endpoint;
+    std::unique_ptr<controllerlib::IUSBEndpoint> m_out_endpoint;
 };

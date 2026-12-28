@@ -43,8 +43,8 @@ namespace controllerlib
             MacAddress address{};
             uint8_t sequence = 0;
             RawInputData input{};
-            std::optional<RumbleValue> pendingRumble;
-            std::chrono::steady_clock::time_point lastRumble{};
+            std::optional<RumbleValue> pending_rumble;
+            std::chrono::steady_clock::time_point last_rumble{};
         };
 
         Status CheckFirmware(FirmwareInfo *firmware);
@@ -66,10 +66,10 @@ namespace controllerlib
 
         std::unique_ptr<IFirmwareSource> m_firmware;
         std::unique_ptr<Mt76> m_radio;
-        IUSBEndpoint *m_eventEndpoint = nullptr;
-        IUSBEndpoint *m_packetEndpoint = nullptr;
-        IUSBEndpoint *m_writeEndpoint = nullptr;
+        IUSBEndpoint *m_event_endpoint = nullptr;
+        IUSBEndpoint *m_packet_endpoint = nullptr;
+        IUSBEndpoint *m_write_endpoint = nullptr;
         std::array<Client, MaxControllerInputs> m_clients;
-        std::optional<MacAddress> m_lastRefused;
+        std::optional<MacAddress> m_last_refused;
     };
 } // namespace controllerlib

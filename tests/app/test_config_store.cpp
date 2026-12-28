@@ -20,11 +20,11 @@ TEST(Configuration, test_load_config_unknown)
 
     EXPECT_EQ(config.driver, "");
     EXPECT_EQ(config.profile, "");
-    EXPECT_EQ(config.controllerType, ControllerType::Pro);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::X][0], 0);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::A][0], 0);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], 0);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::Y][0], 0);
+    EXPECT_EQ(config.controller_type, ControllerType::Pro);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::X][0], 0);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], 0);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], 0);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::Y][0], 0);
 }
 
 TEST(Configuration, test_load_config_no_profile)
@@ -36,11 +36,11 @@ TEST(Configuration, test_load_config_no_profile)
 
     EXPECT_EQ(config.driver, "");
     EXPECT_EQ(config.profile, "");
-    EXPECT_EQ(config.controllerType, ControllerType::Pro);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::X][0], 1);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::A][0], 2);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], 3);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::Y][0], 4);
+    EXPECT_EQ(config.controller_type, ControllerType::Pro);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::X][0], 1);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], 2);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], 3);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::Y][0], 4);
 }
 
 TEST(Configuration, test_load_config_with_profile_xboxone)
@@ -52,14 +52,14 @@ TEST(Configuration, test_load_config_with_profile_xboxone)
 
     EXPECT_EQ(config.driver, "xboxone");
     EXPECT_EQ(config.profile, "xboxone");
-    EXPECT_EQ(config.controllerType, ControllerType::Pro);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::X][0], 4);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::A][0], 2);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], 1);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::Y][0], 3);
-    EXPECT_EQ(config.simulateCombos[0].buttonSimulated, GamepadButton::Capture);
-    EXPECT_EQ(config.simulateCombos[1].buttonSimulated, GamepadButton::Home);
-    EXPECT_EQ(config.simulateCombos[2].buttonSimulated, GamepadButton::None);
+    EXPECT_EQ(config.controller_type, ControllerType::Pro);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::X][0], 4);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], 2);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], 1);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::Y][0], 3);
+    EXPECT_EQ(config.simulate_combos[0].button_simulated, GamepadButton::Capture);
+    EXPECT_EQ(config.simulate_combos[1].button_simulated, GamepadButton::Home);
+    EXPECT_EQ(config.simulate_combos[2].button_simulated, GamepadButton::None);
 }
 
 TEST(Configuration, test_load_config_xbox_wireless_adapter)
@@ -73,9 +73,9 @@ TEST(Configuration, test_load_config_xbox_wireless_adapter)
 
         EXPECT_EQ(config.driver, "xboxadapter");
         EXPECT_EQ(config.profile, "xboxadapter");
-        EXPECT_EQ(config.buttonsPin[GamepadButton::A][0], 2);
-        EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], 1);
-        EXPECT_EQ(config.buttonsPin[GamepadButton::Home][0], 12);
+        EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], 2);
+        EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], 1);
+        EXPECT_EQ(config.buttons_pin[GamepadButton::Home][0], 12);
     }
 }
 
@@ -88,7 +88,7 @@ TEST(Configuration, test_load_config_with_profile_wii)
 
     EXPECT_EQ(config.driver, "wii");
     EXPECT_EQ(config.profile, "wii");
-    EXPECT_EQ(config.buttonsPin[GamepadButton::ZL][0], 0);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::ZL][0], 0);
 }
 
 TEST(Configuration, test_load_config_with_profile_sinput)
@@ -100,16 +100,16 @@ TEST(Configuration, test_load_config_with_profile_sinput)
 
     EXPECT_EQ(config.driver, "sinput");
     EXPECT_EQ(config.profile, "sinput");
-    EXPECT_EQ(config.buttonsPin[GamepadButton::B][0], 1);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::A][0], 2);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::Y][0], 3);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::X][0], 4);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::B][0], 1);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::A][0], 2);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::Y][0], 3);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::X][0], 4);
 
     // ZL/ZR take the digital bit and the analog trigger, so either kind of device works.
-    EXPECT_EQ(config.buttonsPin[GamepadButton::ZL][0], 9);
-    EXPECT_EQ(config.buttonsAnalog[GamepadButton::ZL].bind, AnalogAxis::Rx);
-    EXPECT_EQ(config.buttonsPin[GamepadButton::ZR][0], 10);
-    EXPECT_EQ(config.buttonsAnalog[GamepadButton::ZR].bind, AnalogAxis::Ry);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::ZL][0], 9);
+    EXPECT_EQ(config.buttons_analog[GamepadButton::ZL].bind, AnalogAxis::Rx);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::ZR][0], 10);
+    EXPECT_EQ(config.buttons_analog[GamepadButton::ZR].bind, AnalogAxis::Ry);
 }
 TEST(Configuration, test_load_config_vibration_template_dualshock4)
 {
@@ -123,7 +123,7 @@ TEST(Configuration, test_load_config_vibration_template_dualshock4)
 
     EXPECT_EQ(config.profile, "dualshock4");
     EXPECT_TRUE(config.rumble.IsValid());
-    EXPECT_EQ(config.rumble.packetSize, 32);
+    EXPECT_EQ(config.rumble.packet_size, 32);
     EXPECT_EQ(config.rumble.packet[0], 0x05);
     EXPECT_EQ(config.rumble.packet[0], 0x05);
     EXPECT_EQ(config.rumble.packet[1], 0x01);
@@ -143,11 +143,11 @@ TEST(Configuration, test_load_config_vibration_template_stadia)
     const ControllerConfig &config = *loaded;
 
     EXPECT_TRUE(config.rumble.IsValid());
-    EXPECT_EQ(config.rumble.packetSize, 5);
+    EXPECT_EQ(config.rumble.packet_size, 5);
     EXPECT_EQ(config.rumble.packet[0], 0x05);
     EXPECT_EQ(config.rumble.low.offset, 1);
     EXPECT_EQ(config.rumble.low.size, 2);
-    EXPECT_TRUE(config.rumble.low.littleEndian);
+    EXPECT_TRUE(config.rumble.low.little_endian);
 }
 
 TEST(Configuration, test_load_config_vibration_template_dualsense)
@@ -159,7 +159,7 @@ TEST(Configuration, test_load_config_vibration_template_dualsense)
     const ControllerConfig &config = *loaded;
 
     EXPECT_EQ(config.profile, "dualsense5");
-    EXPECT_EQ(config.rumble.packetSize, 63);
+    EXPECT_EQ(config.rumble.packet_size, 63);
     EXPECT_EQ(config.rumble.packet[0], 0x02);
     EXPECT_EQ(config.rumble.packet[1], 0x03);
     EXPECT_EQ(config.rumble.high.offset, 3);
@@ -174,7 +174,7 @@ TEST(Configuration, test_load_config_vibration_template_gamecube_adapter)
     ASSERT_TRUE(loaded);
     const ControllerConfig &config = *loaded;
 
-    EXPECT_EQ(config.rumble.packetSize, 2);
+    EXPECT_EQ(config.rumble.packet_size, 2);
     EXPECT_EQ(config.rumble.high.offset, 0);
     EXPECT_EQ(config.rumble.low.offset, 1);
 }

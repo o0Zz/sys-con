@@ -117,7 +117,7 @@ arrays of booleans**, both called `buttons`:
 | `RawInputData::buttons` (`RawButtonStates`, `MaxPinCount` = 36) | physical pin id (`PinId`) | "button 5 on the wire is pressed" |
 | `NormalizedButtonData::buttons` (`GamepadButtonStates`) | `GamepadButton` | "the Switch's `A` is pressed" |
 
-`ControllerConfig::buttonsPin` is the mapping between them, and it is what a user edits in
+`ControllerConfig::buttons_pin` is the mapping between them, and it is what a user edits in
 `config.ini` (`a=2` means "Switch A comes from pin 2"). Pin `0` means *unmapped*.
 
 Two consequences to be careful about:
@@ -215,7 +215,7 @@ definition fails the link.
 Caveats worth knowing before you touch the MITM path:
 
 - The MITM handler creates each pad through hiddbg first (`BuildHdlsDeviceInfo`, so the
-  per-controller `controllerType` and colours apply), then claims the npad the console
+  per-controller `controller_type` and colours apply), then claims the npad the console
   assigned it (`WaitForNewNpad`) so the fake shared memory overrides that very slot.
 - `HidSharedMemoryManager::Start` creates two fake shared memories up front — a system and
   an application view (`HidFakeViewCount`) — while the system pool still has room.
