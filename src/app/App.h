@@ -8,7 +8,7 @@
 #include "IFileManager.h"
 #include "NetworkPad.h"
 #include "PowerManager.h"
-#include "UdpDevice.h"
+#include "UdpSocketDriver.h"
 #include "UsbDiscovery.h"
 
 namespace syscon

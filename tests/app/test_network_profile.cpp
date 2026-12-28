@@ -37,7 +37,7 @@ using testing::Return;
 
 namespace
 {
-    // The VID/PID src/platform/usb/UdpDevice.h reports, and the section config.ini ships.
+    // The VID/PID src/platform/network/UdpDevice.h reports, and the section config.ini ships.
     constexpr uint16_t kNetworkVendorId = 0xFFFF;
     constexpr uint16_t kNetworkProductId = 0x0001;
 

@@ -2,7 +2,7 @@
 
 #include "Config.h"
 #include "ControllerRegistry.h"
-#include "UdpDevice.h"
+#include "UdpSocketDriver.h"
 #include <cstdint>
 
 namespace syscon
@@ -16,7 +16,7 @@ namespace syscon
         handlers - is the ordinary path, which is the point: a test driving this pad exercises
         the same code a real controller does.
 
-        See tools/networkpad.py for the sender, and src/platform/usb/UdpDevice.h for the transport.
+        See tools/networkpad.py for the sender, and src/platform/network/UdpDevice.h for the transport.
     */
     class NetworkPad
     {

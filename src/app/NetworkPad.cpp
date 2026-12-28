@@ -1,4 +1,5 @@
 #include "NetworkPad.h"
+#include "UdpDevice.h"
 #include "Log.h"
 #include "controllerlib/drivers/NetworkController.h"
 #include <switch.h>

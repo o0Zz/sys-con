@@ -243,7 +243,7 @@ A crash here means that stack is likely undersized.
 
 **If this test fails, investigate:**
 [NetworkPad.cpp](../src/app/NetworkPad.cpp) (`AddPad`),
-[UdpDevice.cpp](../src/platform/usb/UdpDevice.cpp) and
+[UdpDevice.cpp](../src/platform/network/UdpDevice.cpp) and
 [NetworkController.cpp](../src/controllerlib/src/drivers/NetworkController.cpp).
 
 ---

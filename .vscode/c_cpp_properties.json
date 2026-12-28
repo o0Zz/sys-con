@@ -11,6 +11,7 @@
                 "src/app",
                 "src/platform/system",
                 "src/platform/usb",
+                "src/platform/network",
                 "src/platform/input",
                 "src/platform/mitm",
                 "external/HIDDataInterpreter/inc",

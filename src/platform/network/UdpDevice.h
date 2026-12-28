@@ -9,8 +9,8 @@
     A UDP socket dressed up as a USB device, so a software-driven controller reaches the
     console through exactly the same path a real one does.
 
-    NetworkController (src/controllerlib/include/controllerlib/drivers/NetworkController.h) decodes the datagrams,
-    and it is an ordinary BaseController: it wants an IUSBDevice with one IN endpoint it can
+    NetworkController (controllerlib/drivers/NetworkController.h) decodes the datagrams, and
+    it is an ordinary BaseController: it wants an IUSBDevice with one IN endpoint it can
     Read() from. Satisfying that interface here, rather than special-casing the pipeline, is what
     keeps UsbDiscovery, ControllerRegistry and both virtual-pad handlers untouched -- and means
     the network pad exercises the real mapping, deadzone and combo code rather than a shortcut
@@ -19,39 +19,11 @@
     The endpoint keeps a nifm request submitted and binds its socket only while the request is
     Available; when the network goes away the socket is closed and the pad reported unplugged,
     and both come back on their own once the network does. Read with a bounded timeout.
+
+    UdpSocketDriver must be started, and outlive every UdpDevice.
 */
 namespace syscon
 {
-    /*
-        Brings up the libnx BSD socket driver for UDP only.
-
-        This is emphatically not socketInitializeDefault(): that asks for ~2.2 MiB of transfer
-        memory (sb_efficiency * page_round(tcp_tx_max + tcp_rx_max + udp_tx + udp_rx), see
-        libnx's bsd.c), which tmemCreate takes from the few-hundred-KiB process heap. Minimal TCP
-        buffers and sb_efficiency 1 bring it down
-        to 60 KiB (see SocketConfig).
-
-        Also brings up nifm, which each endpoint needs for its network request.
-
-        Start() returns a Horizon Result and never aborts, because bsd:u may simply not be up
-        yet; calling it again once it succeeded does nothing. The destructor shuts the driver
-        down, so it must outlive every UdpDevice.
-    */
-    class UdpSocketDriver
-    {
-    public:
-        UdpSocketDriver() = default;
-        ~UdpSocketDriver();
-
-        UdpSocketDriver(const UdpSocketDriver &) = delete;
-        UdpSocketDriver &operator=(const UdpSocketDriver &) = delete;
-
-        Result Start();
-
-    private:
-        bool m_started = false;
-    };
-
     class UdpEndpoint : public controllerlib::IUSBEndpoint
     {
     public:

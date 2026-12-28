@@ -42,7 +42,8 @@ src/controllerlib/ │  BaseController  +  11 drivers (drivers/)   │  standalo
                    ┌───────────────┴─────────────────────────────┐
    src/platform/   │  usb/     UsbDevice/Interface/Endpoint      │  usbHs
                    │           UsbHsLock                         │  serialises usbHs calls
-                   │           UdpDevice/Interface/Endpoint      │  a socket, shaped like USB
+                   │  network/ UdpDevice/Interface/Endpoint      │  a socket, shaped like USB
+                   │           UdpSocketDriver                   │  bsd:u + nifm, UDP only
                    │  input/   GamepadHandler                    │  the polling thread
                    │           HdlsGamepadHandler                │  pads through hiddbg
                    │           KeyboardMouseHandler              │  keyboard and mouse
@@ -290,7 +291,7 @@ be scripted from a PC — see [tools/networkpad.py](../tools/networkpad.py) — 
 plugged in, which is the only way to test anything below `src/controllerlib/` automatically.
 
 It is **not** a special case in the pipeline. It is a UDP socket wearing the `IUSBDevice` /
-`IUSBInterface` / `IUSBEndpoint` interfaces (`src/platform/usb/UdpDevice.h`), feeding an
+`IUSBInterface` / `IUSBEndpoint` interfaces (`src/platform/network/UdpDevice.h`), feeding an
 ordinary `BaseController` subclass (`src/controllerlib/include/controllerlib/drivers/NetworkController.h`) that
 decodes a 44-byte packet (`NetworkPadReport`). So it goes through the same
 `ReadNextBuffer` → `ParseData` → `MapRawInputToNormalized` → handler path as a real pad,
@@ -307,7 +308,7 @@ Three things about it are easy to get wrong:
   transfer memory and `tmemCreate` takes it from the process heap, which is a few hundred KiB in total
   (`INNER_HEAP_SIZE`) — so it does not merely waste memory, it fails.
   One page per TCP buffer, Nintendo's UDP sizes and `sb_efficiency = 1` bring it to 60 KiB
-  (`SocketConfig` in `UdpDevice.cpp`). Do not "fix" a socket problem by enlarging this.
+  (`SocketConfig` in `UdpSocketDriver.cpp`). Do not "fix" a socket problem by enlarging this.
 - **The pad opts out of `ControllerRegistry::RemoveUnplugged`** (`DeviceHandler::SetRemovable`).
   That function decides "unplugged" by looking for usbHs interface IDs, which this pad has
   none of, so it would otherwise be destroyed the first time a real device was plugged in.
