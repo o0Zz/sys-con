@@ -4,7 +4,7 @@ using namespace controllerlib;
 
 namespace syscon
 {
-    SwitchUSBDevice::SwitchUSBDevice(UsbHsInterface interfaces[], int size)
+    UsbDevice::UsbDevice(UsbHsInterface interfaces[], int size)
     {
         if (size > 0)
         {
@@ -13,14 +13,14 @@ namespace syscon
         }
 
         for (int i = 0; i < size; i++)
-            m_interfaces.push_back(std::make_unique<SwitchUSBInterface>(interfaces[i]));
+            m_interfaces.push_back(std::make_unique<UsbInterface>(interfaces[i]));
     }
 
-    SwitchUSBDevice::~SwitchUSBDevice()
+    UsbDevice::~UsbDevice()
     {
     }
 
-    Status SwitchUSBDevice::Open()
+    Status UsbDevice::Open()
     {
         if (m_interfaces.size() == 0)
             return Status::NoInterfaces;
@@ -28,7 +28,7 @@ namespace syscon
         return Status::Success;
     }
 
-    void SwitchUSBDevice::Close()
+    void UsbDevice::Close()
     {
         for (auto &&interface : m_interfaces)
         {

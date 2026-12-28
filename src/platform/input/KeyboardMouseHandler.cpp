@@ -105,7 +105,7 @@ namespace syscon
             return ToHorizonResult(status);
         }
 
-        for (uint8_t idx = 0; idx < SwitchUSBInterface::MaxEndpoints && m_endpoint == nullptr; idx++)
+        for (uint8_t idx = 0; idx < UsbInterface::MaxEndpoints && m_endpoint == nullptr; idx++)
             m_endpoint = interface->GetEndpoint(IUSBEndpoint::Direction::In, idx);
 
         if (m_endpoint == nullptr)

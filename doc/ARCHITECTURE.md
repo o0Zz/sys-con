@@ -40,12 +40,16 @@ src/controllerlib/ │  BaseController  +  11 drivers (drivers/)   │  standalo
                    └───────────────┬─────────────────────────────┘
                                    │ implemented by
                    ┌───────────────┴─────────────────────────────┐
-   src/platform/   │  SwitchUSBDevice/Interface/Endpoint         │  libnx
-                   │  UdpDevice · UdpInterface · UdpEndpoint     │  a socket, shaped like USB
-                   │  GamepadHandler                             │  the polling thread
-                   │  HdlsGamepadHandler · MitmGamepadHandler    │  both handlers
-                   ├─────────────────────────────────────────────┤
-     …/libnx/      │  LibnxRuntime · sm_mitm · HidMitmServer     │  entry point, MITM server
+   src/platform/   │  usb/     UsbDevice/Interface/Endpoint      │  usbHs
+                   │           UdpDevice/Interface/Endpoint      │  a socket, shaped like USB
+                   │  input/   GamepadHandler                    │  the polling thread
+                   │           HdlsGamepadHandler                │  pads through hiddbg
+                   │           KeyboardMouseHandler              │  keyboard and mouse
+                   │  mitm/    HidMitmServer · sm_mitm           │  the hid MITM (mode=mitm)
+                   │           HidSharedMemoryManager            │  its data plane
+                   │           MitmGamepadHandler                │  pads with motion, rumble
+                   │  system/  Runtime · Thread · UsbHsLock      │  entry point, threads, locks
+                   │           IFileManager · HorizonResult      │  files, Result codes
                    └─────────────────────────────────────────────┘
 ```
 
@@ -65,7 +69,7 @@ and that job fails.
 Everything the library declares lives in `namespace controllerlib`. sys-con's headers
 qualify (`controllerlib::Status`, `controllerlib::IController`); its `.cpp` files open the
 namespace with `using namespace controllerlib;` after their includes, so a sys-con header
-never re-exports the library into whatever includes it. `src/platform/HorizonResult.h` is
+never re-exports the library into whatever includes it. `src/platform/system/HorizonResult.h` is
 where `controllerlib::Status` becomes a Horizon `Result`, and it is the only place the two
 error domains meet.
 
@@ -88,7 +92,7 @@ One pass of this runs per controller, per poll, on that controller's own thread:
 
 ```
  USB endpoint
-     │  SwitchUSBEndpoint::Read()
+     │  UsbEndpoint::Read()
      ▼
  BaseController::ReadNextBuffer()        pick an endpoint, drain to the freshest report
      │                                   (round-robin across m_inPipe; "keep latest")
@@ -149,7 +153,7 @@ Shared state and its lock:
 - The live controller set is guarded by `ControllerRegistry`'s mutex. It is touched by the
   USB arrival thread (insert), the removal thread (remove), the PSC and control threads
   (clear); at shutdown the registry's destructor clears it.
-- Every worker thread is a `syscon::Thread` (`src/platform/Thread.h`): it owns its stack and
+- Every worker thread is a `syscon::Thread` (`src/platform/system/Thread.h`): it owns its stack and
   is stopped and joined by its destructor.
 - All USB access is serialised by `UsbHsLock`, a RAII guard over one process-wide
   `std::recursive_mutex`.
@@ -192,7 +196,7 @@ not list it, so `<switch.h>` never reaches the host tests). `RunSysmodule` reads
 and builds an `App`, which owns every service as a member: `Run()` starts them in order and
 they are destroyed in reverse, so each outlives the ones that use it. The services know
 nothing of each other; `App` wires them together.
-`src/platform/libnx/LibnxRuntime.cpp` owns `__appInit`/`main`, does the SM/FS/heap bring-up
+`src/platform/system/Runtime.cpp` owns `__appInit`/`main`, does the SM/FS/heap bring-up
 (set:sys and the firmware version, then usbHs, pscm, hid) and hands control to
 `RunSysmodule`, which opens hiddbg once it has read the config. It constructs a
 `StdFileManager` and passes it as an `IFileManager &`.
@@ -208,7 +212,7 @@ The build uses `-fno-asynchronous-unwind-tables -fno-unwind-tables -fdata-sectio
 discards the libraries' `.eh_frame` through a linker script and specs file the Makefile
 writes into `build/` (`DISCARD_EHFRAME_LD` / `DISCARD_EHFRAME_SPECS`). The C++ exception
 runtime libstdc++ drags in is `--wrap`ped (`CXXWRAPPED` in `src/app/Makefile`) into aborts
-defined in `LibnxRuntime.cpp`, which also defines `operator new`/`delete` (abort on OOM).
+defined in `Runtime.cpp`, which also defines `operator new`/`delete` (abort on OOM).
 The two symbol lists must match: a wrapped symbol that is referenced but has no `__wrap_`
 definition fails the link.
 
@@ -287,7 +291,7 @@ be scripted from a PC — see [tools/networkpad.py](../tools/networkpad.py) — 
 plugged in, which is the only way to test anything below `src/controllerlib/` automatically.
 
 It is **not** a special case in the pipeline. It is a UDP socket wearing the `IUSBDevice` /
-`IUSBInterface` / `IUSBEndpoint` interfaces (`src/platform/UdpDevice.h`), feeding an
+`IUSBInterface` / `IUSBEndpoint` interfaces (`src/platform/usb/UdpDevice.h`), feeding an
 ordinary `BaseController` subclass (`src/controllerlib/drivers/NetworkController.h`) that
 decodes a 44-byte packet (`NetworkPadReport`). So it goes through the same
 `ReadNextBuffer` → `ParseData` → `MapRawInputToNormalized` → handler path as a real pad,

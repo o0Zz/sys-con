@@ -5,7 +5,7 @@
 
 namespace syscon
 {
-    class SwitchUSBInterface : public controllerlib::IUSBInterface
+    class UsbInterface : public controllerlib::IUSBInterface
     {
     public:
         static constexpr size_t MaxEndpoints = 15;
@@ -17,8 +17,8 @@ namespace syscon
         std::unique_ptr<controllerlib::IUSBEndpoint> m_out_endpoints[MaxEndpoints];
 
     public:
-        SwitchUSBInterface(UsbHsInterface &interface);
-        ~SwitchUSBInterface();
+        UsbInterface(UsbHsInterface &interface);
+        ~UsbInterface();
 
         virtual controllerlib::Status Open() override;
         virtual void Close() override;

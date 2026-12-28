@@ -5,12 +5,12 @@
 
 namespace syscon
 {
-    class SwitchUSBDevice : public controllerlib::IUSBDevice
+    class UsbDevice : public controllerlib::IUSBDevice
     {
     public:
-        ~SwitchUSBDevice();
+        ~UsbDevice();
 
-        SwitchUSBDevice(UsbHsInterface interfaces[], int length);
+        UsbDevice(UsbHsInterface interfaces[], int length);
 
         // There are no devices to open on the switch, so instead this returns success if there are any interfaces
         virtual controllerlib::Status Open() override;

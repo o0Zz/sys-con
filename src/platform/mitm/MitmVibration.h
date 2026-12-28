@@ -3,7 +3,7 @@
 #include <switch.h>
 
 /*
- * Vibration routing for the MITM server (src/platform/libnx/HidMitmServer.cpp).
+ * Vibration routing for the MITM server (src/platform/mitm/HidMitmServer.cpp).
  *
  * A HidVibrationDeviceHandle is {npad_style_index, player_number, device_idx, pad}, and
  * player_number is the very index HidSharedMemoryController is attached on - so a vibration

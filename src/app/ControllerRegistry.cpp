@@ -18,7 +18,7 @@ namespace syscon
         {
             for (auto &&interface : handler.GetDevice()->GetInterfaces())
             {
-                const s32 id = static_cast<SwitchUSBInterface *>(interface.get())->GetID();
+                const s32 id = static_cast<UsbInterface *>(interface.get())->GetID();
                 if (std::find(plugged_interface_ids.begin(), plugged_interface_ids.end(), id) != plugged_interface_ids.end())
                     return true;
             }

@@ -11,7 +11,7 @@ namespace controllerlib
         There is no wire format to reverse-engineer here: this one is defined by sys-con, and it
         is deliberately the simplest thing that can express a gamepad. A sender fills in
         NetworkPadReport and the transport delivers it to an IUSBEndpoint; on the console that
-        transport is a UDP socket (see src/platform/UdpDevice.h), but nothing in this file
+        transport is a UDP socket (see src/platform/usb/UdpDevice.h), but nothing in this file
         knows that, which is what keeps it testable on a PC.
 
         Unlike every other driver, the pin numbers this reports are not dictated by a device --

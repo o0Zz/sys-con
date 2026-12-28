@@ -5,17 +5,16 @@ namespace syscon
 {
     /*
         The hid MITM (config mode=mitm) and the HidSharedMemoryManager it feeds, from Start()
-        to the destructor. Implemented by the server in src/platform/libnx/HidMitmServer.cpp;
-        there is one per process.
+        to the destructor. One per process.
     */
-    class HidMitm
+    class HidMitmServer
     {
     public:
-        HidMitm() = default;
-        ~HidMitm();
+        HidMitmServer() = default;
+        ~HidMitmServer();
 
-        HidMitm(const HidMitm &) = delete;
-        HidMitm &operator=(const HidMitm &) = delete;
+        HidMitmServer(const HidMitmServer &) = delete;
+        HidMitmServer &operator=(const HidMitmServer &) = delete;
 
         Result Start();
 

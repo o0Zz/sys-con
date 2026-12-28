@@ -27,7 +27,7 @@ namespace syscon
                 sb_efficiency * page_round(tcp_tx_max + tcp_rx_max + udp_tx + udp_rx)
             (a zero max size reuses the initial one) and tmemCreate takes it from the process
             heap with __libnx_aligned_alloc. The heap is a few hundred KiB (INNER_HEAP_SIZE in
-            LibnxRuntime.cpp), so the libnx defaults -- 0x234000, about 2.2 MiB -- do not merely waste memory, they fail
+            Runtime.cpp), so the libnx defaults -- 0x234000, about 2.2 MiB -- do not merely waste memory, they fail
             outright. Do not reach for them.
         */
         constexpr SocketInitConfig SocketConfig = {

@@ -6,7 +6,7 @@
 
 namespace syscon
 {
-    class SwitchUSBEndpoint : public controllerlib::IUSBEndpoint
+    class UsbEndpoint : public controllerlib::IUSBEndpoint
     {
     private:
         UsbHsClientEpSession m_endpoint_session{};
@@ -20,8 +20,8 @@ namespace syscon
         controllerlib::Status PostRead();
 
     public:
-        SwitchUSBEndpoint(UsbHsClientIfSession &if_session, usb_endpoint_descriptor &desc);
-        ~SwitchUSBEndpoint();
+        UsbEndpoint(UsbHsClientIfSession &if_session, usb_endpoint_descriptor &desc);
+        ~UsbEndpoint();
 
         virtual controllerlib::Status Open(int maxPacketSize = 0) override;
         virtual void Close() override;

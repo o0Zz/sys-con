@@ -1075,7 +1075,7 @@ namespace syscon
         syscon::Thread g_thread{0x4000, ThreadPriority, ThreadCpuId};
     } // namespace
 
-    Result HidMitm::Start()
+    Result HidMitmServer::Start()
     {
         Result rc = smMitmInitialize();
         if (R_FAILED(rc))
@@ -1099,7 +1099,7 @@ namespace syscon
         return 0;
     }
 
-    HidMitm::~HidMitm()
+    HidMitmServer::~HidMitmServer()
     {
         if (!m_started)
             return;

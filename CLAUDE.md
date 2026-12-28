@@ -43,7 +43,7 @@
 
 ## HID MITM (`mode=mitm`)
 
-- **One server, on libnx.** `src/platform/libnx/HidMitmServer.cpp`, a hand-written server;
+- **One server, on libnx.** `src/platform/mitm/HidMitmServer.cpp`, a hand-written server;
   log lines read `HidMitm: ...`. `src/platform/ams/` is the former libstratosphere server,
   kept as reference only: nothing builds it.
 - **In the MITM server, never touch TLS between a syscall and the use of its message.** The

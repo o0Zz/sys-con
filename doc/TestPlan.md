@@ -38,7 +38,7 @@ startup entries, at the default log level (Info).
 **If this test fails, investigate:**
 [Log.cpp](../src/app/Log.cpp) (`LogFile` / `WriteToFile` —
 directory creation and file open) and the file-manager backend
-[StdFileManager.h](../src/platform/libnx/StdFileManager.h).
+[StdFileManager.h](../src/platform/system/StdFileManager.h).
 
 ---
 
@@ -243,7 +243,7 @@ A crash here means that stack is likely undersized.
 
 **If this test fails, investigate:**
 [NetworkPad.cpp](../src/app/NetworkPad.cpp) (`AddPad`),
-[UdpDevice.cpp](../src/platform/UdpDevice.cpp) and
+[UdpDevice.cpp](../src/platform/usb/UdpDevice.cpp) and
 [NetworkController.cpp](../src/controllerlib/drivers/NetworkController.cpp).
 
 ---
@@ -261,6 +261,6 @@ The log shows the applet (`0x0100000000001007`) being intercepted (`HidMitm: Cre
 controller, and the console stays stable.
 
 **If this test fails, investigate:**
-[MitmGamepadHandler.cpp](../src/platform/MitmGamepadHandler.cpp),
-[HidSharedMemoryManager.cpp](../src/platform/HidSharedMemoryManager.cpp) and the MITM server
-[HidMitmServer.cpp](../src/platform/libnx/HidMitmServer.cpp).
+[MitmGamepadHandler.cpp](../src/platform/mitm/MitmGamepadHandler.cpp),
+[HidSharedMemoryManager.cpp](../src/platform/mitm/HidSharedMemoryManager.cpp) and the MITM server
+[HidMitmServer.cpp](../src/platform/mitm/HidMitmServer.cpp).

@@ -15,7 +15,7 @@ namespace syscon
 {
     /*
         The sysmodule, from reading config.ini to shutdown. The entry point (__appInit, main) is
-        in src/platform/libnx/LibnxRuntime.cpp. files must outlive the call.
+        in src/platform/system/Runtime.cpp. files must outlive the call.
     */
     void RunSysmodule(IFileManager &files);
 
@@ -43,7 +43,7 @@ namespace syscon
         const GlobalConfig m_config;
         ConfigFile m_config_file;
         HdlsSession m_hdls;
-        HidMitm m_mitm;
+        HidMitmServer m_mitm;
         UdpSocketDriver m_sockets;
         ControllerRegistry m_controllers;
         NetworkPad m_network_pad;

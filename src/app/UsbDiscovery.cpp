@@ -425,7 +425,7 @@ namespace syscon
         if (kind == DeviceKind::Keyboard)
         {
             LogInfo("Initializing keyboard ...");
-            if (R_FAILED(m_controllers.AddKeyboard(std::make_unique<SwitchUSBDevice>(interfaces, 1))))
+            if (R_FAILED(m_controllers.AddKeyboard(std::make_unique<UsbDevice>(interfaces, 1))))
                 Reject(interfaces, 1);
             return;
         }
@@ -433,7 +433,7 @@ namespace syscon
         if (kind == DeviceKind::Mouse)
         {
             LogInfo("Initializing mouse ...");
-            if (R_FAILED(m_controllers.AddMouse(std::make_unique<SwitchUSBDevice>(interfaces, 1))))
+            if (R_FAILED(m_controllers.AddMouse(std::make_unique<UsbDevice>(interfaces, 1))))
                 Reject(interfaces, 1);
             return;
         }
@@ -447,7 +447,7 @@ namespace syscon
         if (driver != std::end(Drivers))
         {
             LogInfo("Initializing %s controller (Interface count: %d) ...", driver->name, count);
-            if (R_FAILED(m_controllers.AddGamepad(driver->Make(std::make_unique<SwitchUSBDevice>(interfaces, count), config, m_files))))
+            if (R_FAILED(m_controllers.AddGamepad(driver->Make(std::make_unique<UsbDevice>(interfaces, count), config, m_files))))
                 Reject(interfaces, count);
             return;
         }
@@ -455,7 +455,7 @@ namespace syscon
         // A generic HID device is driven through its first interface only; the others are
         // probed on their own.
         LogInfo("Initializing Generic controller ...");
-        if (R_FAILED(m_controllers.AddGamepad(std::make_unique<GenericHIDController>(std::make_unique<SwitchUSBDevice>(interfaces, 1), config, std::make_unique<Logger>()))))
+        if (R_FAILED(m_controllers.AddGamepad(std::make_unique<GenericHIDController>(std::make_unique<UsbDevice>(interfaces, 1), config, std::make_unique<Logger>()))))
             Reject(interfaces, 1);
     }
 } // namespace syscon

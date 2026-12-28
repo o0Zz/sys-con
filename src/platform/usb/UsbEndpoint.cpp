@@ -8,7 +8,7 @@ using namespace controllerlib;
 
 namespace syscon
 {
-    SwitchUSBEndpoint::SwitchUSBEndpoint(UsbHsClientIfSession &if_session, usb_endpoint_descriptor &desc)
+    UsbEndpoint::UsbEndpoint(UsbHsClientIfSession &if_session, usb_endpoint_descriptor &desc)
         : m_interface_session(&if_session),
           m_descriptor(&desc)
     {
@@ -16,15 +16,15 @@ namespace syscon
             m_read_buffer = std::make_unique<PageAligned<0x1000>>();
     }
 
-    SwitchUSBEndpoint::~SwitchUSBEndpoint()
+    UsbEndpoint::~UsbEndpoint()
     {
     }
 
-    Status SwitchUSBEndpoint::Open(int maxPacketSize)
+    Status UsbEndpoint::Open(int maxPacketSize)
     {
         maxPacketSize = maxPacketSize != 0 ? maxPacketSize : m_descriptor->wMaxPacketSize;
 
-        LogDebug("SwitchUSBEndpoint[0x%02X] Opening (Pkt size: %d)...", m_descriptor->bEndpointAddress, maxPacketSize);
+        LogDebug("UsbEndpoint[0x%02X] Opening (Pkt size: %d)...", m_descriptor->bEndpointAddress, maxPacketSize);
 
         Result rc;
         {
@@ -34,11 +34,11 @@ namespace syscon
 
         if (R_FAILED(rc))
         {
-            LogError("SwitchUSBEndpoint[0x%02X] Failed to open: 0x%08X (Module: 0x%X, Desc: 0x%X)", m_descriptor->bEndpointAddress, rc, R_MODULE(rc), R_DESCRIPTION(rc));
+            LogError("UsbEndpoint[0x%02X] Failed to open: 0x%08X (Module: 0x%X, Desc: 0x%X)", m_descriptor->bEndpointAddress, rc, R_MODULE(rc), R_DESCRIPTION(rc));
             return Status::UsbEndpointOpen;
         }
 
-        LogDebug("SwitchUSBEndpoint[0x%02X] Successfully opened !", m_descriptor->bEndpointAddress);
+        LogDebug("UsbEndpoint[0x%02X] Successfully opened !", m_descriptor->bEndpointAddress);
 
         if (GetDirection() == Direction::Out)
             return Status::Success;
@@ -51,7 +51,7 @@ namespace syscon
         return PostRead();
     }
 
-    Status SwitchUSBEndpoint::PostRead()
+    Status UsbEndpoint::PostRead()
     {
         Result rc;
         {
@@ -61,35 +61,35 @@ namespace syscon
 
         if (R_FAILED(rc))
         {
-            LogError("SwitchUSBEndpoint[0x%02X] Read post failed: 0x%08X", m_descriptor->bEndpointAddress, rc);
+            LogError("UsbEndpoint[0x%02X] Read post failed: 0x%08X", m_descriptor->bEndpointAddress, rc);
             return Status::ReadFailed;
         }
 
         return Status::Success;
     }
 
-    void SwitchUSBEndpoint::Close()
+    void UsbEndpoint::Close()
     {
         UsbHsLock usb_lock;
 
         usbHsEpClose(&m_endpoint_session);
     }
 
-    Status SwitchUSBEndpoint::Write(const uint8_t *inBuffer, size_t bufferSize)
+    Status UsbEndpoint::Write(const uint8_t *inBuffer, size_t bufferSize)
     {
         // usb:hs wants a 0x1000-aligned transfer buffer; every write copies into it under the USB lock.
         alignas(0x1000) static u8 transferBuffer[0x1000];
 
         if (GetDirection() == Direction::In)
-            LogError("SwitchUSBEndpoint[0x%02X] Trying to write an INPUT endpoint!", m_descriptor->bEndpointAddress);
+            LogError("UsbEndpoint[0x%02X] Trying to write an INPUT endpoint!", m_descriptor->bEndpointAddress);
 
         if (bufferSize > sizeof(transferBuffer))
         {
-            LogError("SwitchUSBEndpoint[0x%02X] Write of %d bytes exceeds the %d-byte transfer buffer", m_descriptor->bEndpointAddress, static_cast<int>(bufferSize), static_cast<int>(sizeof(transferBuffer)));
+            LogError("UsbEndpoint[0x%02X] Write of %d bytes exceeds the %d-byte transfer buffer", m_descriptor->bEndpointAddress, static_cast<int>(bufferSize), static_cast<int>(sizeof(transferBuffer)));
             return Status::InvalidArgument;
         }
 
-        LogTrace("SwitchUSBEndpoint[0x%02X] Write %zu bytes", m_descriptor->bEndpointAddress, bufferSize);
+        LogTrace("UsbEndpoint[0x%02X] Write %zu bytes", m_descriptor->bEndpointAddress, bufferSize);
         LogBuffer(LogLevel::Trace, inBuffer, bufferSize);
 
         Result rc;
@@ -103,7 +103,7 @@ namespace syscon
 
         if (R_FAILED(rc))
         {
-            LogError("SwitchUSBEndpoint[0x%02X] Write failed: 0x%08X (Module: 0x%X, Desc: 0x%X)", m_descriptor->bEndpointAddress, rc, R_MODULE(rc), R_DESCRIPTION(rc));
+            LogError("UsbEndpoint[0x%02X] Write failed: 0x%08X (Module: 0x%X, Desc: 0x%X)", m_descriptor->bEndpointAddress, rc, R_MODULE(rc), R_DESCRIPTION(rc));
             return Status::WriteFailed;
         }
 
@@ -114,11 +114,11 @@ namespace syscon
         return Status::Success;
     }
 
-    Status SwitchUSBEndpoint::Read(uint8_t *outBuffer, size_t *bufferSizeInOut, u64 aTimeoutUs)
+    Status UsbEndpoint::Read(uint8_t *outBuffer, size_t *bufferSizeInOut, u64 aTimeoutUs)
     {
         if (GetDirection() == Direction::Out)
         {
-            LogError("SwitchUSBEndpoint[0x%02X] Trying to read an OUTPUT endpoint!", m_descriptor->bEndpointAddress);
+            LogError("UsbEndpoint[0x%02X] Trying to read an OUTPUT endpoint!", m_descriptor->bEndpointAddress);
             return Status::InvalidArgument;
         }
 
@@ -159,19 +159,19 @@ namespace syscon
 
         if (R_FAILED(rc))
         {
-            LogError("SwitchUSBEndpoint[0x%02X] Read report failed: 0x%08X", m_descriptor->bEndpointAddress, rc);
+            LogError("UsbEndpoint[0x%02X] Read report failed: 0x%08X", m_descriptor->bEndpointAddress, rc);
             return Status::ReadFailed;
         }
 
         if ((count <= 0) || (tmpXcferId != report.xferId))
         {
-            LogTrace("SwitchUSBEndpoint[0x%02X] Read no report (Count: %d, xferId %d/%d)", m_descriptor->bEndpointAddress, count, tmpXcferId, report.xferId);
+            LogTrace("UsbEndpoint[0x%02X] Read no report (Count: %d, xferId %d/%d)", m_descriptor->bEndpointAddress, count, tmpXcferId, report.xferId);
             return Status::NoDataAvailable;
         }
 
         if (R_FAILED(report.res))
         {
-            LogError("SwitchUSBEndpoint[0x%02X] Read transfer failed: 0x%08X", m_descriptor->bEndpointAddress, report.res);
+            LogError("UsbEndpoint[0x%02X] Read transfer failed: 0x%08X", m_descriptor->bEndpointAddress, report.res);
             return Status::ReadFailed;
         }
 
@@ -180,18 +180,18 @@ namespace syscon
         if (copySize == 0)
             return Status::NoDataAvailable;
 
-        LogTrace("SwitchUSBEndpoint[0x%02X] Read %zu bytes", m_descriptor->bEndpointAddress, *bufferSizeInOut);
+        LogTrace("UsbEndpoint[0x%02X] Read %zu bytes", m_descriptor->bEndpointAddress, *bufferSizeInOut);
         LogBuffer(LogLevel::Trace, outBuffer, *bufferSizeInOut);
 
         return Status::Success;
     }
 
-    IUSBEndpoint::Direction SwitchUSBEndpoint::GetDirection()
+    IUSBEndpoint::Direction UsbEndpoint::GetDirection()
     {
         return ((m_descriptor->bEndpointAddress & USB_ENDPOINT_IN) ? Direction::In : Direction::Out);
     }
 
-    IUSBEndpoint::EndpointDescriptor *SwitchUSBEndpoint::GetDescriptor()
+    IUSBEndpoint::EndpointDescriptor *UsbEndpoint::GetDescriptor()
     {
         return reinterpret_cast<IUSBEndpoint::EndpointDescriptor *>(m_descriptor);
     }
