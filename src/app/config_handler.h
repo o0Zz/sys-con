@@ -91,6 +91,9 @@ namespace syscon::config
         bool auto_add_controller{true};
         VirtualPadMode mode{VirtualPadMode::HIDDBG};
 
+        // A profile section applied over every controller's own, e.g. [racing]; empty for none.
+        std::string preset;
+
         // Network controller driven over UDP, for scripted input during testing. Off by default:
         // it opens a listening socket that anyone on the LAN can push button presses into, and
         // it costs a bsd:u session plus ~12 KiB of transfer memory when on. See

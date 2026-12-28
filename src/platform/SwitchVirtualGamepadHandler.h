@@ -4,7 +4,9 @@
 #include "SwitchPadState.h"
 #include "SwitchDeviceHandler.h"
 #include "PageAligned.h"
+#include <atomic>
 #include <memory>
+#include <mutex>
 
 class SwitchVirtualGamepadHandlerData
 {
@@ -32,6 +34,12 @@ protected:
     std::unique_ptr<PageAligned<0x2000>> m_thread_stack = std::make_unique<PageAligned<0x2000>>();
     Thread m_Thread{};
     bool m_ThreadIsRunning = false;
+
+    // Handed from the caller of QueueMapping to the input thread, the only one that reads the mapping.
+    std::mutex m_mappingMutex;
+    controllerlib::ControllerConfig m_pendingMapping;
+    std::atomic<bool> m_mappingPending{false};
+    void ApplyPendingMapping();
 
     // Describes the pad to hiddbg as whatever the input is about to be attached as. Both
     // handlers create their devices through it.
@@ -66,4 +74,8 @@ public:
 
     inline controllerlib::IController *GetController() { return m_controller.get(); }
     controllerlib::IUSBDevice *GetDevice() override { return m_controller->GetDevice(); }
+    SwitchVirtualGamepadHandler *AsGamepad() override { return this; }
+
+    // Takes effect before the next input read, on the input thread; safe from any thread.
+    void QueueMapping(const controllerlib::ControllerConfig &config);
 };

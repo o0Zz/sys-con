@@ -2,6 +2,8 @@
 #include <switch.h>
 #include "IUSBDevice.h"
 
+class SwitchVirtualGamepadHandler;
+
 // One plugged device as controller_handler keeps it: a gamepad (SwitchVirtualGamepadHandler)
 // or a keyboard or mouse (SwitchKeyboardMouseHandler).
 class SwitchDeviceHandler
@@ -13,6 +15,9 @@ public:
 
     virtual Result Initialize() = 0;
     virtual controllerlib::IUSBDevice *GetDevice() = 0;
+
+    // Built without RTTI: the one downcast controller_handler needs.
+    virtual SwitchVirtualGamepadHandler *AsGamepad() { return nullptr; }
 
     // A device that did not come from USB has no usbHs interface to be found among the plugged
     // ones, so RemoveAllNonPlugged() must leave it alone.

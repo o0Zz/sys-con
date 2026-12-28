@@ -140,7 +140,7 @@ Two consequences to be careful about:
 | USB interface change | `usb_module.cpp` | `0x2C`, any core | notices unplugs, calls `RemoveAllNonPlugged` |
 | per-controller polling | `SwitchVirtualGamepadHandler::InitThread` | config `polling_thread_priority`, **core 3** | the pipeline above, one thread per controller |
 | PSC | `psc_module.cpp` | `0x2C`, any core | sleep/wake; calls `controllers::Clear()` |
-| control | `control_module.cpp` | `0x2C`, any core | serves the `syscon` service: reload config, reconnect controllers (`controllers::Clear()`), exit |
+| control | `control_module.cpp` | `0x2C`, any core | serves the `syscon` service: reload config (and each gamepad's mapping, handed to its input thread), reconnect controllers (`controllers::Clear()`), exit |
 | HID MITM | `HidMitmServer.cpp`; `mode=mitm` only | `0x20`, core 3 | serves the MITM'd `hid` IPC |
 | MITM shared-memory mirror | `HidSharedMemoryManager::Start` (`SwitchMITMManager.cpp`); `mode=mitm` only | `38`, core 3 | mirrors the real hid shared memory into the fake ones at 200 Hz |
 

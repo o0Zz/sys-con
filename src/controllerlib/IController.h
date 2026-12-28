@@ -66,6 +66,9 @@ namespace controllerlib
 
         inline const ControllerConfig &GetConfig() const { return m_config; }
 
+        // Only from the thread that reads this controller's input: mapping reads the config unlocked.
+        inline void SetMapping(const ControllerConfig &config) { m_config.CopyMappingFrom(config); }
+
         inline IUSBDevice *GetDevice() { return m_device.get(); }
     };
 } // namespace controllerlib

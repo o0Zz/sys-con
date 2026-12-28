@@ -273,7 +273,8 @@ namespace syscon::config
             }
         }
 
-        void parseBinding(const char *value, std::array<PinId, MAX_PIN_BY_BUTTONS> &button_pin, ControllerAnalogConfig *analogCfg)
+        // source is null for a button: only a stick direction can follow another button.
+        void parseBinding(const char *value, std::array<PinId, MAX_PIN_BY_BUTTONS> &button_pin, ControllerAnalogConfig *analogCfg, GamepadButton *source)
         {
             int button_pin_idx = 0;
             char *context;
@@ -284,6 +285,8 @@ namespace syscon::config
             analogCfg->sign = 0.0;
             for (int i = 0; i < MAX_PIN_BY_BUTTONS; i++)
                 button_pin[i] = PinId{};
+            if (source != nullptr)
+                *source = GamepadButton::NONE;
 
             while (tok != NULL)
             {
@@ -301,9 +304,13 @@ namespace syscon::config
                     else
                         syscon::logger::LogError("Too many button pin configured (Max: %d) (Ignoring pin: %d)", MAX_PIN_BY_BUTTONS, pin);
                 }
-                else
+                else if (!stringToAnalogConfig(tok, analogCfg))
                 {
-                    if (!stringToAnalogConfig(tok, analogCfg))
+                    // Axes are matched first, so X and Y name the axes here, never the buttons.
+                    const GamepadButton button = stringToButton(tok);
+                    if (source != nullptr && button != GamepadButton::NONE && !IsStickDirection(button))
+                        *source = button;
+                    else
                         syscon::logger::LogError("Invalid button/axis: %s (Ignoring it) !", tok);
                 }
 
@@ -340,6 +347,13 @@ namespace syscon::config
             }
 
             return ControllerType_Unknown;
+        }
+
+        // "none" is the explicit way to say no preset, which is what an Ultrahand option can write.
+        std::string presetFromValue(const char *value)
+        {
+            std::string preset = convertToLowercase(value);
+            return preset == "none" ? std::string() : preset;
         }
 
         int ParseGlobalConfigLine(void *data, const char *section, const char *name, const char *value)
@@ -393,6 +407,8 @@ namespace syscon::config
                 else
                     syscon::logger::LogError("Unknown mode: %s (expected 'mitm', 'hiddbg' or 'disabled') - Ignoring it !", value);
             }
+            else if (nameStr == "preset")
+                ini_data->global_config->preset = presetFromValue(value);
             else if (nameStr == "discovery_vidpid")
                 parseVidPidList(name, value, &ini_data->global_config->discovery_vidpid);
             else if (nameStr == "discovery_exclude_vidpid")
@@ -420,6 +436,16 @@ namespace syscon::config
             return AnalogAxis::Unknown;
         }
 
+        // Only [global] preset=: the rest of [global] is LoadGlobalConfig's, and logging its errors
+        // again on every controller connection would be noise.
+        int ParsePresetLine(void *data, const char *section, const char *name, const char *value)
+        {
+            ConfigINIData *ini_data = static_cast<ConfigINIData *>(data);
+            if (ini_data->ini_section == convertToLowercase(section) && convertToLowercase(name) == "preset")
+                ini_data->global_config->preset = presetFromValue(value);
+            return 1;
+        }
+
         int ParseControllerConfigLine(void *data, const char *section, const char *name, const char *value)
         {
             ConfigINIData *ini_data = static_cast<ConfigINIData *>(data);
@@ -435,7 +461,8 @@ namespace syscon::config
             if (buttonId != GamepadButton::NONE)
             {
                 ini_data->controller_config->buttonsAnalogUsed = true;
-                parseBinding(value, ini_data->controller_config->buttonsPin[buttonId], &ini_data->controller_config->buttonsAnalog[buttonId]);
+                GamepadButton *source = IsStickDirection(buttonId) ? &ini_data->controller_config->stickSource[buttonId] : nullptr;
+                parseBinding(value, ini_data->controller_config->buttonsPin[buttonId], &ini_data->controller_config->buttonsAnalog[buttonId], source);
             }
             else if (nameStr == "driver")
                 ini_data->controller_config->driver = convertToLowercase(value);
@@ -778,6 +805,25 @@ namespace syscon::config
             rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_controller);
             if (rc)
                 return rc;
+        }
+
+        // [global] preset= goes over everything, so one switch changes every controller.
+        GlobalConfig global;
+        ConfigINIData cfg_global("global", &global);
+        rc = ParseLayer(contents, ParsePresetLine, &cfg_global);
+        if (rc)
+            return rc;
+
+        if (!global.preset.empty())
+        {
+            syscon::logger::LogDebug("Loading controller config: '%s' (Preset: [%s]) ... ", configFullPath.c_str(), global.preset.c_str());
+            ConfigINIData cfg_preset(global.preset, config);
+            rc = ParseLayer(contents, ParseControllerConfigLine, &cfg_preset);
+            if (rc)
+                return rc;
+
+            if (!cfg_preset.ini_section_found)
+                syscon::logger::LogError("Preset [%s] is not in config.ini - ignoring it", global.preset.c_str());
         }
 
         return 0;

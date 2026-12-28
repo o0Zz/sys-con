@@ -1,4 +1,5 @@
 #include "drivers/BaseController.h"
+#include <algorithm>
 #include <cmath>
 #include <chrono>
 #include <cstring>
@@ -283,6 +284,30 @@ namespace controllerlib
         float sign;
     };
 
+    /*
+        A button's travel, 0 released to 1 fully pressed. Its analog binding is taken as a trigger,
+        which every driver reports from -1 released to +1 pressed; the axis' deadzone is cut from
+        the start of the travel and its factor scales the rest. A held pin is full travel.
+    */
+    float BaseController::ButtonTravel(GamepadButton button, const RawInputData &rawData) const
+    {
+        const auto &pins = GetConfig().buttonsPin[button];
+        if (rawData.buttons[pins[0]] || rawData.buttons[pins[1]])
+            return 1.0f;
+
+        const ControllerAnalogConfig &binding = GetConfig().buttonsAnalog[button];
+        if (binding.bind == AnalogAxis::Unknown)
+            return 0.0f;
+
+        const float travel = (binding.sign * rawData.analog[binding.bind] + 1.0f) / 2.0f;
+        const float deadzone = GetConfig().analogDeadzonePercent[binding.bind] / 100.0f;
+        if (travel <= deadzone)
+            return 0.0f;
+
+        const float scaled = (travel - deadzone) / (1.0f - deadzone) * (GetConfig().analogFactorPercent[binding.bind] / 100.0f);
+        return std::min(scaled, 1.0f);
+    }
+
     void BaseController::MapRawInputToNormalized(RawInputData &rawData, NormalizedButtonData *normalData)
     {
         normalData->motion = rawData.motion;
@@ -334,6 +359,15 @@ namespace controllerlib
         // it whenever a button has no analog binding, so it has to read as centred.
         rawData.analog[AnalogAxis::Unknown] = 0.0f;
 
+        // Ahead of the deadzones: those are centred on 0, which is half a trigger's travel.
+        EnumArray<GamepadButton, float, GamepadButtonCount> sourceTravel{};
+        for (GamepadButton direction : AllStickDirections)
+        {
+            const GamepadButton source = GetConfig().stickSource[direction];
+            if (source != GamepadButton::NONE)
+                sourceTravel[direction] = ButtonTravel(source, rawData);
+        }
+
         for (AnalogAxis axis : AllAnalogAxes)
             rawData.analog[axis] = BaseController::ApplyDeadzone(GetConfig().analogDeadzonePercent[axis], rawData.analog[axis]);
 
@@ -358,6 +392,7 @@ namespace controllerlib
             if (value > 1.0f)
                 value = 1.0f;
 
+            value = std::max(value, sourceTravel[stick.button]);
             if (rawData.buttons[GetConfig().buttonsPin[stick.button][0]] || rawData.buttons[GetConfig().buttonsPin[stick.button][1]])
                 *stick.value_addr = stick.sign * 1.0f;
             else if (value > 0.0f) // Is positive
@@ -371,6 +406,13 @@ namespace controllerlib
         {
             for (GamepadButton controllerButton : AllDigitalButtons)
                 normalData->buttons[controllerButton] |= (GetConfig().buttonsAnalog[controllerButton].sign * rawData.analog[GetConfig().buttonsAnalog[controllerButton].bind]) > 0.0f;
+        }
+
+        for (GamepadButton direction : AllStickDirections)
+        {
+            const GamepadButton source = GetConfig().stickSource[direction];
+            if (source != GamepadButton::NONE)
+                normalData->buttons[source] = false;
         }
 
         for (int i = 0; i < MAX_CONTROLLER_COMBO; i++)

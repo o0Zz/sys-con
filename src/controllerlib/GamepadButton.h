@@ -79,6 +79,25 @@ namespace controllerlib
         GamepadButton::DPAD_LEFT,
     };
 
+    inline constexpr std::array<GamepadButton, 8> AllStickDirections{
+        GamepadButton::LSTICK_LEFT,
+        GamepadButton::LSTICK_RIGHT,
+        GamepadButton::LSTICK_UP,
+        GamepadButton::LSTICK_DOWN,
+        GamepadButton::RSTICK_LEFT,
+        GamepadButton::RSTICK_RIGHT,
+        GamepadButton::RSTICK_UP,
+        GamepadButton::RSTICK_DOWN,
+    };
+
+    inline constexpr bool IsStickDirection(GamepadButton button)
+    {
+        for (GamepadButton direction : AllStickDirections)
+            if (direction == button)
+                return true;
+        return false;
+    }
+
     /// One flag per normalized button.
     using GamepadButtonStates = EnumArray<GamepadButton, bool, GamepadButtonCount>;
 

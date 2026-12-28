@@ -136,6 +136,27 @@ namespace syscon::controllers
         controllerHandlers.reserve(MaxControllerHandlersSize);
     }
 
+    void ReloadMappings()
+    {
+        std::lock_guard<std::mutex> scoped_lock(controllerMutex);
+        for (auto &handler : controllerHandlers)
+        {
+            SwitchVirtualGamepadHandler *gamepad = handler->AsGamepad();
+            if (gamepad == nullptr)
+                continue;
+
+            IUSBDevice *device = gamepad->GetDevice();
+            ControllerConfig config;
+            if (config::LoadControllerConfig(CONFIG_FULLPATH, &config, device->GetVendor(), device->GetProduct(), false, "") != 0)
+            {
+                syscon::logger::LogError("Controller[%04x-%04x] mapping not reloaded: config.ini could not be read", device->GetVendor(), device->GetProduct());
+                continue;
+            }
+
+            gamepad->QueueMapping(config);
+        }
+    }
+
     void Clear()
     {
         syscon::logger::LogDebug("Controllers clear (Release all controllers) !");

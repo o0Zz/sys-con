@@ -211,6 +211,7 @@ void SwitchVirtualGamepadHandler::OnRun()
     {
         auto startTimer = std::chrono::steady_clock::now();
 
+        ApplyPendingMapping();
         rc = UpdateInput(polling_timeout_us);
         (void)UpdateOutput();
 
@@ -232,6 +233,25 @@ void SwitchVirtualGamepadHandler::OnRun()
     } while (m_ThreadIsRunning);
 
     ::syscon::logger::LogDebug("SwitchVirtualGamepadHandler InputThread stopped !");
+}
+
+void SwitchVirtualGamepadHandler::QueueMapping(const ControllerConfig &config)
+{
+    std::lock_guard<std::mutex> lock(m_mappingMutex);
+    m_pendingMapping = config;
+    m_mappingPending = true;
+}
+
+void SwitchVirtualGamepadHandler::ApplyPendingMapping()
+{
+    if (!m_mappingPending.exchange(false))
+        return;
+
+    {
+        std::lock_guard<std::mutex> lock(m_mappingMutex);
+        m_controller->SetMapping(m_pendingMapping);
+    }
+    ::syscon::logger::LogInfo("Controller[%04x-%04x] mapping reloaded", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct());
 }
 
 void SwitchVirtualGamepadHandlerThreadFunc(void *handler)

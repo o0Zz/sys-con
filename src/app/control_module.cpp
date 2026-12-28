@@ -55,8 +55,10 @@ namespace syscon::control
 
             ::syscon::logger::SetLogLevel(globalConfig.log_level);
             ::syscon::controllers::SetPollingParameters(globalConfig.polling_timeout_ms, globalConfig.polling_thread_priority);
-            ::syscon::logger::LogInfo("Control: config reloaded (log_level=%d, polling_timeout_ms=%d, polling_thread_priority=%d); controller profiles apply on the next connection; mode, discovery_*, auto_add_controller and network_controller at the next start",
-                                      static_cast<int>(globalConfig.log_level), globalConfig.polling_timeout_ms, globalConfig.polling_thread_priority);
+            ::syscon::logger::LogInfo("Control: config reloaded (log_level=%d, polling_timeout_ms=%d, polling_thread_priority=%d, preset=%s); button mapping applies now, controller_type and colors on the next connection; mode, discovery_*, auto_add_controller and network_controller at the next start",
+                                      static_cast<int>(globalConfig.log_level), globalConfig.polling_timeout_ms, globalConfig.polling_thread_priority,
+                                      globalConfig.preset.empty() ? "none" : globalConfig.preset.c_str());
+            ::syscon::controllers::ReloadMappings();
         }
 
         Result Dispatch(u32 command_id, bool *exit_after_reply)

@@ -26,6 +26,7 @@ namespace controllerlib
         // Read the freshest report from a single endpoint, draining any already-queued reports (keep-latest).
         Status ReadEndpointLatest(uint16_t endpoint_idx, uint8_t *buffer, size_t *size, uint32_t timeout_us);
         virtual void MapRawInputToNormalized(RawInputData &rawData, NormalizedButtonData *normalData);
+        float ButtonTravel(GamepadButton button, const RawInputData &rawData) const;
 
         virtual Status ParseData(uint8_t *buffer, size_t size, RawInputData *rawData, uint16_t *input_idx) = 0;
 

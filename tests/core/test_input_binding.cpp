@@ -277,3 +277,98 @@ TEST(BaseController, test_input_complex_combination)
     EXPECT_TRUE(normalizedData.buttons[GamepadButton::DPAD_RIGHT]);
     EXPECT_FLOAT_EQ(normalizedData.sticks[0].axis_x, -0.5f);
 }
+
+namespace
+{
+    ControllerConfig RacingConfig()
+    {
+        ControllerConfig config;
+        config.buttonsAnalogUsed = true;
+        config.buttonsAnalog[GamepadButton::ZR] = {+1.0f, AnalogAxis::Ry};
+        config.buttonsAnalog[GamepadButton::ZL] = {+1.0f, AnalogAxis::Rx};
+        config.stickSource[GamepadButton::RSTICK_UP] = GamepadButton::ZR;
+        config.stickSource[GamepadButton::RSTICK_DOWN] = GamepadButton::ZL;
+        return config;
+    }
+} // namespace
+
+TEST(BaseController, test_stick_follows_trigger_travel)
+{
+    NormalizedButtonData normalizedData{};
+    RawInputData inputData;
+    inputData.analog[AnalogAxis::Ry] = 0.0f;  // Half pressed
+    inputData.analog[AnalogAxis::Rx] = -1.0f; // Released
+
+    MockBaseController controller(std::make_unique<MockDevice>(), RacingConfig(), std::make_unique<MockLogger>());
+    controller.MapRawInputToNormalized(inputData, &normalizedData);
+
+    EXPECT_FLOAT_EQ(normalizedData.sticks[1].axis_y, -0.5f); // Up, in the HID convention
+    EXPECT_FALSE(normalizedData.buttons[GamepadButton::ZR]);
+    EXPECT_FALSE(normalizedData.buttons[GamepadButton::ZL]);
+}
+
+TEST(BaseController, test_released_trigger_leaves_the_stick_centred)
+{
+    NormalizedButtonData normalizedData{};
+    RawInputData inputData;
+    inputData.analog[AnalogAxis::Ry] = -1.0f;
+    inputData.analog[AnalogAxis::Rx] = -1.0f;
+
+    MockBaseController controller(std::make_unique<MockDevice>(), RacingConfig(), std::make_unique<MockLogger>());
+    controller.MapRawInputToNormalized(inputData, &normalizedData);
+
+    EXPECT_FLOAT_EQ(normalizedData.sticks[1].axis_y, 0.0f);
+}
+
+TEST(BaseController, test_trigger_travel_deadzone_starts_at_release)
+{
+    NormalizedButtonData normalizedData{};
+    ControllerConfig config = RacingConfig();
+    config.analogDeadzonePercent[AnalogAxis::Ry] = 10;
+
+    RawInputData inputData;
+    inputData.analog[AnalogAxis::Ry] = -0.85f; // 7.5% of the travel
+    inputData.analog[AnalogAxis::Rx] = -1.0f;
+
+    MockBaseController controller(std::make_unique<MockDevice>(), config, std::make_unique<MockLogger>());
+    controller.MapRawInputToNormalized(inputData, &normalizedData);
+    EXPECT_FLOAT_EQ(normalizedData.sticks[1].axis_y, 0.0f);
+
+    inputData.analog[AnalogAxis::Ry] = 1.0f;
+    controller.MapRawInputToNormalized(inputData, &normalizedData);
+    EXPECT_FLOAT_EQ(normalizedData.sticks[1].axis_y, -1.0f);
+}
+
+TEST(BaseController, test_stick_follows_a_pin_bound_button)
+{
+    NormalizedButtonData normalizedData{};
+    ControllerConfig config;
+    config.buttonsPin[GamepadButton::ZR][0] = 8;
+    config.stickSource[GamepadButton::RSTICK_UP] = GamepadButton::ZR;
+
+    RawInputData inputData;
+    inputData.buttons[8] = true;
+
+    MockBaseController controller(std::make_unique<MockDevice>(), config, std::make_unique<MockLogger>());
+    controller.MapRawInputToNormalized(inputData, &normalizedData);
+
+    EXPECT_FLOAT_EQ(normalizedData.sticks[1].axis_y, -1.0f);
+    EXPECT_FALSE(normalizedData.buttons[GamepadButton::ZR]);
+}
+
+TEST(BaseController, test_set_mapping_keeps_the_driver)
+{
+    ControllerConfig initial;
+    initial.driver = "xboxone";
+    initial.controllerType = ControllerType_Pro;
+    MockBaseController controller(std::make_unique<MockDevice>(), initial, std::make_unique<MockLogger>());
+
+    ControllerConfig reloaded = RacingConfig();
+    reloaded.driver = "other";
+    reloaded.controllerType = ControllerType_Snes;
+    controller.SetMapping(reloaded);
+
+    EXPECT_EQ(controller.GetConfig().driver, "xboxone");
+    EXPECT_EQ(controller.GetConfig().controllerType, ControllerType_Pro);
+    EXPECT_EQ(controller.GetConfig().stickSource[GamepadButton::RSTICK_UP], GamepadButton::ZR);
+}

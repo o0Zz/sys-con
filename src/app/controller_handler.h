@@ -22,4 +22,8 @@ namespace syscon::controllers
 
     void Initialize();
     void Clear();
+
+    // Reads config.ini again for every connected gamepad and swaps its input mapping in place,
+    // without detaching it. Type and colours stay as attached; keyboards and mice have no mapping.
+    void ReloadMappings();
 } // namespace syscon::controllers

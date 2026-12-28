@@ -104,6 +104,10 @@ namespace controllerlib
         bool buttonsAnalogUsed{false};
         EnumArray<GamepadButton, ControllerAnalogConfig, GamepadButtonCount> buttonsAnalog{};
 
+        // A stick direction bound to a button (rstick_up=ZR) follows that button's trigger travel,
+        // or deflects fully while a pin-bound button is held; the button then sends no press.
+        EnumArray<GamepadButton, GamepadButton, GamepadButtonCount> stickSource{};
+
         ControllerComboConfig simulateCombos[MAX_CONTROLLER_COMBO];
 
         // Only used by drivers that have no rumble of their own, GenericHIDController above all.
@@ -113,6 +117,20 @@ namespace controllerlib
         RGBAColor buttonsColor{0, 0, 0, 255};
         RGBAColor leftGripColor{0, 0, 0, 255};
         RGBAColor rightGripColor{0, 0, 0, 255};
+
+        // What a running controller can take over from a reloaded config: the input mapping, not
+        // the driver, the pad's type or colours, which are fixed when the pad is attached.
+        void CopyMappingFrom(const ControllerConfig &other)
+        {
+            analogDeadzonePercent = other.analogDeadzonePercent;
+            analogFactorPercent = other.analogFactorPercent;
+            buttonsPin = other.buttonsPin;
+            buttonsAnalogUsed = other.buttonsAnalogUsed;
+            buttonsAnalog = other.buttonsAnalog;
+            stickSource = other.stickSource;
+            for (int i = 0; i < MAX_CONTROLLER_COMBO; i++)
+                simulateCombos[i] = other.simulateCombos[i];
+        }
 
         ControllerConfig()
         {

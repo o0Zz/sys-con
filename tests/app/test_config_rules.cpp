@@ -215,3 +215,53 @@ TEST(ConfigRules, test_vidpid_wildcard_matches_every_product_of_the_vendor)
     EXPECT_TRUE(vendor.Matches(0x057e, 0x2069));
     EXPECT_FALSE(vendor.Matches(0x045e, 0x2009));
 }
+
+TEST(ConfigRules, test_stick_direction_follows_a_button)
+{
+    Loaded loaded = LoadController("[default]\nrstick_up=-Rz\nZR=Ry\n[1234-5678]\nrstick_up=ZR\n");
+
+    ASSERT_EQ(loaded.rc, 0);
+    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::ZR);
+    EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RSTICK_UP].bind, AnalogAxis::Unknown);
+    EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::ZR].bind, AnalogAxis::Ry);
+}
+
+TEST(ConfigRules, test_button_cannot_follow_a_button)
+{
+    Loaded loaded = LoadController("[default]\nA=ZR\n");
+
+    ASSERT_EQ(loaded.rc, 0);
+    EXPECT_EQ(loaded.config.stickSource[GamepadButton::A], GamepadButton::NONE);
+}
+
+TEST(ConfigRules, test_x_names_the_axis_in_a_stick_binding)
+{
+    Loaded loaded = LoadController("[default]\nrstick_up=X\n");
+
+    ASSERT_EQ(loaded.rc, 0);
+    EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RSTICK_UP].bind, AnalogAxis::X);
+    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::NONE);
+}
+
+TEST(ConfigRules, test_preset_applies_over_the_controller_section)
+{
+    Loaded loaded = LoadController("[global]\npreset=racing\n[default]\nrstick_up=-Rz\n[1234-5678]\nrstick_up=-Ry\n[racing]\nrstick_up=ZR\n");
+
+    ASSERT_EQ(loaded.rc, 0);
+    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::ZR);
+}
+
+TEST(ConfigRules, test_preset_none_applies_nothing)
+{
+    Loaded loaded = LoadController("[global]\npreset=none\n[default]\nrstick_up=-Rz\n[none]\nrstick_up=ZR\n");
+
+    ASSERT_EQ(loaded.rc, 0);
+    EXPECT_EQ(loaded.config.stickSource[GamepadButton::RSTICK_UP], GamepadButton::NONE);
+    EXPECT_EQ(loaded.config.buttonsAnalog[GamepadButton::RSTICK_UP].bind, AnalogAxis::Rz);
+}
+
+TEST(ConfigRules, test_global_preset_is_read)
+{
+    EXPECT_EQ(LoadGlobal("[global]\npreset=Racing\n").preset, "racing");
+    EXPECT_EQ(LoadGlobal("[global]\npreset=none\n").preset, "");
+}

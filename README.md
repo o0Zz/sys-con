@@ -49,13 +49,14 @@ Reboot the Nintendo Switch.
 ## Ultrahand
 The release ships an [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) package (`/switch/.packages/sys-con/`). It needs Ultrahand 2.4.5 or later: older versions show the items but only Mode and Restart console do anything.
 
-- **Reload config**: reads `log_level` and `polling_*` again, then reconnects every controller so their `[VID-PID]` and profile settings are read again.
+- **Reload config**: reads `log_level`, `polling_*` and `preset` again, and applies every controller's button mapping again without disconnecting it. `controller_type` and colors apply on the next connection.
+- **Preset**: switches the mapping preset live: `none` or `racing` (see [Mapping presets](#mapping-presets)).
 - **Reconnect controllers**: drops and re-detects every controller.
 - **Debug log**: switches `log_level` between Debug and Info, live.
 - **Mode**: writes `mode=` (applies after a console restart).
 - **sys-con running**: stops or starts sys-con. `mode=hiddbg` only: in `mitm` mode sys-con only stops with the console.
 
-Reload, Reconnect and Debug log show only while sys-con runs.
+Reload, Reconnect, Preset and Debug log show only while sys-con runs.
 
 ## Features
 - [x] HID joystick/gamepad/wheels supported (PC Controller compatible)
@@ -191,11 +192,23 @@ simulate_<BUTTON>=
  - **1 to 31**: Represent the Button ID of the controller
  - **X, -X, Y, -Y, Z, -Z, Rz, -Rz, Rx, -Rx, Ry, -Ry, Slider, -Slider, Dial, -Dial, Brake, -Brake, Accelerator, -Accelerator**: Represents the analog inputs (e.g., joystick, slider).
  - **None** (or **0**): Unmapped.
+ - **A button name** (stick directions only, e.g. `rstick_up=ZR`): the stick follows that button: the trigger's travel when the button is bound to an analog axis, full deflection when it is bound to a pin. The button then sends no press of its own. X and Y name the axes here, not the buttons.
  - **32 to 35**:  Represents the hat switch (D-Pad) directions:
    - `32` — `dpad_up`
    - `33` — `dpad_down`
    - `34` — `dpad_left`
    - `35` — `dpad_right`
+
+### Mapping presets
+`preset=` in `[global]` names a profile section that applies over every controller's own mapping, after its `[VID-PID]` section. `none` turns it off. The Ultrahand package switches it live.
+
+The shipped `racing` preset drives the right stick with the triggers, for games that read an analog throttle and brake from the stick:
+```
+[racing]
+rstick_up=ZR
+rstick_down=ZL
+```
+A preset is an ordinary profile section, so you can write your own and set `preset=` to its name.
 
 ### Deadzone & Factor configuration
 
@@ -488,6 +501,7 @@ In order to debug the applicaiton, you can directly refer to the logs available 
 ## Credits
 - **Texita** For contributions to controller testing and mappings.
 - **gingerphoenix10** For implementing the Steam controller driver.
+- **nikchester** For the racing mode idea ([analog-trigger-for-switch](https://github.com/nikchester/analog-trigger-for-switch)), which the racing preset comes from.
 - **hagenbui** For the Xbox Wireless Adapter driver ([sys-con-wireless-adapter-xbox](https://github.com/hagenbui/sys-con-wireless-adapter-xbox)), a port of [xow](https://github.com/medusalix/xow) by **medusalix**.
 
 ## Support
