@@ -356,6 +356,57 @@ TEST(BaseController, test_stick_follows_a_pin_bound_button)
     EXPECT_FALSE(normalizedData.buttons[GamepadButton::ZR]);
 }
 
+TEST(BaseController, test_trigger_reports_its_travel_past_the_deadzone)
+{
+    NormalizedButtonData normalizedData{};
+    ControllerConfig config;
+    config.buttons_analog_used = true;
+    config.buttons_analog[GamepadButton::ZL] = {+1.0f, AnalogAxis::Z};
+    config.buttons_analog[GamepadButton::ZR] = {+1.0f, AnalogAxis::Rz};
+    config.analog_deadzone_percent[AnalogAxis::Z] = 20;
+    config.analog_deadzone_percent[AnalogAxis::Rz] = 20;
+
+    RawInputData inputData;
+    inputData.analog[AnalogAxis::Z] = -0.75f; // A GameCube trigger at rest, 12.5% of the travel
+    inputData.analog[AnalogAxis::Rz] = 0.2f;  // 60% of the travel
+
+    MockBaseController controller(std::make_unique<MockDevice>(), config, std::make_unique<MockLogger>());
+    controller.MapRawInputToNormalized(inputData, &normalizedData);
+
+    EXPECT_FLOAT_EQ(normalizedData.trigger_zl, 0.0f);
+    EXPECT_FLOAT_EQ(normalizedData.trigger_zr, 0.5f);
+}
+
+TEST(BaseController, test_pin_bound_trigger_is_full_travel)
+{
+    NormalizedButtonData normalizedData{};
+    ControllerConfig config;
+    config.buttons_pin[GamepadButton::ZR][0] = 8;
+
+    RawInputData inputData;
+    inputData.buttons[8] = true;
+
+    MockBaseController controller(std::make_unique<MockDevice>(), config, std::make_unique<MockLogger>());
+    controller.MapRawInputToNormalized(inputData, &normalizedData);
+
+    EXPECT_FLOAT_EQ(normalizedData.trigger_zl, 0.0f);
+    EXPECT_FLOAT_EQ(normalizedData.trigger_zr, 1.0f);
+}
+
+TEST(BaseController, test_trigger_driving_a_stick_reports_no_travel)
+{
+    NormalizedButtonData normalizedData{};
+    RawInputData inputData;
+    inputData.analog[AnalogAxis::Ry] = 1.0f;
+    inputData.analog[AnalogAxis::Rx] = 1.0f;
+
+    MockBaseController controller(std::make_unique<MockDevice>(), RacingConfig(), std::make_unique<MockLogger>());
+    controller.MapRawInputToNormalized(inputData, &normalizedData);
+
+    EXPECT_FLOAT_EQ(normalizedData.trigger_zl, 0.0f);
+    EXPECT_FLOAT_EQ(normalizedData.trigger_zr, 0.0f);
+}
+
 TEST(BaseController, test_set_mapping_keeps_the_packet_sizes)
 {
     ControllerConfig initial;

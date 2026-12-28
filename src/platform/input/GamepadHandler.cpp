@@ -333,6 +333,9 @@ namespace syscon
         if (state.has_motion)
             ConvertMotionToSwitchMotion(buttonData.motion, &state.acceleration, &state.angular_velocity);
 
+        state.trigger_zl = static_cast<u32>(buttonData.trigger_zl * JOYSTICK_MAX);
+        state.trigger_zr = static_cast<u32>(buttonData.trigger_zr * JOYSTICK_MAX);
+
         /*
             The type is settled on the first report with the chord held, so the direction has to be
             held before L+R or ZL+ZR is pressed.

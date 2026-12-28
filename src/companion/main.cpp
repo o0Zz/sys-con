@@ -106,7 +106,7 @@ int main()
 
     PrintConsole *console = consoleInit(NULL);
 
-    padConfigureInput(8, HidNpadStyleSet_NpadStandard);
+    padConfigureInput(8, HidNpadStyleSet_NpadStandard | HidNpadStyleTag_NpadGc);
 
     padInitializeAny(&pad);
 
@@ -172,6 +172,12 @@ int main()
                  sixAxis.angle.x, sixAxis.angle.y, sixAxis.angle.z);
         outputBuffer[console->consoleWidth] = '\0';
         printf("\x1b[8;1H%s", outputBuffer);
+
+        HidNpadGcState gc{};
+        hidGetNpadStatesGc(HidNpadIdType_No1, &gc, 1);
+        snprintf(outputBuffer, sizeof(outputBuffer), "GC triggers [%05u, %05u]                              ", gc.trigger_l, gc.trigger_r);
+        outputBuffer[console->consoleWidth] = '\0';
+        printf("\x1b[9;1H%s", outputBuffer);
 
         HidMouseState mouse{};
         hidGetMouseStates(&mouse, 1);

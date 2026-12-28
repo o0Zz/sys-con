@@ -76,18 +76,19 @@ namespace syscon
     /*
         A pad sys-con created through hiddbg. The real hid publishes it - buttons, sticks, style,
         Home and Capture - and the mirror copies that into the fake like any other npad. Only what
-        hid cannot get from hiddbg goes through here: the six-axis samples one way, vibration the
-        other.
+        hid cannot get from hiddbg goes through here: the six-axis samples and a GameCube pad's
+        analog triggers one way, vibration the other.
     */
     class HidSharedMemoryController
     {
     public:
         static constexpr uint8_t VibrationDeviceCount = 2;
 
-        HidSharedMemoryController(uint8_t player_idx, bool has_motion);
+        HidSharedMemoryController(uint8_t player_idx, bool has_motion, bool has_gc_triggers);
 
         uint8_t GetPlayerIndex() const { return m_player_idx; }
         bool HasMotion() const { return m_has_motion; }
+        bool HasGcTriggers() const { return m_has_gc_triggers; }
 
         Result Update(const PadState &state);
 
@@ -96,18 +97,25 @@ namespace syscon
         controllerlib::RumbleValue GetRumble() const;
 
         // All three are called with m_mutex_sharedmemory held.
-        void PublishSixAxis();
-        void TakeOverSixAxis();
-        void EmptySixAxis(HidFakeView view);
+        void Publish();
+        void TakeOver();
+        void Empty(HidFakeView view);
 
     private:
+        void PublishSixAxis();
+        void PublishGcTriggers();
+
         uint8_t m_player_idx;
         bool m_has_motion;
-        u64 m_sampling_number = 0;
+        bool m_has_gc_triggers;
+        u64 m_six_axis_sampling_number = 0;
+        u64 m_gc_trigger_sampling_number = 0;
 
         HidVector m_acceleration{};
         HidVector m_angular_velocity{};
         MotionIntegrator m_motion;
+        u32 m_trigger_zl = 0;
+        u32 m_trigger_zr = 0;
     };
 
     /* ------------------------------------------------ */
@@ -131,7 +139,7 @@ namespace syscon
 
         // The slot is dictated by the caller, not chosen here: the pad has already been created
         // through hiddbg and the console has given it an npad.
-        std::shared_ptr<HidSharedMemoryController> AttachControllerAt(uint8_t player_idx, bool has_motion);
+        std::shared_ptr<HidSharedMemoryController> AttachControllerAt(uint8_t player_idx, bool has_motion, bool has_gc_triggers);
         void DetachController(std::shared_ptr<HidSharedMemoryController> controller);
 
         /*
@@ -159,7 +167,7 @@ namespace syscon
     private:
         void OnRun();
 
-        // real -> fake, everything but the six-axis lifo of a pad sys-con feeds motion to.
+        // real -> fake, everything but the six-axis and GameCube trigger lifos sys-con feeds.
         void Mirror(HidSharedMemoryEntry &entry);
         std::shared_ptr<HidSharedMemoryEntry> FindEntry(HidFakeView view) const;
 

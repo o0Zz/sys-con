@@ -206,7 +206,8 @@ namespace syscon
             return MAKERESULT(Module_Libnx, LibnxError_NotFound);
         }
 
-        m_controllers[input_idx] = HidSharedMemoryManager::Instance().AttachControllerAt(player_idx, m_controller->Support(ControllerFeature::Motion));
+        const bool has_gc_triggers = m_inputs[input_idx].attach_type == ControllerType::Gamecube;
+        m_controllers[input_idx] = HidSharedMemoryManager::Instance().AttachControllerAt(player_idx, m_controller->Support(ControllerFeature::Motion), has_gc_triggers);
         if (m_controllers[input_idx] == nullptr)
         {
             ReleaseController(input_idx);

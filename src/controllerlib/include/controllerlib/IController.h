@@ -31,6 +31,9 @@ namespace controllerlib
         GamepadButtonStates buttons{};
         NormalizedStick sticks[2]{};
         NormalizedMotion motion{};
+        // The travel of ZL and ZR, 0 released to 1 fully pressed, deadzone and factor applied.
+        float trigger_zl{0.0f};
+        float trigger_zr{0.0f};
     };
 
     class IController

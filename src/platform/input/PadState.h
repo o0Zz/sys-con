@@ -17,5 +17,8 @@ namespace syscon
         bool has_motion;
         HidVector acceleration;
         HidVector angular_velocity;
+        // ZL and ZR travel, 0 to JOYSTICK_MAX, as hid's GameCube trigger lifo carries it.
+        u32 trigger_zl;
+        u32 trigger_zr;
     };
 } // namespace syscon

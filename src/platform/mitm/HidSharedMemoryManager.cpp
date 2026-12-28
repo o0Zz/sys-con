@@ -27,6 +27,9 @@ namespace syscon
         constexpr size_t SixAxisOffset = offsetof(HidNpadSharedMemoryEntry, internal_state.full_key_six_axis_sensor_lifo);
         constexpr size_t AfterSixAxisOffset = SixAxisOffset + sizeof(HidNpadSixAxisSensorLifo);
 
+        constexpr size_t GcTriggerOffset = offsetof(HidNpadSharedMemoryEntry, internal_state.gc_trigger_lifo);
+        constexpr size_t AfterGcTriggerOffset = GcTriggerOffset + sizeof(HidNpadGcTriggerLifo);
+
         constexpr u64 ApplicationProgramIdStart = 0x0100000000010000ul;
         constexpr u64 ApplicationProgramIdEnd = 0x01FFFFFFFFFFFFFFul;
         constexpr u64 HomebrewApplicationProgramIdStart = 0x0500000000000000ul;
@@ -46,6 +49,8 @@ namespace syscon
 
     static_assert(NpadOffset % 8 == 0 && AfterNpadOffset % 8 == 0 && AfterNpadSize % 8 == 0);
     static_assert(SixAxisOffset % 8 == 0 && AfterSixAxisOffset % 8 == 0);
+    static_assert(GcTriggerOffset % 8 == 0 && AfterGcTriggerOffset % 8 == 0);
+    static_assert(AfterSixAxisOffset <= GcTriggerOffset, "Mirror skips the six-axis lifo, then the trigger lifo above it");
     static_assert(sizeof(HidNpadSharedMemoryEntry) % 8 == 0 && HidSharedMemorySize % 8 == 0);
 
     /*
@@ -105,6 +110,12 @@ namespace syscon
         {
             HidSharedMemory *fake = FakeAddr(view);
             return fake != nullptr ? &fake->npad.entries[player_idx].internal_state.full_key_six_axis_sensor_lifo : nullptr;
+        }
+
+        HidNpadGcTriggerLifo *FakeGcTriggerLifo(HidFakeView view, uint8_t player_idx)
+        {
+            HidSharedMemory *fake = FakeAddr(view);
+            return fake != nullptr ? &fake->npad.entries[player_idx].internal_state.gc_trigger_lifo : nullptr;
         }
     } // namespace
 
@@ -352,7 +363,7 @@ namespace syscon
             SetVibration(player_idx, device_idx, HidVibrationValue{.amp_low = 0.0f, .freq_low = idle.freq_low, .amp_high = 0.0f, .freq_high = idle.freq_high});
     }
 
-    std::shared_ptr<HidSharedMemoryController> HidSharedMemoryManager::AttachControllerAt(uint8_t player_idx, bool has_motion)
+    std::shared_ptr<HidSharedMemoryController> HidSharedMemoryManager::AttachControllerAt(uint8_t player_idx, bool has_motion, bool has_gc_triggers)
     {
         std::lock_guard<std::recursive_mutex> lock(m_mutex_controller);
 
@@ -368,13 +379,13 @@ namespace syscon
             return nullptr;
         }
 
-        m_controller_list[player_idx] = std::make_shared<HidSharedMemoryController>(player_idx, has_motion);
+        m_controller_list[player_idx] = std::make_shared<HidSharedMemoryController>(player_idx, has_motion, has_gc_triggers);
         ClearVibration(player_idx);
         m_player_owned[player_idx].store(true, std::memory_order_relaxed);
 
         {
             std::lock_guard<std::recursive_mutex> shmem_lock(m_mutex_sharedmemory);
-            m_controller_list[player_idx]->TakeOverSixAxis();
+            m_controller_list[player_idx]->TakeOver();
         }
 
         LogDebug("HidSharedMemoryManager attached a controller on player %d", player_idx + 1);
@@ -382,7 +393,7 @@ namespace syscon
     }
 
     /*
-        Once the controller is gone the mirror copies the slot's six-axis lifo from the real hid
+        Once the controller is gone the mirror copies the slot's lifos from the real hid
         again, whole, on its next tick.
     */
     void HidSharedMemoryManager::DetachController(std::shared_ptr<HidSharedMemoryController> controller)
@@ -467,8 +478,8 @@ namespace syscon
             /*
                 Seed a view from its first live client only. Once one is running the mirror
                 thread keeps the fake current, and copying over it again would hand the clients
-                already reading it a jump in every lifo. The seed carries the real hid's six-axis
-                samples for our slots, which are not numbered like ours.
+                already reading it a jump in every lifo. The seed carries the real hid's samples for
+                the lifos we feed, which are not numbered like ours.
             */
             if (FindEntry(entry->GetView()) == nullptr)
             {
@@ -477,7 +488,7 @@ namespace syscon
                 for (const auto &controller : m_controller_list)
                 {
                     if (controller != nullptr)
-                        controller->EmptySixAxis(entry->GetView());
+                        controller->Empty(entry->GetView());
                 }
             }
 
@@ -639,15 +650,20 @@ namespace syscon
             if (real_npad->internal_state.style_set == 0 && fake_npad->internal_state.style_set == 0)
                 continue;
 
-            const bool six_axis_is_ours = npad < m_controller_list.size() && m_controller_list[npad] != nullptr && m_controller_list[npad]->HasMotion();
-            if (!six_axis_is_ours)
-            {
-                MirrorCopy(fake_npad, real_npad, sizeof(HidNpadSharedMemoryEntry));
-                continue;
-            }
+            const HidSharedMemoryController *controller = npad < m_controller_list.size() ? m_controller_list[npad].get() : nullptr;
 
-            MirrorCopy(ByteAddr(fake_npad, AfterSixAxisOffset), ByteAddr(real_npad, AfterSixAxisOffset), sizeof(HidNpadSharedMemoryEntry) - AfterSixAxisOffset);
-            MirrorCopy(fake_npad, real_npad, SixAxisOffset);
+            size_t end = sizeof(HidNpadSharedMemoryEntry);
+            if (controller != nullptr && controller->HasGcTriggers())
+            {
+                MirrorCopy(ByteAddr(fake_npad, AfterGcTriggerOffset), ByteAddr(real_npad, AfterGcTriggerOffset), end - AfterGcTriggerOffset);
+                end = GcTriggerOffset;
+            }
+            if (controller != nullptr && controller->HasMotion())
+            {
+                MirrorCopy(ByteAddr(fake_npad, AfterSixAxisOffset), ByteAddr(real_npad, AfterSixAxisOffset), end - AfterSixAxisOffset);
+                end = SixAxisOffset;
+            }
+            MirrorCopy(fake_npad, real_npad, end);
         }
 
         MirrorCopy(fake, real, NpadOffset);
@@ -675,7 +691,7 @@ namespace syscon
                 for (const auto &controller : m_controller_list)
                 {
                     if (controller != nullptr)
-                        controller->PublishSixAxis();
+                        controller->Publish();
                 }
             }
 
@@ -685,9 +701,10 @@ namespace syscon
         }
     }
 
-    HidSharedMemoryController::HidSharedMemoryController(uint8_t player_idx, bool has_motion)
+    HidSharedMemoryController::HidSharedMemoryController(uint8_t player_idx, bool has_motion, bool has_gc_triggers)
         : m_player_idx(player_idx),
-          m_has_motion(has_motion)
+          m_has_motion(has_motion),
+          m_has_gc_triggers(has_gc_triggers)
     {
     }
 
@@ -712,13 +729,10 @@ namespace syscon
         for as long as two neighbouring samples are not numbered consecutively. An empty lifo is the
         one state every reader copes with.
     */
-    void HidSharedMemoryController::EmptySixAxis(HidFakeView view)
+    template <typename Lifo>
+    static void EmptyLifo(Lifo *lifo)
     {
-        HidNpadSixAxisSensorLifo *lifo = FakeSixAxisLifo(view, m_player_idx);
-        if (!m_has_motion || lifo == nullptr)
-            return;
-
-        lifo->header.buffer_count = 17;
+        lifo->header.buffer_count = std::size(lifo->storage);
         __atomic_store_n(&lifo->header.count, 0u, __ATOMIC_RELEASE);
         __atomic_store_n(&lifo->header.tail, 0u, __ATOMIC_RELEASE);
     }
@@ -727,33 +741,60 @@ namespace syscon
         Our numbering starts above the highest number any view has shown, so a reader waiting for a
         newer sample never waits for ours to catch up.
     */
-    void HidSharedMemoryController::TakeOverSixAxis()
+    template <typename Lifo>
+    static void RaiseAboveLifo(const Lifo *lifo, u64 *sampling_number)
+    {
+        if (lifo->header.count != 0 && lifo->header.tail < lifo->header.buffer_count)
+            *sampling_number = std::max(*sampling_number, lifo->storage[lifo->header.tail].sampling_number + 1);
+    }
+
+    void HidSharedMemoryController::Empty(HidFakeView view)
+    {
+        HidNpadSixAxisSensorLifo *six_axis = FakeSixAxisLifo(view, m_player_idx);
+        if (m_has_motion && six_axis != nullptr)
+            EmptyLifo(six_axis);
+
+        HidNpadGcTriggerLifo *gc_trigger = FakeGcTriggerLifo(view, m_player_idx);
+        if (m_has_gc_triggers && gc_trigger != nullptr)
+            EmptyLifo(gc_trigger);
+    }
+
+    void HidSharedMemoryController::TakeOver()
     {
         for (size_t view = 0; view < HidFakeViewCount; view++)
         {
-            const HidNpadSixAxisSensorLifo *lifo = FakeSixAxisLifo(static_cast<HidFakeView>(view), m_player_idx);
-            if (lifo != nullptr && lifo->header.count != 0 && lifo->header.tail < lifo->header.buffer_count)
-                m_sampling_number = std::max(m_sampling_number, lifo->storage[lifo->header.tail].sampling_number + 1);
+            const HidNpadSixAxisSensorLifo *six_axis = FakeSixAxisLifo(static_cast<HidFakeView>(view), m_player_idx);
+            if (six_axis != nullptr)
+                RaiseAboveLifo(six_axis, &m_six_axis_sampling_number);
+
+            const HidNpadGcTriggerLifo *gc_trigger = FakeGcTriggerLifo(static_cast<HidFakeView>(view), m_player_idx);
+            if (gc_trigger != nullptr)
+                RaiseAboveLifo(gc_trigger, &m_gc_trigger_sampling_number);
         }
 
         for (size_t view = 0; view < HidFakeViewCount; view++)
-            EmptySixAxis(static_cast<HidFakeView>(view));
+            Empty(static_cast<HidFakeView>(view));
     }
 
     /*
         Every tick, moving or not: a real controller keeps sampling at a fixed rate and the console
         treats a lifo that stops advancing as a sensor that went away.
     */
+    void HidSharedMemoryController::Publish()
+    {
+        if (m_has_motion)
+            PublishSixAxis();
+        if (m_has_gc_triggers)
+            PublishGcTriggers();
+    }
+
     void HidSharedMemoryController::PublishSixAxis()
     {
-        if (!m_has_motion)
-            return;
-
         m_motion.Step(m_angular_velocity, MirrorPeriodUs / 1e6f);
 
         HidSixAxisSensorState six_axis{};
         six_axis.delta_time = MirrorPeriodUs * 1000ULL;
-        six_axis.sampling_number = m_sampling_number;
+        six_axis.sampling_number = m_six_axis_sampling_number;
         six_axis.acceleration = m_acceleration;
         six_axis.angular_velocity = m_angular_velocity;
         six_axis.angle = m_motion.GetAngle();
@@ -767,7 +808,24 @@ namespace syscon
                 AppendState(lifo, six_axis);
         }
 
-        m_sampling_number++;
+        m_six_axis_sampling_number++;
+    }
+
+    void HidSharedMemoryController::PublishGcTriggers()
+    {
+        HidNpadGcTriggerState gc_trigger{};
+        gc_trigger.sampling_number = m_gc_trigger_sampling_number;
+        gc_trigger.trigger_l = m_trigger_zl;
+        gc_trigger.trigger_r = m_trigger_zr;
+
+        for (size_t view = 0; view < HidFakeViewCount; view++)
+        {
+            HidNpadGcTriggerLifo *lifo = FakeGcTriggerLifo(static_cast<HidFakeView>(view), m_player_idx);
+            if (lifo != nullptr)
+                AppendState(lifo, gc_trigger);
+        }
+
+        m_gc_trigger_sampling_number++;
     }
 
     Result HidSharedMemoryController::Update(const PadState &state)
@@ -776,6 +834,8 @@ namespace syscon
 
         m_acceleration = state.acceleration;
         m_angular_velocity = state.angular_velocity;
+        m_trigger_zl = state.trigger_zl;
+        m_trigger_zr = state.trigger_zr;
 
         return 0;
     }

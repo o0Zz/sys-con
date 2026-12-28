@@ -49,7 +49,7 @@ src/controllerlib/ │  BaseController  +  11 drivers (drivers/)   │  standalo
                    │           KeyboardMouseHandler              │  keyboard and mouse
                    │  mitm/    HidMitmServer · sm_mitm           │  the hid MITM (mode=mitm)
                    │           HidSharedMemoryManager            │  its data plane
-                   │           MitmGamepadHandler                │  pads with motion, rumble
+                   │           MitmGamepadHandler                │  motion, rumble, GC triggers
                    │  system/  Runtime · Thread                  │  entry point, threads
                    │           IFileManager · HorizonResult      │  files, Result codes
                    └─────────────────────────────────────────────┘
@@ -106,7 +106,7 @@ One pass of this runs per controller, per poll, on that controller's own thread:
      │                                   deadzone → factor → pin-to-button mapping →
      │                                   analog-as-digital → combo simulation
      ▼  NormalizedButtonData   buttons indexed by GamepadButton, sticks as floats,
-     │                         motion in SDL's frame (see NormalizedMotion)
+     │                         ZL/ZR travel, motion in SDL's frame (see NormalizedMotion)
  GamepadHandler::UpdateInput()
      │
      ▼

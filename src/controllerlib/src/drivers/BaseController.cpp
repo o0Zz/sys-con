@@ -308,6 +308,11 @@ namespace controllerlib
         return std::min(scaled, 1.0f);
     }
 
+    bool BaseController::IsStickSource(GamepadButton button) const
+    {
+        return std::any_of(AllStickDirections.begin(), AllStickDirections.end(), [&](GamepadButton direction) { return GetConfig().stick_source[direction] == button; });
+    }
+
     void BaseController::MapRawInputToNormalized(RawInputData &rawData, NormalizedButtonData *normalData)
     {
         normalData->motion = rawData.motion;
@@ -367,6 +372,9 @@ namespace controllerlib
             if (source != GamepadButton::None)
                 sourceTravel[direction] = ButtonTravel(source, rawData);
         }
+
+        normalData->trigger_zl = IsStickSource(GamepadButton::ZL) ? 0.0f : ButtonTravel(GamepadButton::ZL, rawData);
+        normalData->trigger_zr = IsStickSource(GamepadButton::ZR) ? 0.0f : ButtonTravel(GamepadButton::ZR, rawData);
 
         for (AnalogAxis axis : AllAnalogAxes)
             rawData.analog[axis] = BaseController::ApplyDeadzone(GetConfig().analog_deadzone_percent[axis], rawData.analog[axis]);

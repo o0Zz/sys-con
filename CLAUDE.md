@@ -68,7 +68,8 @@
   included, exactly as in `mode=hiddbg`. Each view's fake (application / Album, allocated at
   `Start()`) is a copy of the client's own real view, done top-down so a lifo header is never
   newer than its storage. sys-con writes only the `full_key_six_axis_sensor_lifo` of a pad
-  with motion (hiddbg's virtual six-axis reaches no client) and answers the vibration
+  with motion (hiddbg's virtual six-axis reaches no client), the `gc_trigger_lifo` of a pad
+  attached as `gamecube` (ZL/ZR travel; hiddbg has no analog triggers) and answers the vibration
   commands for its slots (hid reports a hiddbg device as not mounted). Everything else -
   styles, the grip screen, an overlay taking the input away - is the real hid's doing.
 - **Fatals:** use the `hw-triage` skill. `0xFFE` is `std::abort` with the failing Result in
