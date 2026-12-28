@@ -115,11 +115,8 @@ namespace controllerlib
 
         uint16_t btns = ((uint16_t)buffer[1]) | ((uint16_t)buffer[2] << 8);
 
-        for (int j = 0; j < 16; j++)
-        {
-            uint16_t mask = (1 << j);
-            rawData->buttons[j + 1] = (btns & mask) ? 1 : 0;
-        }
+        for (uint8_t pin = 1; pin <= 16; pin++)
+            rawData->buttons[pin] = (btns >> (pin - 1)) & 1;
 
         rawData->analog[AnalogAxis::X] = BaseController::Normalize(buffer[3], 0, 255);
         rawData->analog[AnalogAxis::Y] = BaseController::Normalize(buffer[4], 0, 255);

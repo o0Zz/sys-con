@@ -188,10 +188,10 @@ namespace controllerlib
         rawData->buttons[18] = buttonData->button18;
         rawData->buttons[19] = buttonData->button19;
 
-        uint16_t left_x = BaseController::ReadBitsLE(buttonData->stick_left, 0, 12);
-        uint16_t left_y = BaseController::ReadBitsLE(buttonData->stick_left, 12, 12);
-        uint16_t right_x = BaseController::ReadBitsLE(buttonData->stick_right, 0, 12);
-        uint16_t right_y = BaseController::ReadBitsLE(buttonData->stick_right, 12, 12);
+        uint16_t left_x = static_cast<uint16_t>(BaseController::ReadBitsLE(buttonData->stick_left, 0, 12));
+        uint16_t left_y = static_cast<uint16_t>(BaseController::ReadBitsLE(buttonData->stick_left, 12, 12));
+        uint16_t right_x = static_cast<uint16_t>(BaseController::ReadBitsLE(buttonData->stick_right, 0, 12));
+        uint16_t right_y = static_cast<uint16_t>(BaseController::ReadBitsLE(buttonData->stick_right, 12, 12));
 
         cal_left_x.max = std::max(left_x, cal_left_x.max);
         cal_left_x.min = std::min(left_x, cal_left_x.min);

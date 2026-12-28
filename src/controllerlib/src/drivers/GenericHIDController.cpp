@@ -76,7 +76,7 @@ namespace controllerlib
 
     uint16_t GenericHIDController::GetInputCount()
     {
-        return std::min((int)m_joystick_count, MaxControllerInputs);
+        return static_cast<uint16_t>(std::min<int>(m_joystick_count, MaxControllerInputs));
     }
 
     Status GenericHIDController::ParseData(uint8_t *buffer, size_t size, RawInputData *rawData, uint16_t *input_idx)
@@ -100,7 +100,7 @@ namespace controllerlib
         // The device is opened on a single interface, so the index is the joystick's own.
         *input_idx = joystick_data.index;
 
-        for (int i = 0; i < joystick_data.button_count; i++)
+        for (uint8_t i = 0; i < joystick_data.button_count; i++)
             rawData->buttons[i] = joystick_data.buttons[i];
 
         rawData->analog[AnalogAxis::Rx] = BaseController::Normalize(joystick_data.rx, -32768, 32767);

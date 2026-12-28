@@ -35,7 +35,7 @@ namespace controllerlib
 
     void Xbox360WirelessController::CloseInterfaces()
     {
-        for (int i = 0; i < Xbox360MaxInputs; i++)
+        for (uint16_t i = 0; i < Xbox360MaxInputs; i++)
         {
             if (m_is_connected[i])
                 OnControllerDisconnect(i);

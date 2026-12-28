@@ -212,12 +212,12 @@ namespace controllerlib
         */
         for (size_t i = 0; i < endpoint_count; i++)
         {
-            uint16_t endpoint_idx = (m_current_controller_idx + i) % endpoint_count;
+            const auto endpoint_idx = static_cast<uint16_t>((m_current_controller_idx + i) % endpoint_count);
 
             size_t sz = requested_size;
             if (ReadEndpointLatest(endpoint_idx, buffer, &sz, 0) == Status::Success)
             {
-                m_current_controller_idx = (endpoint_idx + 1) % endpoint_count; // rotate so every endpoint gets a turn
+                m_current_controller_idx = static_cast<uint8_t>((endpoint_idx + 1) % endpoint_count); // rotate so every endpoint gets a turn
                 *size = sz;
                 *input_idx = endpoint_idx;
                 return Status::Success;
@@ -229,7 +229,7 @@ namespace controllerlib
          thread - a single wait per sweep, not one per endpoint.
         */
         uint16_t endpoint_idx = m_current_controller_idx;
-        m_current_controller_idx = (endpoint_idx + 1) % endpoint_count;
+        m_current_controller_idx = static_cast<uint8_t>((endpoint_idx + 1) % endpoint_count);
 
         size_t sz = requested_size;
         Status result = ReadEndpointLatest(endpoint_idx, buffer, &sz, timeout_us);

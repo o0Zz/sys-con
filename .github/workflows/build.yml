@@ -28,7 +28,7 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
       - name: Configure ControllerLib standalone
-        run: cmake -S src/controllerlib -B build-controllerlib -G Ninja
+        run: cmake -S src/controllerlib -B build-controllerlib -G Ninja -DCONTROLLERLIB_WERROR=ON
 
       - name: Build ControllerLib standalone
         run: cmake --build build-controllerlib
