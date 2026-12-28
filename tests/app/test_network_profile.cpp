@@ -3,7 +3,7 @@
 
     test_network_controller.cpp covers ParseData in isolation, which only proves the packet
     reaches the *pin* space. What actually decides whether pressing A on the PC presses A on
-    the console is the [network] profile in src/app/config.ini: its pin numbers have to match
+    the console is the [network] profile in config.ini: its pin numbers have to match
     the identity mapping NetworkController writes, its ZL/ZR have to override [default]'s analog
     trigger bindings, and its deadzones have to be zeroed or the first 20% of every axis is
     silently discarded. None of that is visible from either file on its own.
@@ -32,7 +32,7 @@ using testing::Invoke;
 using testing::Return;
 
 #ifndef CONFIG_FULLPATH_PROJECT
-    #define CONFIG_FULLPATH_PROJECT "../../src/app/config.ini"
+    #define CONFIG_FULLPATH_PROJECT "../../config.ini"
 #endif
 
 namespace

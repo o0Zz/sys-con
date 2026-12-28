@@ -25,7 +25,7 @@ all: build
 	cp $(SOURCE_DIR)/app/build/sys-con.nsp $(OUT_DIR)/atmosphere/contents/$(TITLE_ID)/exefs.nsp
 	cp $(SOURCE_DIR)/companion/build/sys-con.nro $(OUT_DIR)/switch/sys-con.nro
 	cp $(SOURCE_DIR)/app/toolbox.json $(OUT_DIR)/atmosphere/contents/$(TITLE_ID)/toolbox.json
-	cp $(SOURCE_DIR)/app/config.ini $(OUT_DIR)/config/sys-con/config.ini
+	cp config.ini $(OUT_DIR)/config/sys-con/config.ini
 	cp $(SOURCE_DIR)/ultrahand/package.ini $(OUT_DIR)/switch/.packages/sys-con/package.ini
 	@echo [DONE] sys-con compiled successfully. All files have been placed in $(OUT_DIR)/
 

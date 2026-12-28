@@ -187,7 +187,7 @@ def _check_log_level(api):
         if e.status == 404:
             return _check("log_level", False,
                           "%s not found" % config.CONFIG_PATH,
-                          "copy src/app/config.ini to the console")
+                          "copy config.ini to the console")
         raise
 
     text = raw.decode("utf-8", "replace")

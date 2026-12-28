@@ -273,7 +273,7 @@ What is and is not covered:
 
 - **Covered:** most drivers' `ParseData` (not `GenericHIDController`, `Xbox360Controller` or
   `XboxController`, which have no tests), the normalization pipeline, deadzone/factor,
-  config parsing (against the *real shipped* `src/app/config.ini`), and the
+  config parsing (against the *real shipped* `config.ini`), and the
   INI line reader.
 - **Not covered:** `App` and its services (`UsbDiscovery`, `ControllerRegistry`, `PowerManager`, `NetworkPad`, `ControlService`) and all of
   `src/platform/` — they pull in libnx and are only compiled by the device build. Changes

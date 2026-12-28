@@ -53,7 +53,7 @@ sys-con is **USB only**. For Bluetooth controllers, use ndeadly's
 2. Extract it to the root of your SD card.
 3. Reboot the Switch, plug in your controller and play.
 
-Buttons not where you expect them? Follow the [configuration guide](doc/Configuration.md#configure-a-controller).
+Buttons not where you expect them? Follow the [configuration guide](doc/Configuration.md#configure-a-controller). Every option is documented in the default [`config.ini`](config.ini).
 
 ## Documentation
 

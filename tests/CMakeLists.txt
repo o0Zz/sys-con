@@ -59,7 +59,7 @@ target_link_libraries(SysConTests PRIVATE syscon::warnings)
 
 
 target_compile_definitions(SysConTests PRIVATE
-    CONFIG_FULLPATH_PROJECT="${CMAKE_CURRENT_SOURCE_DIR}/../src/app/config.ini"
+    CONFIG_FULLPATH_PROJECT="${CMAKE_CURRENT_SOURCE_DIR}/../config.ini"
 )
 
 # The library's private sources too: the adapter test drives Mt76, which is not public API.

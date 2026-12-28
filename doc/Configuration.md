@@ -1,6 +1,6 @@
 # Configuration
 
-sys-con comes with a configuration folder located in `/config/sys-con/`. It contains configuration for controllers (Button mappings, sticks configuration, triggers configuration, deadzones...).
+sys-con comes with a configuration folder located in `/config/sys-con/`. It contains configuration for controllers (Button mappings, sticks configuration, triggers configuration, deadzones...). The default file, with every option documented, is [`config.ini`](../config.ini) at the root of this repository.
 
 The configuration is loaded in the following way:
 - The `[global]` section is only loaded once, when the switch boots, so if you want to apply a setting, you have to reboot the switch.
