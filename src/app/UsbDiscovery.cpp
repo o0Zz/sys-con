@@ -4,7 +4,7 @@
 #include "HorizonResult.h"
 #include "Log.h"
 #include "SwitchUSBDevice.h"
-#include "SwitchUSBLock.h"
+#include "UsbHsLock.h"
 #include <algorithm>
 #include <cstring>
 
@@ -86,7 +86,7 @@ namespace syscon
 
         s32 QueryAcquiredInterfaces(UsbHsInterface *interfaces, size_t size)
         {
-            SwitchUSBLock usbLock;
+            UsbHsLock usb_lock;
             s32 count = 0;
             if (R_SUCCEEDED(usbHsQueryAcquiredInterfaces(interfaces, size, &count)))
                 return count;
@@ -95,7 +95,7 @@ namespace syscon
 
         s32 QueryAvailableInterfaces(UsbHsInterface *interfaces, size_t size, const UsbHsInterfaceFilter &filter)
         {
-            SwitchUSBLock usbLock;
+            UsbHsLock usb_lock;
             s32 count = 0;
             std::memset(interfaces, 0, size);
             if (R_SUCCEEDED(usbHsQueryAvailableInterfaces(&filter, interfaces, size, &count)))
@@ -132,7 +132,7 @@ namespace syscon
 
         for (size_t i = 0; i < m_event_count; i++)
         {
-            SwitchUSBLock usbLock;
+            UsbHsLock usb_lock;
             usbHsDestroyInterfaceAvailableEvent(&m_events[i], i);
         }
     }
@@ -182,7 +182,7 @@ namespace syscon
 
     void UsbDiscovery::AddEvent(const UsbHsInterfaceFilter &filter, const std::string &name)
     {
-        SwitchUSBLock usbLock;
+        UsbHsLock usb_lock;
 
         if (m_event_count >= MaxEvents)
         {
@@ -267,7 +267,7 @@ namespace syscon
                 connected at boot, starting one while another is probed broke the USB stack (an
                 Xbox 360 wired controller could not have its LED set).
             */
-            SwitchUSBLock usbLock;
+            UsbHsLock usb_lock;
 
             if (R_SUCCEEDED(rc) && static_cast<size_t>(idx) == m_event_count)
                 m_rejected_interface_ids.clear();

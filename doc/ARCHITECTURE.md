@@ -151,7 +151,7 @@ Shared state and its lock:
   (clear); at shutdown the registry's destructor clears it.
 - Every worker thread is a `syscon::Thread` (`src/platform/Thread.h`): it owns its stack and
   is stopped and joined by its destructor.
-- All USB access is serialised by `SwitchUSBLock`, a RAII wrapper over one process-wide
+- All USB access is serialised by `UsbHsLock`, a RAII guard over one process-wide
   `std::recursive_mutex`.
 - Polling threads run on **core 3**, which is the core Horizon reserves for input; this is
   deliberate and affects latency.
