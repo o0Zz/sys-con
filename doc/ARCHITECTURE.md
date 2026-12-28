@@ -188,9 +188,7 @@ is what lets the host test build feed it an in-memory file.
 
 ## The build
 
-One build, on libnx. `src/platform/ams/` holds the former libstratosphere implementation
-(`AmsRuntime`, `HidMitmService`/`Module`, `AMSFileManager`) as reference only: no Makefile
-compiles it.
+One build, on libnx.
 
 The program lives in `src/app/App.cpp` (device-build only; `src/app/CMakeLists.txt` does
 not list it, so `<switch.h>` never reaches the host tests). `RunSysmodule` reads the config

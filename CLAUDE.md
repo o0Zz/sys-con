@@ -44,8 +44,7 @@
 ## HID MITM (`mode=mitm`)
 
 - **One server, on libnx.** `src/platform/mitm/HidMitmServer.cpp`, a hand-written server;
-  log lines read `HidMitm: ...`. `src/platform/ams/` is the former libstratosphere server,
-  kept as reference only: nothing builds it.
+  log lines read `HidMitm: ...`.
 - **In the MITM server, never touch TLS between a syscall and the use of its message.** The
   logger writes the SD card, which is IPC and reuses the TLS command buffer; a single log line
   after `BuildCmifReply` once sent the applet an fs reply and wedged the whole console
@@ -62,7 +61,7 @@
   forwarders' `0x05…` range, #138).
   qlaunch, am, the applets and overlays talk to the real hid. A run proves nothing unless the
   log shows a client intercepted (`HidMitm: session accepted` / `CreateAppletResource hooked
-  for program`, or `HidMitmService creation for program id` at Debug). Targets: the companion
+  for program`, or `HidMitm ShouldMitm: 0x... ? (yes)` at Debug). Targets: the companion
   NRO (`/switch/sys-con.nro` under hbmenu via the Album, shows buttons, six-axis, and
   vibration "Permitted"/echo) and any game.
 - **Data plane:** the pad is a plain hiddbg device carrying the whole state, Home and Capture

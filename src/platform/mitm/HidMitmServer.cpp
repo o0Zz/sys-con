@@ -19,8 +19,7 @@
  * session and only loses the MITM on it, which is a hole but never a protocol mismatch.
  *
  * Reference: libstratosphere sf_hipc_server_session_manager.cpp (ForwardRequest /
- * PreProcessCommandBufferForMitm), sf_hipc_mitm_query_api.cpp (ShouldMitm), and the former
- * libstratosphere implementation kept unbuilt in src/platform/ams/HidMitmService.cpp.
+ * PreProcessCommandBufferForMitm) and sf_hipc_mitm_query_api.cpp (ShouldMitm).
  */
 #include "HidMitmServer.h"
 #include "sm_mitm.h"
