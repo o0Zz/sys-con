@@ -111,54 +111,54 @@ unset(_controllerlib_hdi_default)
 # not re-run CMake when a file is added, so a new driver silently fails to build until
 # someone reconfigures by hand.
 set(SRC_FILES
-    HidKeyboardMouse.cpp
-    Status.cpp
-    drivers/BaseController.cpp
-    drivers/Dualshock3Controller.cpp
-    drivers/GenericHIDController.cpp
-    drivers/Mt76.cpp
-    drivers/NetworkController.cpp
-    drivers/SInputController.cpp
-    drivers/SteamController2026.cpp
-    drivers/SwitchController.cpp
-    drivers/WiiController.cpp
-    drivers/Xbox360Controller.cpp
-    drivers/Xbox360WirelessController.cpp
-    drivers/XboxController.cpp
-    drivers/XboxOneController.cpp
-    drivers/XboxWirelessAdapter.cpp
+    src/HidKeyboardMouse.cpp
+    src/Status.cpp
+    src/drivers/BaseController.cpp
+    src/drivers/Dualshock3Controller.cpp
+    src/drivers/GenericHIDController.cpp
+    src/drivers/Mt76.cpp
+    src/drivers/NetworkController.cpp
+    src/drivers/SInputController.cpp
+    src/drivers/SteamController2026.cpp
+    src/drivers/SwitchController.cpp
+    src/drivers/WiiController.cpp
+    src/drivers/Xbox360Controller.cpp
+    src/drivers/Xbox360WirelessController.cpp
+    src/drivers/XboxController.cpp
+    src/drivers/XboxOneController.cpp
+    src/drivers/XboxWirelessAdapter.cpp
 )
 
 # Listed only so they show up in IDE project trees.
 set(HEADER_FILES
-    AnalogAxis.h
-    HidKeyboardMouse.h
-    EnumArray.h
-    GamepadButton.h
-    PinId.h
-    Status.h
-    ControllerConfig.h
-    ControllerTypes.h
-    Controllers.h
-    IController.h
-    ILogger.h
-    IUSBDevice.h
-    IUSBEndpoint.h
-    IUSBInterface.h
-    drivers/BaseController.h
-    drivers/Dualshock3Controller.h
-    drivers/GenericHIDController.h
-    drivers/Mt76.h
-    drivers/NetworkController.h
-    drivers/SInputController.h
-    drivers/SteamController2026.h
-    drivers/SwitchController.h
-    drivers/WiiController.h
-    drivers/Xbox360Controller.h
-    drivers/Xbox360WirelessController.h
-    drivers/XboxController.h
-    drivers/XboxOneController.h
-    drivers/XboxWirelessAdapter.h
+    include/controllerlib/AnalogAxis.h
+    include/controllerlib/ControllerConfig.h
+    include/controllerlib/ControllerTypes.h
+    include/controllerlib/Controllers.h
+    include/controllerlib/EnumArray.h
+    include/controllerlib/GamepadButton.h
+    include/controllerlib/HidKeyboardMouse.h
+    include/controllerlib/IController.h
+    include/controllerlib/ILogger.h
+    include/controllerlib/IUSBDevice.h
+    include/controllerlib/IUSBEndpoint.h
+    include/controllerlib/IUSBInterface.h
+    include/controllerlib/PinId.h
+    include/controllerlib/Status.h
+    include/controllerlib/drivers/BaseController.h
+    include/controllerlib/drivers/Dualshock3Controller.h
+    include/controllerlib/drivers/GenericHIDController.h
+    include/controllerlib/drivers/NetworkController.h
+    include/controllerlib/drivers/SInputController.h
+    include/controllerlib/drivers/SteamController2026.h
+    include/controllerlib/drivers/SwitchController.h
+    include/controllerlib/drivers/WiiController.h
+    include/controllerlib/drivers/Xbox360Controller.h
+    include/controllerlib/drivers/Xbox360WirelessController.h
+    include/controllerlib/drivers/XboxController.h
+    include/controllerlib/drivers/XboxOneController.h
+    include/controllerlib/drivers/XboxWirelessAdapter.h
+    src/drivers/Mt76.h
 )
 
 add_library(ControllerLib ${SRC_FILES} ${HEADER_FILES})
@@ -175,7 +175,9 @@ set_target_properties(ControllerLib PROPERTIES
 # and includes HIDJoystick.h, so the include path has to reach consumers.
 target_link_libraries(ControllerLib PUBLIC HIDDataInterpreterLib)
 
-target_include_directories(ControllerLib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_include_directories(ControllerLib
+    PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include/controllerlib ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
 
 # Warnings are PRIVATE and owned by this library: a host that embeds it keeps its own
 # warning policy rather than inheriting this one, and this one applies whether the library
