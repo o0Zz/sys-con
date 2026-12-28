@@ -93,7 +93,12 @@ TEST(Configuration, test_load_config_with_profile_wii)
 
     EXPECT_EQ(settings.driver, "wii");
     EXPECT_EQ(settings.profile, "wii");
-    EXPECT_EQ(config.buttons_pin[GamepadButton::ZL][0], 0);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::L][0], 0);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::R][0], 10);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::ZL][0], 12);
+    EXPECT_EQ(config.buttons_analog[GamepadButton::ZL].bind, AnalogAxis::Z);
+    EXPECT_EQ(config.buttons_pin[GamepadButton::ZR][0], 11);
+    EXPECT_EQ(config.buttons_analog[GamepadButton::ZR].bind, AnalogAxis::Rz);
 }
 
 TEST(Configuration, test_load_config_with_profile_sinput)
