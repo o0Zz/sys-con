@@ -34,6 +34,12 @@ namespace syscon
             return result;
         }
 
+        bool EqualsIgnoreCase(std::string_view a, std::string_view b)
+        {
+            return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y)
+                                                      { return tolower(static_cast<unsigned char>(x)) == tolower(static_cast<unsigned char>(y)); });
+        }
+
         // One section of config.ini, and the config its lines are parsed into.
         struct IniSection
         {
@@ -344,13 +350,11 @@ namespace syscon
         int ParseGlobalConfigLine(void *data, const char *section_name, const char *name, const char *value)
         {
             IniSection *section = static_cast<IniSection *>(data);
-            std::string sectionStr = ToLower(section_name);
-            std::string nameStr = ToLower(name);
-
-            if (section->name != sectionStr)
-                return 1; // Not the section we are looking for (return success to continue parsing)
+            if (!EqualsIgnoreCase(section->name, section_name))
+                return 1;
 
             section->found = true;
+            const std::string nameStr = ToLower(name);
 
             long number = 0;
             if (nameStr == "polling_timeout_ms")
@@ -426,7 +430,7 @@ namespace syscon
         int ParsePresetLine(void *data, const char *section_name, const char *name, const char *value)
         {
             IniSection *section = static_cast<IniSection *>(data);
-            if (section->name == ToLower(section_name) && ToLower(name) == "preset")
+            if (EqualsIgnoreCase(section->name, section_name) && EqualsIgnoreCase(name, "preset"))
                 section->global->preset = ParsePreset(value);
             return 1;
         }
@@ -434,13 +438,11 @@ namespace syscon
         int ParseControllerConfigLine(void *data, const char *section_name, const char *name, const char *value)
         {
             IniSection *section = static_cast<IniSection *>(data);
-            std::string sectionStr = ToLower(section_name);
-            std::string nameStr = ToLower(name);
-
-            if (section->name != sectionStr)
-                return 1; // Not the section we are looking for (return success to continue parsing)
+            if (!EqualsIgnoreCase(section->name, section_name))
+                return 1;
 
             section->found = true;
+            const std::string nameStr = ToLower(name);
             ControllerSettings &settings = *section->controller;
             ControllerConfig &config = settings.controller;
 
@@ -503,20 +505,69 @@ namespace syscon
             return 1; // Success
         }
 
-        /*
-            inih parses the whole string and returns the number of the first bad line. That line
-            is skipped and everything else applies, so a typo does not take every [vid-pid]
-            section and profile down with it; only a negative result (no memory) is fatal.
-        */
-        int ParseLayer(const std::string &contents, ini_handler handler, IniSection *data)
+        // inih's line reader over an IFile, a chunk at a time: the file is never in memory whole.
+        class IniFileReader
         {
-            int rc = ini_parse_string(contents.c_str(), handler, data);
-            if (rc > 0)
+        public:
+            explicit IniFileReader(IFile &file) : m_file(file) {}
+
+            static char *ReadLine(char *line, int size, void *stream)
             {
-                LogError("Syntax error in config.ini at line %d - the line is ignored", rc);
-                rc = 0;
+                return static_cast<IniFileReader *>(stream)->Next(line, size);
             }
-            return rc;
+
+        private:
+            char *Next(char *line, int size)
+            {
+                int length = 0;
+                while (length < size - 1)
+                {
+                    if (m_pos == m_end)
+                    {
+                        m_end = m_file.Read(m_chunk, sizeof(m_chunk));
+                        m_pos = 0;
+                        if (m_end == 0)
+                            break;
+                    }
+
+                    const char ch = m_chunk[m_pos++];
+                    line[length++] = ch;
+                    if (ch == '\n')
+                        break;
+                }
+
+                if (length == 0)
+                    return nullptr;
+
+                line[length] = '\0';
+                return line;
+            }
+
+            IFile &m_file;
+            char m_chunk[512];
+            size_t m_pos = 0;
+            size_t m_end = 0;
+        };
+
+        /*
+            One pass over the file per layer. inih returns the number of the first bad line; that
+            line is skipped and everything else applies, so a typo does not take every [vid-pid]
+            section and profile down with it.
+        */
+        bool ParseLayer(IFileManager &files, const std::string &path, ini_handler handler, IniSection *data)
+        {
+            std::unique_ptr<IFile> file = files.Open(path, OpenMode::Read);
+            if (!file)
+            {
+                LogError("Unable to open configuration file: '%s' !", path.c_str());
+                return false;
+            }
+
+            IniFileReader reader(*file);
+            const int rc = ini_parse_stream(IniFileReader::ReadLine, &reader, handler, data);
+            if (rc > 0)
+                LogError("Syntax error in config.ini at line %d - the line is ignored", rc);
+            return rc >= 0;
         }
     } // namespace
 
@@ -683,38 +734,14 @@ namespace syscon
     {
     }
 
-    // The whole file is parsed from memory: LoadController re-parses it once per override
-    // layer, and inih's own reader handles the line edge cases.
-    bool ConfigFile::Read(std::string *contents) const
-    {
-        std::unique_ptr<IFile> file = m_files.Open(m_path, OpenMode::Read);
-        if (!file)
-        {
-            LogError("Unable to open configuration file: '%s' !", m_path.c_str());
-            return false;
-        }
-
-        contents->resize(m_files.FileSize(m_path));
-        contents->resize(file->Read(contents->data(), contents->size()));
-        return true;
-    }
-
     std::optional<GlobalConfig> ConfigFile::LoadGlobal() const
     {
         LogDebug("Loading global config: '%s' ...", m_path.c_str());
 
-        std::string contents;
-        if (!Read(&contents))
-            return std::nullopt;
-
         GlobalConfig config;
         IniSection section("global", &config);
-        const int rc = ParseLayer(contents, ParseGlobalConfigLine, &section);
-        if (rc)
-        {
-            LogError("Failed to load global config: '%s' (Error: 0x%08X) !", m_path.c_str(), rc);
+        if (!ParseLayer(m_files, m_path, ParseGlobalConfigLine, &section))
             return std::nullopt;
-        }
 
         return config;
     }
@@ -765,16 +792,12 @@ namespace syscon
         IniSection defaults("default", settings);
         IniSection controller(id.ToString(), settings);
 
-        std::string contents;
-        if (!Read(&contents))
-            return false;
-
         LogDebug("Loading controller config: '%s' [default] ...", m_path.c_str());
-        if (ParseLayer(contents, ParseControllerConfigLine, &defaults))
+        if (!ParseLayer(m_files, m_path, ParseControllerConfigLine, &defaults))
             return false;
 
         LogDebug("Loading controller config: '%s' [%s] ...", m_path.c_str(), id.ToString().c_str());
-        if (ParseLayer(contents, ParseControllerConfigLine, &controller))
+        if (!ParseLayer(m_files, m_path, ParseControllerConfigLine, &controller))
             return false;
 
         if (!controller.found && auto_add)
@@ -784,10 +807,7 @@ namespace syscon
                 return false;
 
             LogDebug("Reloading controller config: '%s' [%s] ...", m_path.c_str(), id.ToString().c_str());
-            if (!Read(&contents))
-                return false;
-
-            if (ParseLayer(contents, ParseControllerConfigLine, &controller))
+            if (!ParseLayer(m_files, m_path, ParseControllerConfigLine, &controller))
                 return false;
         }
 
@@ -795,28 +815,28 @@ namespace syscon
         {
             LogDebug("Loading controller config: '%s' (Profile: [%s]) ... ", m_path.c_str(), settings->profile.c_str());
             IniSection profile(settings->profile, settings);
-            if (ParseLayer(contents, ParseControllerConfigLine, &profile))
+            if (!ParseLayer(m_files, m_path, ParseControllerConfigLine, &profile))
                 return false;
 
             if (!profile.found)
                 LogError("Profile [%s] of [%04x-%04x] is not in config.ini - only [default] and [%04x-%04x] apply", settings->profile.c_str(), vendor_id, product_id, vendor_id, product_id);
 
             // [VID-PID] again, so it overrides its profile: [default] < [profile] < [VID-PID].
-            if (ParseLayer(contents, ParseControllerConfigLine, &controller))
+            if (!ParseLayer(m_files, m_path, ParseControllerConfigLine, &controller))
                 return false;
         }
 
         // [global] preset= goes over everything, so one switch changes every controller.
         GlobalConfig global;
         IniSection globalSection("global", &global);
-        if (ParseLayer(contents, ParsePresetLine, &globalSection))
+        if (!ParseLayer(m_files, m_path, ParsePresetLine, &globalSection))
             return false;
 
         if (!global.preset.empty())
         {
             LogDebug("Loading controller config: '%s' (Preset: [%s]) ... ", m_path.c_str(), global.preset.c_str());
             IniSection preset(global.preset, settings);
-            if (ParseLayer(contents, ParseControllerConfigLine, &preset))
+            if (!ParseLayer(m_files, m_path, ParseControllerConfigLine, &preset))
                 return false;
 
             if (!preset.found)

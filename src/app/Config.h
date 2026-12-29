@@ -90,7 +90,7 @@ namespace syscon
     // Parses a vibration= value; the format is documented in config.ini.
     bool ParseRumbleTemplate(const char *value, controllerlib::ControllerRumbleConfig *rumble);
 
-    // config.ini: read in full on every load, so an edit applies without a restart.
+    // config.ini: read again on every load, so an edit applies without a restart.
     class ConfigFile
     {
     public:
@@ -110,7 +110,6 @@ namespace syscon
         std::string FindDriver(uint16_t vendor_id, uint16_t product_id) const;
 
     private:
-        bool Read(std::string *contents) const;
         bool AppendController(const VidPid &id, const std::string &profile) const;
         bool LoadLayers(ControllerSettings *settings, uint16_t vendor_id, uint16_t product_id, bool auto_add, const std::string &default_profile) const;
 
