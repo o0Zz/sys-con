@@ -376,7 +376,8 @@ namespace syscon
         if (read_rc != Status::Success)
             return read_rc;
 
-        auto startTimer = std::chrono::steady_clock::now();
+        const bool perf = IsLogEnabled(LogLevel::Perf);
+        const u64 start_tick = perf ? armGetSystemTick() : 0;
 
         for (const auto &entry : NpadButtons)
         {
@@ -413,15 +414,13 @@ namespace syscon
             m_inputs[input_idx].reattach = false;
         }
 
-        // We get the button inputs from the input packet and update the state of our controller
-        LogDebug("GamepadHandler[%04x-%04x] Updating controller state on idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
         if (IsJoyCon(m_inputs[input_idx].attach_type))
             state = ToSidewaysJoyCon(state, m_inputs[input_idx].attach_type);
 
         Result res = UpdateControllerState(state, input_idx);
 
-        s64 execution_time_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - startTimer).count();
-        LogPerf("GamepadHandler[%04x-%04x] UpdateInput took: %d us for idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), static_cast<int>(execution_time_us), input_idx);
+        if (perf)
+            LogPerf("GamepadHandler[%04x-%04x] UpdateInput took: %d us for idx: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), static_cast<int>(armTicksToNs(armGetSystemTick() - start_tick) / 1000), input_idx);
 
         /*
             UpdateControllerState talks to hiddbg/HID and so returns a Horizon Result, but this
@@ -599,6 +598,7 @@ namespace syscon
             hdls_state.analog_stick_l = state.analog_stick_l;
             hdls_state.analog_stick_r = state.analog_stick_r;
 
+            LogTrace("GamepadHandler[%04x-%04x] State of input %d: Buttons: 0x%016llX L: %d,%d R: %d,%d", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, static_cast<unsigned long long>(state.buttons), state.analog_stick_l.x, state.analog_stick_l.y, state.analog_stick_r.x, state.analog_stick_r.y);
             Result rc = hiddbgSetHdlsState(m_hdls_handles[input_idx], &hdls_state);
             if (R_FAILED(rc))
             {

@@ -243,22 +243,25 @@ namespace controllerlib
         uint8_t input_bytes[ControllerInputBufferSize];
         size_t size = std::min(sizeof(input_bytes), GetMaxInputBufferSize());
 
-        auto read_start = std::chrono::high_resolution_clock::now();
+        const bool perf = m_logger->IsEnabled(LogLevel::Perf);
+        using Clock = std::chrono::steady_clock;
+
+        const Clock::time_point read_start = perf ? Clock::now() : Clock::time_point{};
         Status result = ReadNextBuffer(input_bytes, &size, input_idx, timeout_us);
         if (result != Status::Success)
             return result;
 
-        auto parse_start = std::chrono::high_resolution_clock::now();
+        const Clock::time_point parse_start = perf ? Clock::now() : Clock::time_point{};
         result = ParseData(input_bytes, size, &rawData, input_idx);
         if (result != Status::Success)
             return result;
 
-        auto map_start = std::chrono::high_resolution_clock::now();
+        const Clock::time_point map_start = perf ? Clock::now() : Clock::time_point{};
         MapRawInputToNormalized(rawData, normalData);
 
-        auto end = std::chrono::high_resolution_clock::now();
-        if (m_logger->IsEnabled(LogLevel::Perf))
+        if (perf)
         {
+            const Clock::time_point end = Clock::now();
             m_logger->Log(LogLevel::Perf, "Controller[%04x-%04x] Reading: %dus, Parsing: %dus, Mapping: %dus",
                           m_device->GetVendor(),
                           m_device->GetProduct(),
