@@ -1,8 +1,3 @@
-/*
- * Runtime overhead: the libnx application hooks and the entry point. The program lives in
- * src/app/App.cpp; this file only brings up the system services, then hands control to
- * syscon::RunSysmodule().
- */
 #include <switch.h>
 #include "App.h"
 #include "HorizonResult.h"

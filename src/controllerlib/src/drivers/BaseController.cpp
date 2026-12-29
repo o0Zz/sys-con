@@ -114,11 +114,7 @@ namespace controllerlib
     {
         m_device->Close();
 
-        /*
-            m_in_pipes/m_out_pipes/m_interfaces are non-owning pointers into the device we just
-            closed. Drop them so a later ReadInput()/SetRumble() can't dereference endpoints
-            that no longer exist; both now see empty pipe lists and fail cleanly instead.
-        */
+        // Non-owning pointers into the device just closed.
         m_in_pipes.clear();
         m_out_pipes.clear();
         m_interfaces.clear();

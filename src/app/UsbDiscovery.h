@@ -87,10 +87,9 @@ namespace syscon
         // The usb events, then m_rescan_event, then the arrival thread's stop event.
         Waiter m_waiters[MaxEvents + 2] = {};
 
-        // Kept off the threads' stacks.
+        // Kept off the threads' stacks. Both belong to the arrival thread.
         UsbHsInterface m_selected[MaxInterfaces] = {};
         UsbHsInterface m_found[MaxInterfaces] = {};
-        UsbHsInterface m_present[MaxInterfaces] = {};
 
         Thread m_arrival_thread;
         Thread m_removal_thread;

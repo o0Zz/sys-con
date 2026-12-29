@@ -373,11 +373,21 @@ namespace syscon
             return;
 
         const UsbHsInterfaceFilter any{.Flags = UsbHsInterfaceFilterFlags_bcdDevice_Min, .bcdDevice_Min = 0x0000};
-        const s32 count = QueryAvailableInterfaces(m_present, sizeof(m_present), any);
+        const s32 count = QueryAvailableInterfaces(m_found, sizeof(m_found), any);
 
-        std::erase_if(m_rejected_interface_ids, [this, count](s32 id)
-                      { return std::none_of(m_present, m_present + count, [id](const UsbHsInterface &interface)
-                                            { return interface.inf.ID == id; }); });
+        size_t kept = 0;
+        for (const s32 id : m_rejected_interface_ids)
+        {
+            for (s32 i = 0; i < count; i++)
+            {
+                if (m_found[i].inf.ID == id)
+                {
+                    m_rejected_interface_ids[kept++] = id;
+                    break;
+                }
+            }
+        }
+        m_rejected_interface_ids.resize(kept);
     }
 
     /*

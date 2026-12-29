@@ -29,9 +29,9 @@ namespace controllerlib
         virtual Status Open() = 0;
         virtual void Close() = 0;
 
-        virtual std::vector<std::unique_ptr<IUSBInterface>> &GetInterfaces() { return m_interfaces; }
+        std::vector<std::unique_ptr<IUSBInterface>> &GetInterfaces() { return m_interfaces; }
 
-        virtual uint16_t GetVendor() { return m_vendor_id; }
-        virtual uint16_t GetProduct() { return m_product_id; }
+        uint16_t GetVendor() const { return m_vendor_id; }
+        uint16_t GetProduct() const { return m_product_id; }
     };
 } // namespace controllerlib
