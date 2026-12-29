@@ -4,8 +4,9 @@ namespace syscon
 {
     namespace
     {
-        // File-scope: too large for the stack of whoever owns the session.
-        alignas(0x1000) u8 g_work_buffer[0x8000];
+        // Transfer memory, so page-aligned and page-sized; one page is what libnx allocated itself
+        // before hiddbgAttachHdlsWorkBuffer took a caller's buffer.
+        alignas(0x1000) u8 g_work_buffer[0x1000];
     } // namespace
 
     HdlsSession::~HdlsSession()
