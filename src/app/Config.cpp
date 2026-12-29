@@ -357,12 +357,7 @@ namespace syscon
             const std::string nameStr = ToLower(name);
 
             long number = 0;
-            if (nameStr == "polling_timeout_ms")
-            {
-                if (ParseIntInRange(name, value, 1, 1000, &number))
-                    section->global->polling_timeout_ms = static_cast<uint16_t>(number);
-            }
-            else if (nameStr == "polling_thread_priority")
+            if (nameStr == "polling_thread_priority")
             {
                 // The range the NPDM allows (sys-con.json); anything else fails every threadCreate.
                 if (ParseIntInRange(name, value, 24, 63, &number))

@@ -207,11 +207,10 @@ namespace syscon
         }
     }
 
-    GamepadHandler::GamepadHandler(std::unique_ptr<IController> &&controller, const PadStyle &style, bool mitm, int32_t polling_timeout_ms, int8_t thread_priority)
+    GamepadHandler::GamepadHandler(std::unique_ptr<IController> &&controller, const PadStyle &style, bool mitm, int8_t thread_priority)
         : m_controller(std::move(controller)),
           m_style(style),
           m_mitm(mitm),
-          m_polling_timeout_ms(polling_timeout_ms),
           m_thread(0x2000, thread_priority, InputCore)
     {
     }
@@ -271,7 +270,7 @@ namespace syscon
          wireless: 4). UpdateOutput only runs between reads, so on a pad at rest the timeout is also how
          late a rumble change is applied.
         */
-        uint32_t polling_timeout_us = (m_polling_timeout_ms * 1000) / m_controller->GetDevice()->GetInterfaces().size();
+        const uint32_t polling_timeout_us = InputPollTimeoutUs / m_controller->GetDevice()->GetInterfaces().size();
 
         do
         {

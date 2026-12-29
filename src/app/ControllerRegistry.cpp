@@ -36,10 +36,9 @@ namespace syscon
         Clear();
     }
 
-    void ControllerRegistry::SetPolling(int32_t timeout_ms, int8_t thread_priority)
+    void ControllerRegistry::SetThreadPriority(int8_t thread_priority)
     {
-        m_polling_timeout_ms = timeout_ms;
-        m_polling_thread_priority = thread_priority;
+        m_thread_priority = thread_priority;
     }
 
     bool ControllerRegistry::IsFull() const
@@ -69,7 +68,7 @@ namespace syscon
 
     Result ControllerRegistry::AddGamepad(std::unique_ptr<IController> &&controller, const PadStyle &style, bool removable)
     {
-        auto handler = std::make_unique<GamepadHandler>(std::move(controller), style, m_mode == VirtualPadMode::Mitm, m_polling_timeout_ms, m_polling_thread_priority);
+        auto handler = std::make_unique<GamepadHandler>(std::move(controller), style, m_mode == VirtualPadMode::Mitm, m_thread_priority);
 
         handler->SetRemovable(removable);
         return Add(std::move(handler));
@@ -77,12 +76,12 @@ namespace syscon
 
     Result ControllerRegistry::AddKeyboard(std::unique_ptr<IUSBDevice> &&device)
     {
-        return Add(std::make_unique<KeyboardHandler>(std::move(device), m_polling_timeout_ms, m_polling_thread_priority));
+        return Add(std::make_unique<KeyboardHandler>(std::move(device), m_thread_priority));
     }
 
     Result ControllerRegistry::AddMouse(std::unique_ptr<IUSBDevice> &&device)
     {
-        return Add(std::make_unique<MouseHandler>(std::move(device), m_polling_timeout_ms, m_polling_thread_priority));
+        return Add(std::make_unique<MouseHandler>(std::move(device), m_thread_priority));
     }
 
     void ControllerRegistry::RemoveUnplugged(const std::vector<s32> &plugged_interface_ids)

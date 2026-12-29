@@ -28,7 +28,7 @@ namespace syscon
         ControllerRegistry &operator=(const ControllerRegistry &) = delete;
 
         // For the handlers created from now on.
-        void SetPolling(int32_t timeout_ms, int8_t thread_priority);
+        void SetThreadPriority(int8_t thread_priority);
 
         bool IsFull() const;
 
@@ -49,8 +49,7 @@ namespace syscon
         Result Add(std::unique_ptr<DeviceHandler> &&handler);
 
         const VirtualPadMode m_mode;
-        std::atomic<int32_t> m_polling_timeout_ms{0};
-        std::atomic<int8_t> m_polling_thread_priority{0};
+        std::atomic<int8_t> m_thread_priority{0};
 
         mutable std::mutex m_mutex;
         std::vector<std::unique_ptr<DeviceHandler>> m_handlers;

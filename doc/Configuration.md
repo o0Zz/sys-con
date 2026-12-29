@@ -39,7 +39,7 @@ Reboot the Nintendo Switch.
 ## Live control with Ultrahand
 The release ships an [Ultrahand](https://github.com/ppkantorski/Ultrahand-Overlay) package (`/switch/.packages/sys-con/`). It needs Ultrahand 2.4.5 or later: older versions show the items but only Mode and Restart console do anything.
 
-- **Reload config**: reads `log_level`, `polling_*` and `preset` again, and applies every controller's button mapping again without disconnecting it. `controller_type` and colors apply on the next connection.
+- **Reload config**: reads `log_level`, `polling_thread_priority` and `preset` again, and applies every controller's button mapping again without disconnecting it. `controller_type` and colors apply on the next connection.
 - **Preset**: switches the mapping preset live: `none` or `racing` (see [Mapping presets](#mapping-presets)).
 - **Reconnect controllers**: drops and re-detects every controller.
 - **Debug log**: switches `log_level` between Debug and Info, live.

@@ -6,6 +6,14 @@ namespace syscon
 {
     class GamepadHandler;
 
+    /*
+        How long an input thread waits for a report before looping. Input is read as soon as it
+        arrives whatever this is; the timeout only bounds how late what runs between reads
+        happens on a pad at rest: rumble, a report on another interface of the same device, a
+        stopped mouse's motion being cleared.
+    */
+    constexpr uint32_t InputPollTimeoutUs = 10000;
+
     // One plugged device as ControllerRegistry keeps it: a gamepad (GamepadHandler)
     // or a keyboard or mouse (KeyboardMouseHandler).
     class DeviceHandler

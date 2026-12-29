@@ -132,10 +132,9 @@ TEST(ConfigRules, test_out_of_range_analog_values_are_refused)
 TEST(ConfigRules, test_out_of_range_global_values_keep_their_default)
 {
     syscon::GlobalConfig config = LoadGlobal(
-        "[global]\npolling_timeout_ms=0\npolling_thread_priority=99\ndiscovery_mode=5\nnetwork_controller_port=70000\n");
+        "[global]\npolling_thread_priority=99\ndiscovery_mode=5\nnetwork_controller_port=70000\n");
 
     const syscon::GlobalConfig defaults;
-    EXPECT_EQ(config.polling_timeout_ms, defaults.polling_timeout_ms);
     EXPECT_EQ(config.polling_thread_priority, defaults.polling_thread_priority);
     EXPECT_EQ(config.discovery_mode, defaults.discovery_mode);
     EXPECT_EQ(config.network_controller_port, defaults.network_controller_port);
@@ -144,9 +143,8 @@ TEST(ConfigRules, test_out_of_range_global_values_keep_their_default)
 TEST(ConfigRules, test_in_range_global_values_are_taken)
 {
     syscon::GlobalConfig config = LoadGlobal(
-        "[global]\npolling_timeout_ms=4\npolling_thread_priority=30\ndiscovery_mode=2\n");
+        "[global]\npolling_thread_priority=30\ndiscovery_mode=2\n");
 
-    EXPECT_EQ(config.polling_timeout_ms, 4);
     EXPECT_EQ(config.polling_thread_priority, 30);
     EXPECT_EQ(config.discovery_mode, syscon::DiscoveryMode::VidPid);
 }

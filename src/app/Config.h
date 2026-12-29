@@ -58,7 +58,6 @@ namespace syscon
 
     struct GlobalConfig
     {
-        uint16_t polling_timeout_ms{10};
         int8_t polling_thread_priority{41};
         controllerlib::LogLevel log_level{controllerlib::LogLevel::Info};
         DiscoveryMode discovery_mode{DiscoveryMode::HidAndXbox};

@@ -28,7 +28,7 @@ namespace syscon
     {
     public:
         // thread_priority (0x00~0x3F); 0x2C is the usual priority of the main thread, 0x3B is a special priority on cores 0..2 that enables preemptive multithreading (0x3F on core 3).
-        GamepadHandler(std::unique_ptr<controllerlib::IController> &&controller, const PadStyle &style, bool mitm, int32_t polling_timeout_ms, int8_t thread_priority);
+        GamepadHandler(std::unique_ptr<controllerlib::IController> &&controller, const PadStyle &style, bool mitm, int8_t thread_priority);
         ~GamepadHandler() override;
 
         Result Start() override;
@@ -67,7 +67,6 @@ namespace syscon
         std::unique_ptr<controllerlib::IController> m_controller;
         const PadStyle m_style;
         const bool m_mitm;
-        int32_t m_polling_timeout_ms;
         Thread m_thread;
 
         HiddbgHdlsHandle m_hdls_handles[controllerlib::MaxControllerInputs]{};

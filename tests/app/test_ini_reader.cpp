@@ -28,18 +28,18 @@ namespace
 
 TEST(IniReader, test_reads_ordinary_file)
 {
-    syscon::GlobalConfig config = LoadFrom("[global]\npolling_timeout_ms=42\n");
+    syscon::GlobalConfig config = LoadFrom("[global]\npolling_thread_priority=42\n");
 
-    EXPECT_EQ(config.polling_timeout_ms, 42);
+    EXPECT_EQ(config.polling_thread_priority, 42);
 }
 
 TEST(IniReader, test_last_line_without_trailing_newline_is_not_dropped)
 {
     // No '\n' after the final key. The old reader consumed it and then returned nullptr,
     // so the value never reached the handler.
-    syscon::GlobalConfig config = LoadFrom("[global]\npolling_timeout_ms=42");
+    syscon::GlobalConfig config = LoadFrom("[global]\npolling_thread_priority=42");
 
-    EXPECT_EQ(config.polling_timeout_ms, 42);
+    EXPECT_EQ(config.polling_thread_priority, 42);
 }
 
 TEST(IniReader, test_overlong_line_does_not_discard_rest_of_file)
@@ -51,16 +51,16 @@ TEST(IniReader, test_overlong_line_does_not_discard_rest_of_file)
         halves comments and lets parsing continue.
     */
     const std::string overlong(INI_MAX_LINE * 2, ';');
-    syscon::GlobalConfig config = LoadFrom("[global]\n" + overlong + "\npolling_timeout_ms=42\n");
+    syscon::GlobalConfig config = LoadFrom("[global]\n" + overlong + "\npolling_thread_priority=42\n");
 
-    EXPECT_EQ(config.polling_timeout_ms, 42);
+    EXPECT_EQ(config.polling_thread_priority, 42);
 }
 
 TEST(IniReader, test_blank_and_crlf_lines_are_tolerated)
 {
-    syscon::GlobalConfig config = LoadFrom("[global]\r\n\r\npolling_timeout_ms=42\r\n\r\n");
+    syscon::GlobalConfig config = LoadFrom("[global]\r\n\r\npolling_thread_priority=42\r\n\r\n");
 
-    EXPECT_EQ(config.polling_timeout_ms, 42);
+    EXPECT_EQ(config.polling_thread_priority, 42);
 }
 
 TEST(IniReader, test_empty_file_yields_defaults)
@@ -68,5 +68,5 @@ TEST(IniReader, test_empty_file_yields_defaults)
     syscon::GlobalConfig defaults;
     syscon::GlobalConfig config = LoadFrom("");
 
-    EXPECT_EQ(config.polling_timeout_ms, defaults.polling_timeout_ms);
+    EXPECT_EQ(config.polling_thread_priority, defaults.polling_thread_priority);
 }

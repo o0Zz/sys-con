@@ -58,9 +58,8 @@ namespace syscon
         };
     } // namespace
 
-    KeyboardMouseHandler::KeyboardMouseHandler(std::unique_ptr<IUSBDevice> &&device, int32_t polling_timeout_ms, int8_t thread_priority)
+    KeyboardMouseHandler::KeyboardMouseHandler(std::unique_ptr<IUSBDevice> &&device, int8_t thread_priority)
         : m_device(std::move(device)),
-          m_polling_timeout_ms(polling_timeout_ms),
           m_thread(0x2000, thread_priority, 3 /* On CPU 3 responsible for input */)
     {
     }
@@ -137,7 +136,7 @@ namespace syscon
         while (!m_thread.IsStopRequested())
         {
             size_t size = sizeof(report);
-            Status status = m_endpoint->Read(report, &size, m_polling_timeout_ms * 1000);
+            Status status = m_endpoint->Read(report, &size, InputPollTimeoutUs);
 
             if (status == Status::Success)
                 OnReport(report, size);
@@ -199,8 +198,8 @@ namespace syscon
             hiddbgUnsetKeyboardAutoPilotState();
     }
 
-    MouseHandler::MouseHandler(std::unique_ptr<IUSBDevice> &&device, int32_t polling_timeout_ms, int8_t thread_priority)
-        : KeyboardMouseHandler(std::move(device), polling_timeout_ms, thread_priority)
+    MouseHandler::MouseHandler(std::unique_ptr<IUSBDevice> &&device, int8_t thread_priority)
+        : KeyboardMouseHandler(std::move(device), thread_priority)
     {
         m_state.x = ScreenWidth / 2;
         m_state.y = ScreenHeight / 2;

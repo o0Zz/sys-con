@@ -54,8 +54,7 @@ namespace syscon
     {
         LogDebug("Initializing controllers ...");
 
-        LogDebug("Polling timeout: %d ms", m_config.polling_timeout_ms);
-        m_controllers.SetPolling(m_config.polling_timeout_ms, m_config.polling_thread_priority);
+        m_controllers.SetThreadPriority(m_config.polling_thread_priority);
 
         LogDebug("Initializing hiddbg HDLS ...");
         AbortOnFailure(m_hdls.Open(), StartupStep::HiddbgOpen);
@@ -103,9 +102,9 @@ namespace syscon
             return;
 
         SetLogLevel(config->log_level);
-        m_controllers.SetPolling(config->polling_timeout_ms, config->polling_thread_priority);
-        LogInfo("Control: config reloaded (log_level=%d, polling_timeout_ms=%d, polling_thread_priority=%d, preset=%s); button mapping applies now, controller_type and colors on the next connection; mode, discovery_*, auto_add_controller and network_controller at the next start",
-                static_cast<int>(config->log_level), config->polling_timeout_ms, config->polling_thread_priority,
+        m_controllers.SetThreadPriority(config->polling_thread_priority);
+        LogInfo("Control: config reloaded (log_level=%d, polling_thread_priority=%d, preset=%s); button mapping applies now, controller_type and colors on the next connection; mode, discovery_*, auto_add_controller and network_controller at the next start",
+                static_cast<int>(config->log_level), config->polling_thread_priority,
                 config->preset.empty() ? "none" : config->preset.c_str());
         m_controllers.ReloadMappings(m_config_file);
     }

@@ -18,7 +18,6 @@ namespace syscon
     {
         std::unique_ptr<controllerlib::IUSBDevice> m_device;
         controllerlib::IUSBEndpoint *m_endpoint = nullptr;
-        int32_t m_polling_timeout_ms;
         Thread m_thread;
 
         void Run();
@@ -37,7 +36,7 @@ namespace syscon
         uint16_t GetProduct() { return m_device->GetProduct(); }
 
     public:
-        KeyboardMouseHandler(std::unique_ptr<controllerlib::IUSBDevice> &&device, int32_t polling_timeout_ms, int8_t thread_priority);
+        KeyboardMouseHandler(std::unique_ptr<controllerlib::IUSBDevice> &&device, int8_t thread_priority);
 
         Result Start() override;
         controllerlib::IUSBDevice *GetDevice() override { return m_device.get(); }
@@ -80,7 +79,7 @@ namespace syscon
         void Release() override;
 
     public:
-        MouseHandler(std::unique_ptr<controllerlib::IUSBDevice> &&device, int32_t polling_timeout_ms, int8_t thread_priority);
+        MouseHandler(std::unique_ptr<controllerlib::IUSBDevice> &&device, int8_t thread_priority);
         ~MouseHandler() override;
     };
 } // namespace syscon
