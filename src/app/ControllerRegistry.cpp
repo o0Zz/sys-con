@@ -1,8 +1,7 @@
 #include "ControllerRegistry.h"
 #include "Log.h"
-#include "HdlsGamepadHandler.h"
+#include "GamepadHandler.h"
 #include "KeyboardMouseHandler.h"
-#include "MitmGamepadHandler.h"
 #include "UsbInterface.h"
 #include <algorithm>
 
@@ -70,11 +69,7 @@ namespace syscon
 
     Result ControllerRegistry::AddGamepad(std::unique_ptr<IController> &&controller, const PadStyle &style, bool removable)
     {
-        std::unique_ptr<GamepadHandler> handler;
-        if (m_mode == VirtualPadMode::Mitm)
-            handler = std::make_unique<MitmGamepadHandler>(std::move(controller), style, m_polling_timeout_ms, m_polling_thread_priority);
-        else
-            handler = std::make_unique<HdlsGamepadHandler>(std::move(controller), style, m_polling_timeout_ms, m_polling_thread_priority);
+        auto handler = std::make_unique<GamepadHandler>(std::move(controller), style, m_mode == VirtualPadMode::Mitm, m_polling_timeout_ms, m_polling_thread_priority);
 
         handler->SetRemovable(removable);
         return Add(std::move(handler));

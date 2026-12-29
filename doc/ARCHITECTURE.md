@@ -44,12 +44,10 @@ src/controllerlib/ │  BaseController  +  11 drivers (drivers/)   │  standalo
                    │           UsbHsLock                         │  serialises usbHs calls
                    │  network/ UdpDevice/Interface/Endpoint      │  a socket, shaped like USB
                    │           UdpSocketDriver                   │  bsd:u + nifm, UDP only
-                   │  input/   GamepadHandler                    │  the polling thread
-                   │           HdlsGamepadHandler                │  pads through hiddbg
+                   │  input/   GamepadHandler                    │  polling thread, hiddbg pads
                    │           KeyboardMouseHandler              │  keyboard and mouse
                    │  mitm/    HidMitmServer · sm_mitm           │  the hid MITM (mode=mitm)
-                   │           HidSharedMemoryManager            │  its data plane
-                   │           MitmGamepadHandler                │  motion, rumble, GC triggers
+                   │           HidSharedMemoryManager            │  motion, rumble, GC triggers
                    │  system/  Runtime · Thread                  │  entry point, threads
                    │           IFileManager · HorizonResult      │  files, Result codes
                    └─────────────────────────────────────────────┘
@@ -110,7 +108,7 @@ One pass of this runs per controller, per poll, on that controller's own thread:
  GamepadHandler::UpdateInput()
      │
      ▼
- HdlsGamepadHandler / MitmGamepadHandler    publish to the console as a virtual pad
+ GamepadHandler::UpdateControllerState()    publish to the console as a virtual pad
 ```
 
 ### The two button index spaces
@@ -201,8 +199,8 @@ nothing of each other; `App` wires them together.
 `RunSysmodule`, which opens hiddbg once it has read the config. It constructs a
 `StdFileManager` and passes it as an `IFileManager &`.
 
-Both virtual-pad handlers — `HdlsGamepadHandler` (hiddbg HDLS) and `MitmGamepadHandler` (fake
-HID shared memory) — plus the `HidSharedMemoryManager` data plane are always compiled; the config
+`GamepadHandler` publishes every pad through hiddbg HDLS in both modes; in mitm mode it also
+claims the pad's npad in the `HidSharedMemoryManager` data plane, which is always compiled. The config
 `mode` (`hiddbg`, `mitm` or `disabled`; the shipped config.ini sets `mitm`, a missing or
 invalid value gives `hiddbg`) picks one at runtime (`ControllerRegistry`'s constructor). The MITM
 installs on `hid` through Atmosphère's `sm` tipc extensions (`sm_mitm.c`, a port of

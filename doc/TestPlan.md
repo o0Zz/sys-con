@@ -261,6 +261,6 @@ The log shows the applet (`0x0100000000001007`) being intercepted (`HidMitm: Cre
 controller, and the console stays stable.
 
 **If this test fails, investigate:**
-[MitmGamepadHandler.cpp](../src/platform/mitm/MitmGamepadHandler.cpp),
+[GamepadHandler.cpp](../src/platform/input/GamepadHandler.cpp),
 [HidSharedMemoryManager.cpp](../src/platform/mitm/HidSharedMemoryManager.cpp) and the MITM server
 [HidMitmServer.cpp](../src/platform/mitm/HidMitmServer.cpp).

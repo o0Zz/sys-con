@@ -318,8 +318,7 @@ A typically working flow will look like:
 |D|00:00:37.785|5E94C0D0| UsbEndpoint[0x01] Opening (Pkt size: 64)...
 |D|00:00:37.800|5E94C0D0| UsbEndpoint[0x01] Successfully opened !
 |D|00:00:37.813|5E94C0D0| Controller[057e-2009] successfully opened !
-|D|00:00:37.820|5E94C0D0| HdlsGamepadHandler[057e-2009] Initializing HDL state ...
-|I|00:00:37.845|5E94C0D0| HdlsGamepadHandler[057e-2009] Initialized !
+|I|00:00:37.845|5E94C0D0| GamepadHandler[057e-2009] Initialized !
 |I|00:00:37.851|5E94C0D0| Controller[057e-2009] plugged !
 ```
 
