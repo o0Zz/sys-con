@@ -208,7 +208,7 @@ namespace syscon
 
         void TraceRequest(const char *what, SessionKind kind, const HipcParsedRequest &r, u32 command_id)
         {
-            syscon::LogDebug("HidMitm: %s [%s] type=%u cmd=%u pid=%u statics=%u/%u bufs=%u/%u/%u handles=%u/%u words=%u",
+            syscon::LogTrace("HidMitm: %s [%s] type=%u cmd=%u pid=%u statics=%u/%u bufs=%u/%u/%u handles=%u/%u words=%u",
                                        what, KindName(kind), r.meta.type, command_id, r.meta.send_pid,
                                        r.meta.num_send_statics, r.meta.num_recv_statics,
                                        r.meta.num_send_buffers, r.meta.num_recv_buffers, r.meta.num_exch_buffers,
