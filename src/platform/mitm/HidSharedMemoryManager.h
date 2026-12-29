@@ -96,14 +96,14 @@ namespace syscon
         // handler's polling thread drains it into the driver.
         controllerlib::RumbleValue GetRumble() const;
 
-        // All three are called with m_mutex_sharedmemory held.
-        void Publish();
+        // All three are called with m_mutex_sharedmemory held. Only views with a client are written.
+        void Publish(const std::array<bool, HidFakeViewCount> &live_views);
         void TakeOver();
         void Empty(HidFakeView view);
 
     private:
-        void PublishSixAxis();
-        void PublishGcTriggers();
+        void PublishSixAxis(const std::array<bool, HidFakeViewCount> &live_views);
+        void PublishGcTriggers(const std::array<bool, HidFakeViewCount> &live_views);
 
         uint8_t m_player_idx;
         bool m_has_motion;
@@ -176,6 +176,7 @@ namespace syscon
 
         bool m_running = false;
         Thread m_thread;
+        UEvent m_entry_added;
 
     protected:
         // Lock order is always m_mutex_controller then m_mutex_sharedmemory.

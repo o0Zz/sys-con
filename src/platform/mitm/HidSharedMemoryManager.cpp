@@ -3,7 +3,6 @@
 #include <string.h> // memcpy
 #include <algorithm>
 #include <cinttypes>
-#include <chrono>
 
 namespace syscon
 {
@@ -14,6 +13,9 @@ namespace syscon
 
         // hid itself updates its shared memory 200 times a second.
         constexpr s64 MirrorPeriodUs = 5000;
+
+        // A client that exits leaves its entry behind; the mirror thread drops it within a second.
+        constexpr u32 GarbageCollectorPeriodTicks = 200;
 
         HidSharedMemoryManager g_manager;
 
@@ -276,6 +278,7 @@ namespace syscon
         : m_thread(0x4000, 38, 3 /* On CPU 3 responsible for input */)
     {
         // Do not write any logs in this function, it's a static constructor
+        ueventCreate(&m_entry_added, true);
     }
 
     HidSharedMemoryManager::~HidSharedMemoryManager()
@@ -495,6 +498,7 @@ namespace syscon
             m_sharedmemory_entry_list.push_back(entry);
         }
 
+        ueventSignal(&m_entry_added);
         DumpProcessesAndMemoryAddr();
 
         return 0;
@@ -502,8 +506,6 @@ namespace syscon
 
     void HidSharedMemoryManager::RunGarbageCollector()
     {
-        LogDebug("HidSharedMemoryManager Garbage Collector running...");
-
         /*
             The kernel's process list, not pm:dmnt. pm:dmnt takes a single session, and at boot
             opening it from here - on the MITM thread, with a client waiting for its
@@ -669,13 +671,22 @@ namespace syscon
         MirrorCopy(fake, real, NpadOffset);
     }
 
+    /*
+        Parked while no client is mitm'd: nothing reads a fake view then, and a client's first
+        Add() seeds its view from the real one anyway.
+    */
     void HidSharedMemoryManager::OnRun()
     {
         LogDebug("HidSharedMemoryManager::OnRun running...");
 
+        const Waiter wake[] = {waiterForUEvent(&m_entry_added), m_thread.StopWaiter()};
+        u32 ticks_since_gc = 0;
+
         while (!m_thread.IsStopRequested())
         {
-            auto startTimer = std::chrono::steady_clock::now();
+            const u64 start_tick = armGetSystemTick();
+            std::array<bool, HidFakeViewCount> live_views{};
+            bool any_live = false;
 
             {
                 std::lock_guard<std::recursive_mutex> controller_lock(m_mutex_controller);
@@ -684,20 +695,41 @@ namespace syscon
                 for (size_t view = 0; view < HidFakeViewCount; view++)
                 {
                     std::shared_ptr<HidSharedMemoryEntry> source = FindEntry(static_cast<HidFakeView>(view));
-                    if (source != nullptr)
-                        Mirror(*source);
+                    if (source == nullptr)
+                        continue;
+
+                    Mirror(*source);
+                    live_views[view] = true;
+                    any_live = true;
                 }
 
-                for (const auto &controller : m_controller_list)
+                if (any_live)
                 {
-                    if (controller != nullptr)
-                        controller->Publish();
+                    for (const auto &controller : m_controller_list)
+                    {
+                        if (controller != nullptr)
+                            controller->Publish(live_views);
+                    }
                 }
             }
 
-            s64 execution_time_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - startTimer).count();
+            if (!any_live)
+            {
+                s32 idx = 0;
+                waitObjects(&idx, wake, 2, UINT64_MAX);
+                ticks_since_gc = 0;
+                continue;
+            }
+
+            if (++ticks_since_gc == GarbageCollectorPeriodTicks)
+            {
+                ticks_since_gc = 0;
+                RunGarbageCollector();
+            }
+
+            const s64 execution_time_us = static_cast<s64>(armTicksToNs(armGetSystemTick() - start_tick) / 1000);
             if (execution_time_us < MirrorPeriodUs)
-                svcSleepThread((MirrorPeriodUs - execution_time_us) * 1000); // Convert to nanoseconds
+                svcSleepThread((MirrorPeriodUs - execution_time_us) * 1000);
         }
     }
 
@@ -780,15 +812,15 @@ namespace syscon
         Every tick, moving or not: a real controller keeps sampling at a fixed rate and the console
         treats a lifo that stops advancing as a sensor that went away.
     */
-    void HidSharedMemoryController::Publish()
+    void HidSharedMemoryController::Publish(const std::array<bool, HidFakeViewCount> &live_views)
     {
         if (m_has_motion)
-            PublishSixAxis();
+            PublishSixAxis(live_views);
         if (m_has_gc_triggers)
-            PublishGcTriggers();
+            PublishGcTriggers(live_views);
     }
 
-    void HidSharedMemoryController::PublishSixAxis()
+    void HidSharedMemoryController::PublishSixAxis(const std::array<bool, HidFakeViewCount> &live_views)
     {
         m_motion.Step(m_angular_velocity, MirrorPeriodUs / 1e6f);
 
@@ -803,7 +835,7 @@ namespace syscon
 
         for (size_t view = 0; view < HidFakeViewCount; view++)
         {
-            HidNpadSixAxisSensorLifo *lifo = FakeSixAxisLifo(static_cast<HidFakeView>(view), m_player_idx);
+            HidNpadSixAxisSensorLifo *lifo = live_views[view] ? FakeSixAxisLifo(static_cast<HidFakeView>(view), m_player_idx) : nullptr;
             if (lifo != nullptr)
                 AppendState(lifo, six_axis);
         }
@@ -811,7 +843,7 @@ namespace syscon
         m_six_axis_sampling_number++;
     }
 
-    void HidSharedMemoryController::PublishGcTriggers()
+    void HidSharedMemoryController::PublishGcTriggers(const std::array<bool, HidFakeViewCount> &live_views)
     {
         HidNpadGcTriggerState gc_trigger{};
         gc_trigger.sampling_number = m_gc_trigger_sampling_number;
@@ -820,7 +852,7 @@ namespace syscon
 
         for (size_t view = 0; view < HidFakeViewCount; view++)
         {
-            HidNpadGcTriggerLifo *lifo = FakeGcTriggerLifo(static_cast<HidFakeView>(view), m_player_idx);
+            HidNpadGcTriggerLifo *lifo = live_views[view] ? FakeGcTriggerLifo(static_cast<HidFakeView>(view), m_player_idx) : nullptr;
             if (lifo != nullptr)
                 AppendState(lifo, gc_trigger);
         }
