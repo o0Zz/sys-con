@@ -6,8 +6,9 @@
 #include "controllerlib/ILogger.h"
 
 /* newlib keeps two printf engines: referencing vsnprintf/snprintf links the float-capable
-   one, which drags in dtoa and the wide-char conversions for ~5 KiB. No format string in the
-   sysmodule uses a float conversion, so the device build takes the integer-only variants --
+   one, which drags in dtoa, fiprintf and the wide-char conversions for ~41 KB of .text. A
+   single snprintf anywhere in the image, vendored C included, is enough. No format string in
+   the sysmodule uses a float conversion, so the device build takes the integer-only variants --
    and a %f added anywhere would print garbage rather than a number. */
 #ifdef __SWITCH__
 #define SYSCON_VSNPRINTF vsniprintf

@@ -48,6 +48,16 @@ static char *lskip(const char *s)
     return (char *)s;
 }
 
+/* Version of strncpy that ensures dest (size bytes) is null-terminated. */
+static char *strncpy0(char *dest, const char *src, size_t size)
+{
+    size_t i;
+    for (i = 0; i < size - 1 && src[i]; i++)
+        dest[i] = src[i];
+    dest[i] = '\0';
+    return dest;
+}
+
 /* Return pointer to first char (of chars) or inline comment in given string,
    or pointer to null at end of string if neither found. Inline comment must
    be prefixed by a whitespace character to register as a comment. */
@@ -168,7 +178,7 @@ int ini_parse_stream(ini_reader reader, void *stream, ini_handler handler,
             if (*end == ']')
             {
                 *end = '\0';
-                snprintf(section, sizeof(section), "%s", start + 1);
+                strncpy0(section, start + 1, sizeof(section));
                 *prev_name = '\0';
             }
             else if (!error)
@@ -195,7 +205,7 @@ int ini_parse_stream(ini_reader reader, void *stream, ini_handler handler,
                 rstrip(value);
 
                 /* Valid name[=:]value pair found, call handler */
-                snprintf(prev_name, sizeof(prev_name), "%s", name);
+                strncpy0(prev_name, name, sizeof(prev_name));
                 if (!HANDLER(user, section, name, value) && !error)
                     error = lineno;
             }
