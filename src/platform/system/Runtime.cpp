@@ -37,16 +37,10 @@ namespace
 
         AbortOnFailure(usbHsInitialize(), StartupStep::UsbHs);
         AbortOnFailure(pscmInitialize(), StartupStep::Pscm);
-
-        // Own session on the real hid (sys-con's program id never passes ShouldMitm, so this
-        // is not intercepted). It is what lets a handler read back which npad the console
-        // gave a pad it just created - see GamepadHandler::ClaimNpad.
-        AbortOnFailure(hidInitialize(), StartupStep::Hid);
     }
 
     void CloseServices()
     {
-        hidExit();
         pscmExit();
         usbHsExit();
     }

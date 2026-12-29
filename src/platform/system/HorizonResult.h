@@ -37,7 +37,6 @@ namespace syscon
         Pscm = 3,
         SetSys = 4,
         FirmwareVersion = 5,
-        Hid = 6,
         HdlsWorkBuffer = 7,
         HidMitm = 8,
     };

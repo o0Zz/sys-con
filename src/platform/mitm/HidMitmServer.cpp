@@ -1076,7 +1076,20 @@ namespace syscon
 
     Result HidMitmServer::Start()
     {
-        Result rc = smMitmInitialize();
+        /*
+            sys-con's own session on the real hid (its program id never passes ShouldMitm, so this
+            is not intercepted). It is what lets a handler read back which npad the console gave a
+            pad it just created - see GamepadHandler::ClaimNpad.
+        */
+        Result rc = hidInitialize();
+        if (R_FAILED(rc))
+        {
+            syscon::LogError("HidMitm: hidInitialize failed: 0x%X", rc);
+            return rc;
+        }
+        m_hid_open = true;
+
+        rc = smMitmInitialize();
         if (R_FAILED(rc))
         {
             syscon::LogError("HidMitm: smMitmInitialize failed: 0x%X", rc);
@@ -1100,13 +1113,16 @@ namespace syscon
 
     HidMitmServer::~HidMitmServer()
     {
-        if (!m_started)
-            return;
+        if (m_started)
+        {
+            g_server.RequestStop();
+            g_thread.Stop();
 
-        g_server.RequestStop();
-        g_thread.Stop();
+            HidSharedMemoryManager::Instance().Stop();
+            smMitmExit();
+        }
 
-        HidSharedMemoryManager::Instance().Stop();
-        smMitmExit();
+        if (m_hid_open)
+            hidExit();
     }
 } // namespace syscon

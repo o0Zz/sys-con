@@ -4,8 +4,8 @@
 namespace syscon
 {
     /*
-        The hid MITM (config mode=mitm) and the HidSharedMemoryManager it feeds, from Start()
-        to the destructor. One per process.
+        The hid MITM (config mode=mitm), the HidSharedMemoryManager it feeds and sys-con's own
+        session on the real hid, from Start() to the destructor. One per process.
     */
     class HidMitmServer
     {
@@ -19,6 +19,7 @@ namespace syscon
         Result Start();
 
     private:
+        bool m_hid_open = false;
         bool m_started = false;
     };
 } // namespace syscon

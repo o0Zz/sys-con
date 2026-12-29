@@ -195,7 +195,7 @@ and builds an `App`, which owns every service as a member: `Run()` starts them i
 they are destroyed in reverse, so each outlives the ones that use it. The services know
 nothing of each other; `App` wires them together.
 `src/platform/system/Runtime.cpp` owns `__appInit`/`main`, does the SM/FS/heap bring-up
-(set:sys and the firmware version, then usbHs, pscm, hid) and hands control to
+(set:sys and the firmware version, then usbHs and pscm) and hands control to
 `RunSysmodule`, which opens hiddbg once it has read the config. It constructs a
 `StdFileManager` and passes it as an `IFileManager &`.
 
