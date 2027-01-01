@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <iterator>
 #include <mutex>
 
 using namespace controllerlib;
@@ -18,6 +19,21 @@ namespace syscon
         // How long the console may take to publish the npad for a device hiddbg just created.
         constexpr int NpadAppearRetries = 100;
         constexpr u64 NpadAppearDelayNs = 10000000ULL; // 10 ms
+
+        // The console can hand the players out again (the grip/order screen) without a detach.
+        constexpr u64 PlayerLedCheckPeriodNs = 1'000'000'000;
+
+        // unk_x8 of an assignment entry is the HidNpadIdType the device was given (measured on 21.0.0).
+        std::optional<uint8_t> FindPlayer(const HiddbgHdlsNpadAssignment &assignment, HiddbgHdlsHandle handle)
+        {
+            for (s32 i = 0; i < std::min<s32>(assignment.total_entries, std::size(assignment.entries)); i++)
+            {
+                const HiddbgHdlsNpadAssignmentEntry &entry = assignment.entries[i];
+                if (entry.handle.handle == handle.handle && entry.unk_x8 <= HidNpadIdType_No8)
+                    return static_cast<uint8_t>(entry.unk_x8);
+            }
+            return std::nullopt;
+        }
 
         /*
             Two handlers attaching at the same time would each diff the npad mask across the
@@ -207,10 +223,11 @@ namespace syscon
         }
     }
 
-    GamepadHandler::GamepadHandler(std::unique_ptr<IController> &&controller, const PadStyle &style, bool mitm, int8_t thread_priority)
+    GamepadHandler::GamepadHandler(std::unique_ptr<IController> &&controller, const PadStyle &style, bool mitm, const HdlsSession &hdls, int8_t thread_priority)
         : m_controller(std::move(controller)),
           m_style(style),
           m_mitm(mitm),
+          m_hdls(hdls),
           m_thread(0x2000, thread_priority, InputCore)
     {
     }
@@ -279,6 +296,7 @@ namespace syscon
             ApplyPendingMapping();
             rc = UpdateInput(polling_timeout_us);
             UpdateOutput();
+            UpdatePlayerLeds();
 
             s64 execution_time_us = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - startTimer).count();
 
@@ -474,6 +492,7 @@ namespace syscon
         }
 
         m_hdls_states[input_idx] = HiddbgHdlsState{};
+        m_led_players[input_idx].reset();
 
         if (m_hdls_handles[input_idx].handle != 0)
         {
@@ -640,6 +659,41 @@ namespace syscon
             m_last_rumble[input_idx] = rumble;
             if (status != Status::Success)
                 LogWarning("GamepadHandler[%04x-%04x] Failed to send rumble to input: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
+        }
+    }
+
+    /*
+        hiddbg hands back nothing that names the player a device became, but hid:dbg's npad
+        assignment does: one IPC a second for every handler whose controller has player LEDs.
+    */
+    void GamepadHandler::UpdatePlayerLeds()
+    {
+        if (!m_controller->Support(ControllerFeature::PlayerLed))
+            return;
+
+        const u64 now = armGetSystemTick();
+        if (armTicksToNs(now - m_led_check_tick) < PlayerLedCheckPeriodNs)
+            return;
+        m_led_check_tick = now;
+
+        if (R_FAILED(m_hdls.DumpNpadAssignment(&m_npad_assignment)))
+            return;
+
+        const uint16_t input_count = std::min<uint16_t>(m_controller->GetInputCount(), MaxControllerInputs);
+        for (uint16_t input_idx = 0; input_idx < input_count; input_idx++)
+        {
+            if (m_hdls_handles[input_idx].handle == 0)
+                continue;
+
+            const std::optional<uint8_t> player = FindPlayer(m_npad_assignment, m_hdls_handles[input_idx]);
+            if (!player || player == m_led_players[input_idx])
+                continue;
+
+            if (m_controller->SetPlayerLed(input_idx, *player) != Status::Success)
+                continue;
+
+            m_led_players[input_idx] = player;
+            LogInfo("GamepadHandler[%04x-%04x] Input %d shows player %d", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, *player + 1);
         }
     }
 

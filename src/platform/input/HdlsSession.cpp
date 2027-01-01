@@ -24,6 +24,11 @@ namespace syscon
         return rc;
     }
 
+    Result HdlsSession::DumpNpadAssignment(HiddbgHdlsNpadAssignment *assignment) const
+    {
+        return hiddbgDumpHdlsNpadAssignmentState(m_session_id, assignment);
+    }
+
     Result HdlsSession::AttachWorkBuffer()
     {
         if (!hosversionAtLeast(7, 0, 0))

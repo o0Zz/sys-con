@@ -20,6 +20,9 @@ namespace syscon
         // Does nothing before 7.0.0, which has no HDLS work buffer.
         Result AttachWorkBuffer();
 
+        // The npad the console gave each virtual pad, as of now. [7.0.0+]
+        Result DumpNpadAssignment(HiddbgHdlsNpadAssignment *assignment) const;
+
     private:
         bool m_open = false;
         bool m_buffer_attached = false;

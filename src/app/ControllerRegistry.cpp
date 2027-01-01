@@ -25,8 +25,9 @@ namespace syscon
         }
     } // namespace
 
-    ControllerRegistry::ControllerRegistry(VirtualPadMode mode)
-        : m_mode(mode)
+    ControllerRegistry::ControllerRegistry(VirtualPadMode mode, const HdlsSession &hdls)
+        : m_mode(mode),
+          m_hdls(hdls)
     {
         m_handlers.reserve(MaxHandlers);
     }
@@ -68,7 +69,7 @@ namespace syscon
 
     Result ControllerRegistry::AddGamepad(std::unique_ptr<IController> &&controller, const PadStyle &style, bool removable)
     {
-        auto handler = std::make_unique<GamepadHandler>(std::move(controller), style, m_mode == VirtualPadMode::Mitm, m_thread_priority);
+        auto handler = std::make_unique<GamepadHandler>(std::move(controller), style, m_mode == VirtualPadMode::Mitm, m_hdls, m_thread_priority);
 
         handler->SetRemovable(removable);
         return Add(std::move(handler));

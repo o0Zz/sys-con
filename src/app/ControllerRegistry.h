@@ -12,6 +12,7 @@
 namespace syscon
 {
     class DeviceHandler;
+    class HdlsSession;
 
     /*
         The handler of every connected device. The USB threads add and remove them, the network
@@ -21,7 +22,7 @@ namespace syscon
     {
     public:
         // mode chooses the handler a gamepad gets: hiddbg/HDLS alone, or with the MITM.
-        explicit ControllerRegistry(VirtualPadMode mode);
+        ControllerRegistry(VirtualPadMode mode, const HdlsSession &hdls);
         ~ControllerRegistry();
 
         ControllerRegistry(const ControllerRegistry &) = delete;
@@ -49,6 +50,7 @@ namespace syscon
         Result Add(std::unique_ptr<DeviceHandler> &&handler);
 
         const VirtualPadMode m_mode;
+        const HdlsSession &m_hdls;
         std::atomic<int8_t> m_thread_priority{0};
 
         mutable std::mutex m_mutex;

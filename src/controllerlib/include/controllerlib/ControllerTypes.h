@@ -15,6 +15,7 @@ namespace controllerlib
     {
         Rumble,
         Motion,
+        PlayerLed,
     };
 
     /*

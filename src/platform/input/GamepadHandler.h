@@ -4,11 +4,13 @@
 #include "PadState.h"
 #include "PadStyle.h"
 #include "DeviceHandler.h"
+#include "HdlsSession.h"
 #include "HidSharedMemoryManager.h"
 #include "Thread.h"
 #include <atomic>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 namespace syscon
 {
@@ -28,7 +30,7 @@ namespace syscon
     {
     public:
         // thread_priority (0x00~0x3F); 0x2C is the usual priority of the main thread, 0x3B is a special priority on cores 0..2 that enables preemptive multithreading (0x3F on core 3).
-        GamepadHandler(std::unique_ptr<controllerlib::IController> &&controller, const PadStyle &style, bool mitm, int8_t thread_priority);
+        GamepadHandler(std::unique_ptr<controllerlib::IController> &&controller, const PadStyle &style, bool mitm, const HdlsSession &hdls, int8_t thread_priority);
         ~GamepadHandler() override;
 
         Result Start() override;
@@ -52,6 +54,8 @@ namespace syscon
         controllerlib::Status UpdateInput(uint32_t timeout_us);
         // Drains the vibration the MITM stored for our npad slots into the driver.
         void UpdateOutput();
+        // Shows each input's player number on a controller that has LEDs for it.
+        void UpdatePlayerLeds();
 
         bool IsControllerAttached(uint16_t input_idx);
         Result AttachController(uint16_t input_idx);
@@ -67,6 +71,7 @@ namespace syscon
         std::unique_ptr<controllerlib::IController> m_controller;
         const PadStyle m_style;
         const bool m_mitm;
+        const HdlsSession &m_hdls;
         Thread m_thread;
 
         HiddbgHdlsHandle m_hdls_handles[controllerlib::MaxControllerInputs]{};
@@ -76,6 +81,12 @@ namespace syscon
         std::shared_ptr<HidSharedMemoryController> m_npads[controllerlib::MaxControllerInputs];
         // What the pad was last told, whether or not it still has a slot.
         controllerlib::RumbleValue m_last_rumble[controllerlib::MaxControllerInputs]{};
+
+        // The player each input's LEDs show; empty until one is set.
+        std::optional<uint8_t> m_led_players[controllerlib::MaxControllerInputs];
+        u64 m_led_check_tick = 0;
+        // 520 bytes, kept off the input thread's stack.
+        HiddbgHdlsNpadAssignment m_npad_assignment{};
 
         // Handed from the caller of QueueMapping to the input thread, the only one that reads the mapping.
         std::mutex m_mapping_mutex;

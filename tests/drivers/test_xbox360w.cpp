@@ -172,3 +172,20 @@ TEST(Xbox360Wireless, test_generic_receiver_non_input_reports_do_not_connect)
         EXPECT_FALSE(controller.IsControllerConnected(0));
     }
 }
+
+TEST(Xbox360Wireless, test_player_led_lights_the_players_quadrant)
+{
+    auto device = std::make_unique<ReceiverDevice>(2);
+    auto *slot2 = device->outEndpoints[1];
+    Xbox360WirelessController controller(std::move(device), ControllerConfig{}, std::make_unique<MockLogger>());
+    ASSERT_EQ(controller.Initialize(), Status::Success);
+
+    const uint8_t player3[12]{0x00, 0x02, 0x08, XBOX360LED_BOTTOMLEFT | 0x40};
+    EXPECT_CALL(*slot2, Write(_, _)).Times(0);
+    EXPECT_CALL(*slot2, Write(::testing::Truly([&](const uint8_t *data) { return std::equal(std::begin(player3), std::end(player3), data); }), sizeof(player3)))
+        .WillOnce(Return(Status::Success));
+
+    EXPECT_TRUE(controller.Support(ControllerFeature::PlayerLed));
+    EXPECT_EQ(controller.SetPlayerLed(1, 2), Status::Success);
+    EXPECT_EQ(controller.SetPlayerLed(1, Xbox360LedPlayers), Status::InvalidIndex);
+}

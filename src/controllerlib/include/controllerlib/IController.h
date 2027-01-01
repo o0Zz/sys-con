@@ -61,6 +61,15 @@ namespace controllerlib
 
         virtual Status SetRumble(uint16_t input_idx, const RumbleValue &rumble) = 0;
 
+        // player_idx counts from 0. Only for a driver that supports ControllerFeature::PlayerLed,
+        // and only from the thread that reads this controller's input.
+        virtual Status SetPlayerLed(uint16_t input_idx, uint8_t player_idx)
+        {
+            (void)input_idx;
+            (void)player_idx;
+            return Status::NotImplemented;
+        }
+
         virtual bool IsControllerConnected(uint16_t input_idx)
         {
             (void)input_idx;

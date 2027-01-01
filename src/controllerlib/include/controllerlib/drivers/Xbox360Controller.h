@@ -61,6 +61,9 @@ namespace controllerlib
         XBOX360LED_BOTTOMRIGHT,
     };
 
+    // One quadrant per player: players 5 to 8 have none.
+    constexpr uint8_t Xbox360LedPlayers = 4;
+
     class Xbox360Controller : public BaseController
     {
     private:
@@ -77,8 +80,9 @@ namespace controllerlib
 
         virtual Status ParseData(uint8_t *buffer, size_t size, RawInputData *rawData, uint16_t *input_idx) override;
 
-        bool Support(ControllerFeature feature) const override { return feature == ControllerFeature::Rumble; }
+        bool Support(ControllerFeature feature) const override { return feature == ControllerFeature::Rumble || feature == ControllerFeature::PlayerLed; }
 
         Status SetRumble(uint16_t input_idx, const RumbleValue &rumble) override;
+        Status SetPlayerLed(uint16_t input_idx, uint8_t player_idx) override;
     };
 } // namespace controllerlib

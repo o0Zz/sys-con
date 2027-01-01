@@ -31,11 +31,12 @@ namespace controllerlib
 
         virtual Status ParseData(uint8_t *buffer, size_t size, RawInputData *rawData, uint16_t *input_idx) override;
 
-        bool Support(ControllerFeature feature) const override { return feature == ControllerFeature::Rumble; }
+        bool Support(ControllerFeature feature) const override { return feature == ControllerFeature::Rumble || feature == ControllerFeature::PlayerLed; }
 
         uint16_t GetInputCount() override;
 
         Status SetRumble(uint16_t input_idx, const RumbleValue &rumble) override;
+        Status SetPlayerLed(uint16_t input_idx, uint8_t player_idx) override;
 
         bool IsControllerConnected(uint16_t input_idx) override;
     };

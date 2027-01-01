@@ -41,7 +41,7 @@ namespace syscon
     App::App(IFileManager &files, const GlobalConfig &config)
         : m_config(config),
           m_config_file(files, ConfigFilePath),
-          m_controllers(config.mode),
+          m_controllers(config.mode, m_hdls),
           m_network_pad(m_config_file, m_sockets, m_controllers),
           m_usb(files, m_config_file, m_controllers),
           m_power([this] { m_controllers.Clear(); }, [this] { m_network_pad.Recreate(); }),

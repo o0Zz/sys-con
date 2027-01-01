@@ -130,6 +130,14 @@ namespace controllerlib
         return m_is_connected[input_idx];
     }
 
+    Status Xbox360WirelessController::SetPlayerLed(uint16_t input_idx, uint8_t player_idx)
+    {
+        if (player_idx >= Xbox360LedPlayers)
+            return Status::InvalidIndex;
+
+        return SetLED(input_idx, static_cast<Xbox360LEDValue>(XBOX360LED_TOPLEFT + player_idx));
+    }
+
     Status Xbox360WirelessController::SetLED(uint16_t input_idx, Xbox360LEDValue value)
     {
         uint8_t ledPacket[]{0x00, (uint8_t)(input_idx + 1), 0x08, (uint8_t)(value | 0x40), 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
