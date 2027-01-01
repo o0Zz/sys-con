@@ -26,8 +26,9 @@ namespace syscon
         constexpr size_t NpadSize = sizeof(HidNpadSharedMemoryFormat);
         constexpr size_t NpadEntryCount = sizeof(HidNpadSharedMemoryFormat) / sizeof(HidNpadSharedMemoryEntry);
         constexpr size_t AfterNpadOffset = NpadOffset + NpadSize;
-        // libnx calls the part past console_six_axis_sensor padding, but hid writes there (0x3DC10
-        // changes every few ms on 23.6.0): mirrored once only, Hades II looped on the controller applet.
+        // libnx calls the part past console_six_axis_sensor padding, but hid keeps live data there:
+        // the debug mouse lifo at 0x3DC00 (16.0.0+) and the npad condition, with the hold type, at
+        // 0x3E200. Mirrored once only, Hades II looped on the controller applet.
         constexpr size_t AfterNpadSize = HidSharedMemorySize - AfterNpadOffset;
 
         constexpr size_t SixAxisOffset = offsetof(HidNpadSharedMemoryEntry, internal_state.full_key_six_axis_sensor_lifo);
