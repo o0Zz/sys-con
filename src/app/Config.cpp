@@ -479,6 +479,12 @@ namespace syscon
                 if (ParseIntInRange(name, value, 0, 255, &percent))
                     config.analog_factor_percent[factorAxis] = static_cast<uint8_t>(percent);
             }
+            else if (nameStr == "rumble_strength")
+            {
+                long percent = 0;
+                if (ParseIntInRange(name, value, 0, 400, &percent))
+                    config.rumble_strength_percent = static_cast<uint16_t>(percent);
+            }
             else if (nameStr == "vibration")
             {
                 // Not the previous layer's template: a broken key means this controller has none.

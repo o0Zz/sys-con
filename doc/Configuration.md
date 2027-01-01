@@ -222,6 +222,17 @@ simulate_rstick_click=ZL
 ```
 This configuration allows you to trigger specific buttons using combinations of other buttons, offering more flexibility in custom mappings.
 
+### Rumble strength
+
+`rumble_strength` scales the rumble a game asks for, in percent from 0 to 400 (default 100),
+and never goes past what the controller can do. `0` turns rumble off. Like every controller
+key it goes under `[default]`, a profile or a controller's own section:
+
+```
+[xboxone]
+rumble_strength=60
+```
+
 ### Rumble on a controller without a dedicated driver
 
 Controllers sys-con has a driver for (`xbox`, `xbox360`, `xbox360w`, `xboxone`, `dualshock3`,

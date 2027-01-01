@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <initializer_list>
 #include <stdint.h>
 
 namespace controllerlib
@@ -44,6 +45,17 @@ namespace controllerlib
         float LowAmplitude() const { return std::max(left.amp_low, right.amp_low); }
         float HighAmplitude() const { return std::max(left.amp_high, right.amp_high); }
         bool IsActive() const { return LowAmplitude() > 0.0f || HighAmplitude() > 0.0f; }
+
+        RumbleValue Scaled(float factor) const
+        {
+            RumbleValue scaled = *this;
+            for (RumbleActuator *actuator : {&scaled.left, &scaled.right})
+            {
+                actuator->amp_low = std::min(actuator->amp_low * factor, 1.0f);
+                actuator->amp_high = std::min(actuator->amp_high * factor, 1.0f);
+            }
+            return scaled;
+        }
 
         bool operator==(const RumbleValue &) const = default;
     };

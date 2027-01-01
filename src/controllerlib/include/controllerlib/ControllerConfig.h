@@ -68,6 +68,9 @@ namespace controllerlib
 
         ControllerComboConfig simulate_combos[MaxCombos];
 
+        // Of what a game asks for, never past a pad's full strength. 0 is off.
+        uint16_t rumble_strength_percent{100};
+
         // Only used by drivers that have no rumble of their own, GenericHIDController above all.
         ControllerRumbleConfig rumble;
 
@@ -81,6 +84,7 @@ namespace controllerlib
             buttons_analog_used = other.buttons_analog_used;
             buttons_analog = other.buttons_analog;
             stick_source = other.stick_source;
+            rumble_strength_percent = other.rumble_strength_percent;
             for (int i = 0; i < MaxCombos; i++)
                 simulate_combos[i] = other.simulate_combos[i];
         }

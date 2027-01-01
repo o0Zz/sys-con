@@ -257,3 +257,15 @@ TEST(RumbleTemplate, test_controller_without_output_endpoint)
     EXPECT_FALSE(controller.Support(ControllerFeature::Rumble));
     EXPECT_EQ(controller.SetRumble(0, RumbleValue{.left = {.amp_low = 1.0f, .amp_high = 1.0f}}), Status::InvalidIndex);
 }
+
+TEST(RumbleValue, test_scaled_stays_within_full_strength)
+{
+    const RumbleValue rumble{.left = {.amp_low = 0.25f}, .right = {.amp_high = 0.8f}};
+
+    const RumbleValue scaled = rumble.Scaled(2.0f);
+    EXPECT_FLOAT_EQ(scaled.left.amp_low, 0.5f);
+    EXPECT_FLOAT_EQ(scaled.right.amp_high, 1.0f);
+    EXPECT_EQ(scaled.left.freq_low, rumble.left.freq_low);
+    EXPECT_FALSE(rumble.Scaled(0.0f).IsActive());
+    EXPECT_FALSE(RumbleValue{}.Scaled(4.0f).IsActive());
+}

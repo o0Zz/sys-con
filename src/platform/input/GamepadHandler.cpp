@@ -627,7 +627,7 @@ namespace syscon
             // Without a slot it is idle, which a pad that was rumbling still has to be told.
             RumbleValue rumble{};
             if (IsControllerAttached(input_idx) && m_npads[input_idx] != nullptr)
-                rumble = m_npads[input_idx]->GetRumble();
+                rumble = m_npads[input_idx]->GetRumble().Scaled(m_controller->GetConfig().rumble_strength_percent / 100.0f);
 
             if (rumble == m_last_rumble[input_idx])
                 continue;

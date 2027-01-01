@@ -258,3 +258,14 @@ TEST(ConfigRules, test_global_preset_is_read)
     EXPECT_EQ(LoadGlobal("[global]\npreset=Racing\n").preset, "racing");
     EXPECT_EQ(LoadGlobal("[global]\npreset=none\n").preset, "");
 }
+
+TEST(ConfigRules, test_rumble_strength_per_controller)
+{
+    EXPECT_EQ(LoadController("[default]\n").config.rumble_strength_percent, 100);
+    EXPECT_EQ(LoadController("[default]\nrumble_strength=50\n[1234-5678]\nrumble_strength=250\n").config.rumble_strength_percent, 250);
+}
+
+TEST(ConfigRules, test_rumble_strength_out_of_range_is_refused)
+{
+    EXPECT_EQ(LoadController("[default]\nrumble_strength=150\n[1234-5678]\nrumble_strength=401\n").config.rumble_strength_percent, 150);
+}
