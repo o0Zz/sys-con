@@ -74,7 +74,7 @@ namespace syscon
         bool m_auto_add = false;
         std::vector<VidPid> m_excluded;
 
-        // The arrival thread's alone.
+        // Used by the arrival thread only.
         bool m_switch2pro_enabled = false;
         // One is plugged but not started yet: polled until it is, or rejected.
         bool m_switch2pro_waiting = false;

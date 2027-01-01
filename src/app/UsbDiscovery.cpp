@@ -160,9 +160,10 @@ namespace syscon
             LogInfo("USB exclusion: %s is never taken", vidpid.ToString().c_str());
 
         // Only its own vid-pid excludes it: 057e-* means the controllers the console drives itself.
-        const auto lists = [](const std::vector<VidPid> &list)
-        { return std::find(list.begin(), list.end(), Switch2Pro) != list.end(); };
-        m_switch2pro_enabled = !lists(m_excluded) && (mode == DiscoveryMode::HidAndXbox || lists(config.discovery_vidpid));
+        const bool excluded = std::find(m_excluded.begin(), m_excluded.end(), Switch2Pro) != m_excluded.end();
+        const bool listed = std::any_of(config.discovery_vidpid.begin(), config.discovery_vidpid.end(), [](const VidPid &vidpid)
+                                        { return vidpid.Matches(Switch2Pro.vid, Switch2Pro.pid); });
+        m_switch2pro_enabled = !excluded && (mode == DiscoveryMode::HidAndXbox || listed);
         LogInfo("Switch 2 Pro Controller: %s", m_switch2pro_enabled ? "taken" : "left alone, as configured");
 
         if (mode == DiscoveryMode::HidAndXbox || mode == DiscoveryMode::VidPidAndXbox)
