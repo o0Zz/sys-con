@@ -314,7 +314,6 @@ namespace syscon
 
     void UsbDiscovery::WatchRemovals()
     {
-        UsbHsInterface interfaces[MaxInterfaces] = {};
         const Waiter waiters[] = {waiterForEvent(usbHsGetInterfaceStateChangeEvent()), m_removal_thread.StopWaiter()};
 
         while (true)
@@ -330,13 +329,13 @@ namespace syscon
 
             LogDebug("USBInterface state was changed !");
 
-            const s32 count = QueryAcquiredInterfaces(interfaces, sizeof(interfaces));
+            const s32 count = QueryAcquiredInterfaces(m_acquired, sizeof(m_acquired));
 
             LogDebug("USBInterface %d interfaces acquired !", count);
 
             std::vector<s32> plugged_interface_ids;
             for (s32 i = 0; i < count; i++)
-                plugged_interface_ids.push_back(interfaces[i].inf.ID);
+                plugged_interface_ids.push_back(m_acquired[i].inf.ID);
 
             m_controllers.RemoveUnplugged(plugged_interface_ids);
         }

@@ -91,6 +91,14 @@ namespace syscon
         UsbHsInterface m_selected[MaxInterfaces] = {};
         UsbHsInterface m_found[MaxInterfaces] = {};
 
+        /*
+            Every controller's interfaces at once, for the removal thread: a controller none of
+            whose interfaces is listed counts as unplugged. Room for the registry's 10 controllers
+            with 3 interfaces each.
+        */
+        static constexpr size_t MaxAcquiredInterfaces = 30;
+        UsbHsInterface m_acquired[MaxAcquiredInterfaces] = {};
+
         Thread m_arrival_thread;
         Thread m_removal_thread;
     };
