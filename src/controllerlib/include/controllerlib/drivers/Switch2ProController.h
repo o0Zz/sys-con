@@ -57,7 +57,8 @@ namespace controllerlib
         void DiscardReplies(uint32_t timeout_us);
 
         bool ReadFlashBlock(uint32_t address, uint8_t *block);
-        void ReadCalibration(const char *name, uint32_t address, StickCalibration *calibration);
+        // The user's calibration when there is one, else the factory's.
+        void ReadCalibration(const char *name, uint32_t factory_address, uint32_t user_address, StickCalibration *calibration);
         int StartReports();
 
         void ParseMotion(const uint8_t *data);

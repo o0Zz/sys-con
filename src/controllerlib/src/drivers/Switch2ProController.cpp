@@ -47,6 +47,11 @@ namespace controllerlib
         constexpr uint32_t LeftStickBlock = 0x13080;
         constexpr uint32_t RightStickBlock = 0x130C0;
         constexpr size_t StickCalibrationOffset = 0x28;
+        // A calibration done in the Switch 2's settings, at the start of its block behind a magic
+        // number. The addresses are SDL's and Linux's; ndeadly's notes put the right stick at 0x1FC060.
+        constexpr uint32_t LeftStickUserBlock = 0x1FC040;
+        constexpr uint32_t RightStickUserBlock = 0x1FC080;
+        constexpr uint8_t UserCalibrationMagic[] = {0xB2, 0xA1};
         constexpr size_t FlashBlockSize = 0x40;
         constexpr size_t FlashReplyDataOffset = 0x10;
 
@@ -177,8 +182,8 @@ namespace controllerlib
             return result;
 
         DiscardReplies(StaleReplyTimeoutUs);
-        ReadCalibration("left", LeftStickBlock, &m_left_calibration);
-        ReadCalibration("right", RightStickBlock, &m_right_calibration);
+        ReadCalibration("left", LeftStickBlock, LeftStickUserBlock, &m_left_calibration);
+        ReadCalibration("right", RightStickBlock, RightStickUserBlock, &m_right_calibration);
 
         const int acknowledged = StartReports();
         m_logger->Log(LogLevel::Info, "Switch2Pro: %d/%d start commands acknowledged", acknowledged, static_cast<int>(std::size(StartCommands)));
@@ -277,25 +282,43 @@ namespace controllerlib
         return false;
     }
 
-    void Switch2ProController::ReadCalibration(const char *name, uint32_t address, StickCalibration *calibration)
+    // The user block is only asked for from a controller that answered: a silent one costs seconds per read.
+    void Switch2ProController::ReadCalibration(const char *name, uint32_t factory_address, uint32_t user_address, StickCalibration *calibration)
     {
-        uint8_t block[FlashBlockSize];
-        if (ReadFlashBlock(address, block))
-        {
-            const uint8_t *data = &block[StickCalibrationOffset];
-            const StickCalibration read{
+        const auto parse = [](const uint8_t *data) {
+            return StickCalibration{
                 .x = {First12(&data[0]), First12(&data[3]), First12(&data[6])},
                 .y = {Second12(&data[0]), Second12(&data[3]), Second12(&data[6])},
             };
+        };
+        const auto plausible = [](const StickCalibration &read) { return IsPlausible(read.x) && IsPlausible(read.y); };
 
-            if (IsPlausible(read.x) && IsPlausible(read.y))
+        uint8_t block[FlashBlockSize];
+        if (!ReadFlashBlock(factory_address, block))
+        {
+            m_logger->Log(LogLevel::Warning, "Switch2Pro: no %s stick calibration, using nominal values", name);
+            return;
+        }
+        const StickCalibration factory = parse(&block[StickCalibrationOffset]);
+
+        if (ReadFlashBlock(user_address, block) && std::memcmp(block, UserCalibrationMagic, sizeof(UserCalibrationMagic)) == 0)
+        {
+            const StickCalibration user = parse(&block[sizeof(UserCalibrationMagic)]);
+            if (plausible(user))
             {
-                *calibration = read;
-                m_logger->Log(LogLevel::Info, "Switch2Pro: %s stick calibration read (neutral %u, %u)", name, read.x.neutral, read.y.neutral);
+                *calibration = user;
+                m_logger->Log(LogLevel::Info, "Switch2Pro: %s stick user calibration read (neutral %u, %u)", name, user.x.neutral, user.y.neutral);
                 return;
             }
         }
-        m_logger->Log(LogLevel::Warning, "Switch2Pro: no %s stick calibration, using nominal values", name);
+
+        if (!plausible(factory))
+        {
+            m_logger->Log(LogLevel::Warning, "Switch2Pro: no %s stick calibration, using nominal values", name);
+            return;
+        }
+        *calibration = factory;
+        m_logger->Log(LogLevel::Info, "Switch2Pro: %s stick factory calibration read (neutral %u, %u)", name, factory.x.neutral, factory.y.neutral);
     }
 
     Status Switch2ProController::ReadInput(NormalizedButtonData *normalData, uint16_t *input_idx, uint32_t timeout_us)

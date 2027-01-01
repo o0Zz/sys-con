@@ -31,6 +31,7 @@ namespace
         bool answers = true;
         int lost_replies = 0;
         bool blank_flash = false;
+        std::vector<std::pair<uint32_t, Bytes>> user_calibration;
 
         void Receive(const Bytes &command)
         {
@@ -46,6 +47,16 @@ namespace
                 std::memcpy(&reply[12], &command[12], 4);
                 if (!blank_flash)
                     std::memcpy(&reply[0x10 + 0x28], LeftStick.data(), LeftStick.size());
+                const uint32_t address = command[12] | (command[13] << 8) | (command[14] << 16) | (command[15] << 24);
+                for (const auto &[user_address, stick] : user_calibration)
+                {
+                    if (user_address != address)
+                        continue;
+                    std::fill(reply.begin() + 0x10, reply.end(), 0xFF);
+                    reply[0x10] = 0xB2;
+                    reply[0x11] = 0xA1;
+                    std::memcpy(&reply[0x12], stick.data(), stick.size());
+                }
             }
             for (size_t at = 0; at < reply.size(); at += 64)
                 replies.emplace_back(reply.begin() + at, reply.begin() + std::min(at + 64, reply.size()));
@@ -214,6 +225,17 @@ TEST_F(Switch2Pro, test_lost_and_stale_replies_are_survived)
     auto controller = Make();
     ASSERT_EQ(controller->Initialize(), Status::Success);
     EXPECT_EQ(controller->GetLeftCalibration().x.neutral, 2010);
+}
+
+TEST_F(Switch2Pro, test_user_calibration_wins_over_the_factory_one)
+{
+    // Neutral 2000/2100, travel 1500 each way, packed as the controller packs it.
+    pad.user_calibration.push_back({0x1FC040, {0xD0, 0x47, 0x83, 0xDC, 0xC5, 0x5D, 0xDC, 0xC5, 0x5D}});
+    auto controller = Make();
+    ASSERT_EQ(controller->Initialize(), Status::Success);
+    EXPECT_EQ(controller->GetLeftCalibration().x.neutral, 2000);
+    EXPECT_EQ(controller->GetLeftCalibration().y.neutral, 2100);
+    EXPECT_EQ(controller->GetLeftCalibration().x.max, 1500);
 }
 
 TEST_F(Switch2Pro, test_blank_calibration_falls_back_to_nominal)
