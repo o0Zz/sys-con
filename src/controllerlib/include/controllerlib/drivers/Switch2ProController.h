@@ -38,7 +38,6 @@ namespace controllerlib
 
         Status Initialize() override;
         Status OpenInterfaces() override;
-        void CloseInterfaces() override;
 
         Status ReadInput(NormalizedButtonData *normalData, uint16_t *input_idx, uint32_t timeout_us) override;
         Status ParseData(uint8_t *buffer, size_t size, RawInputData *rawData, uint16_t *input_idx) override;
@@ -49,8 +48,7 @@ namespace controllerlib
         Status SetRumble(uint16_t input_idx, const RumbleValue &rumble) override;
         Status SetPlayerLed(uint16_t input_idx, uint8_t player_idx) override;
 
-        const StickCalibration &GetLeftCalibration() const { return m_left; }
-        const StickCalibration &GetRightCalibration() const { return m_right; }
+        const StickCalibration &GetLeftCalibration() const { return m_left_calibration; }
 
     private:
         // Sends a command and waits for its own reply; the reply's size, 0 when none came.
@@ -68,8 +66,8 @@ namespace controllerlib
         IUSBEndpoint *m_command_in = nullptr;
         IUSBEndpoint *m_command_out = nullptr;
 
-        StickCalibration m_left;
-        StickCalibration m_right;
+        StickCalibration m_left_calibration;
+        StickCalibration m_right_calibration;
 
         // The orientation comes as a unit quaternion; the rotation rate is what changed since the last one.
         NormalizedMotion m_motion;

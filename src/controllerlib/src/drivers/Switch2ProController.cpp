@@ -50,27 +50,23 @@ namespace controllerlib
         constexpr size_t FlashBlockSize = 0x40;
         constexpr size_t FlashReplyDataOffset = 0x10;
 
-        constexpr struct
-        {
-            uint8_t size;
-            uint8_t data[28];
-        } StartCommands[] = {
+        // A command is its 8-byte header and the number of bytes in header[5].
+        constexpr uint8_t StartCommands[][28] = {
             // As SDL does it. 0x15 and 03/07 to 03/09 are pairing commands: they would make the
             // controller forget the user's Switch 2.
-            {8, {0x07, 0x91, 0x00, 0x01}},
-            {12, {0x0C, 0x91, 0x00, 0x02, 0x00, 0x04, 0x00, 0x00, 0x27}},
-            {8, {0x11, 0x91, 0x00, 0x01}},
-            {28, {0x0A, 0x91, 0x00, 0x08, 0x00, 0x14, 0x00, 0x00, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x35, 0x00, 0x46}},
-            {12, {0x0C, 0x91, 0x00, 0x04, 0x00, 0x04, 0x00, 0x00, 0x27}},
-            {8, {0x01, 0x91, 0x00, 0x0C}},
-            {8, {0x01, 0x91, 0x00, 0x01}},
-            {12, {0x08, 0x91, 0x00, 0x02, 0x00, 0x04, 0x00, 0x00, 0x01}},
+            {0x07, 0x91, 0x00, 0x01},
+            {0x0C, 0x91, 0x00, 0x02, 0x00, 0x04, 0x00, 0x00, 0x27},
+            {0x11, 0x91, 0x00, 0x01},
+            {0x0A, 0x91, 0x00, 0x08, 0x00, 0x14, 0x00, 0x00, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x35, 0x00, 0x46},
+            {0x0C, 0x91, 0x00, 0x04, 0x00, 0x04, 0x00, 0x00, 0x27},
+            {0x01, 0x91, 0x00, 0x0C},
+            {0x01, 0x91, 0x00, 0x01},
+            {0x08, 0x91, 0x00, 0x02, 0x00, 0x04, 0x00, 0x00, 0x01},
             // Select input report 0x09, then start sending it over USB.
-            {12, {0x03, 0x91, 0x00, 0x0A, 0x00, 0x04, 0x00, 0x00, InputReportId}},
-            {16, {0x03, 0x91, 0x00, 0x0D, 0x00, 0x08, 0x00, 0x00, 0x01, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}},
+            {0x03, 0x91, 0x00, 0x0A, 0x00, 0x04, 0x00, 0x00, InputReportId},
+            {0x03, 0x91, 0x00, 0x0D, 0x00, 0x08, 0x00, 0x00, 0x01, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF},
         };
 
-        // Two 12-bit values in three bytes.
         uint16_t First12(const uint8_t *data) { return static_cast<uint16_t>(data[0] | ((data[1] & 0x0F) << 8)); }
         uint16_t Second12(const uint8_t *data) { return static_cast<uint16_t>((data[1] >> 4) | (data[2] << 4)); }
 
@@ -109,8 +105,7 @@ namespace controllerlib
 
         float NormalizeAxis(uint16_t raw, const Switch2ProController::AxisCalibration &axis)
         {
-            const float offset = static_cast<float>(raw) - static_cast<float>(axis.neutral);
-            return std::clamp(offset / static_cast<float>(offset < 0.0f ? axis.min : axis.max), -1.0f, 1.0f);
+            return BaseController::Normalize(raw, axis.neutral - axis.min, axis.neutral + axis.max, axis.neutral);
         }
     } // namespace
 
@@ -175,13 +170,6 @@ namespace controllerlib
         return Status::Success;
     }
 
-    void Switch2ProController::CloseInterfaces()
-    {
-        m_command_in = nullptr;
-        m_command_out = nullptr;
-        BaseController::CloseInterfaces();
-    }
-
     Status Switch2ProController::Initialize()
     {
         Status result = BaseController::Initialize();
@@ -189,8 +177,8 @@ namespace controllerlib
             return result;
 
         DiscardReplies(StaleReplyTimeoutUs);
-        ReadCalibration("left", LeftStickBlock, &m_left);
-        ReadCalibration("right", RightStickBlock, &m_right);
+        ReadCalibration("left", LeftStickBlock, &m_left_calibration);
+        ReadCalibration("right", RightStickBlock, &m_right_calibration);
 
         const int acknowledged = StartReports();
         m_logger->Log(LogLevel::Info, "Switch2Pro: %d/%d start commands acknowledged", acknowledged, static_cast<int>(std::size(StartCommands)));
@@ -211,7 +199,7 @@ namespace controllerlib
         int acknowledged = 0;
         for (const auto &command : StartCommands)
         {
-            if (Command(command.data, command.size, reply, sizeof(reply)) != 0)
+            if (Command(command, CommandHeaderSize + command[5], reply, sizeof(reply)) != 0)
                 acknowledged++;
             else if (acknowledged == 0)
                 break; // Nobody is answering: do not spend seconds on each of the others.
@@ -357,11 +345,7 @@ namespace controllerlib
         m_last_rumble = now;
     }
 
-    /*
-        The layout is SDL's. Its axes were checked against reports captured from a controller held
-        in different orientations: of all axis orders and signs these are the ones with which the
-        change in orientation moves the measured gravity the way it moved.
-    */
+    // The layout and the axes are SDL's.
     void Switch2ProController::ParseMotion(const uint8_t *data)
     {
         constexpr float AccelScale = 8.0f * StandardGravity / 2147483648.0f; // Full scale is 8 g
@@ -459,10 +443,10 @@ namespace controllerlib
             rawData->buttons[button.pin] = (buffer[button.offset] & button.mask) != 0;
 
         // The controller counts up as positive, the library down.
-        rawData->analog[AnalogAxis::X] = NormalizeAxis(First12(&buffer[6]), m_left.x);
-        rawData->analog[AnalogAxis::Y] = -NormalizeAxis(Second12(&buffer[6]), m_left.y);
-        rawData->analog[AnalogAxis::Z] = NormalizeAxis(First12(&buffer[9]), m_right.x);
-        rawData->analog[AnalogAxis::Rz] = -NormalizeAxis(Second12(&buffer[9]), m_right.y);
+        rawData->analog[AnalogAxis::X] = NormalizeAxis(First12(&buffer[6]), m_left_calibration.x);
+        rawData->analog[AnalogAxis::Y] = -NormalizeAxis(Second12(&buffer[6]), m_left_calibration.y);
+        rawData->analog[AnalogAxis::Z] = NormalizeAxis(First12(&buffer[9]), m_right_calibration.x);
+        rawData->analog[AnalogAxis::Rz] = -NormalizeAxis(Second12(&buffer[9]), m_right_calibration.y);
 
         if (size >= MotionOffset + MotionLength && buffer[MotionLengthOffset] == MotionLength)
             ParseMotion(&buffer[MotionOffset]);
@@ -489,8 +473,6 @@ namespace controllerlib
 
         if (input_idx != 0 || player_idx >= std::size(Patterns))
             return Status::InvalidIndex;
-        if (m_command_out == nullptr)
-            return Status::InvalidEndpoint;
 
         m_player_idx = player_idx;
         DiscardReplies(0);
