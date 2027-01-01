@@ -264,3 +264,157 @@ controller, and the console stays stable.
 [GamepadHandler.cpp](../src/platform/input/GamepadHandler.cpp),
 [HidSharedMemoryManager.cpp](../src/platform/mitm/HidSharedMemoryManager.cpp) and the MITM server
 [HidMitmServer.cpp](../src/platform/mitm/HidMitmServer.cpp).
+
+---
+
+## TC14: Player LEDs follow the player number
+
+**Steps:**
+1. Boot the Switch and plug an Xbox 360 wired controller, then the Xbox 360 wireless receiver
+   with a synced pad (or use the network pad as the second player).
+2. Open the grip/order screen (Controllers → Change Grip/Order) and swap the players.
+
+**Expected result:**
+- About a second after each attach, the log shows `Input 0 shows player N` and the LED
+  quadrant of the pad matches N (top-left for player 1, top-right for 2, ...).
+- After the swap, each LED moves to its new player number.
+
+**If this test fails, investigate:**
+`UpdatePlayerLeds` in [GamepadHandler.cpp](../src/platform/input/GamepadHandler.cpp),
+[HdlsSession.cpp](../src/platform/input/HdlsSession.cpp) (`DumpNpadAssignment`) and `SetPlayerLed`
+in [Xbox360Controller.cpp](../src/controllerlib/src/drivers/Xbox360Controller.cpp).
+
+---
+
+## TC15: rumble_strength
+
+**Steps:**
+1. `mode=mitm`, reboot, plug a controller with rumble, launch the companion NRO
+   (`/switch/sys-con.nro`) from hbmenu through the Album.
+2. Raise the vibration with `+` to 100 %, once with `rumble_strength=100` in `[default]`, then
+   with `0`, `50` and `200` (reboot between values).
+3. Set `rumble_strength=500` and reboot.
+
+**Expected result:**
+- 0 gives no rumble, 50 a clearly weaker one, 200 a stronger one than 100.
+- 500 is refused with an error in the log and the controller keeps 100.
+
+**If this test fails, investigate:**
+`rumble_strength` in [Config.cpp](../src/app/Config.cpp), `RumbleValue::Scaled` in
+[ControllerTypes.h](../src/controllerlib/include/controllerlib/ControllerTypes.h) and `UpdateOutput`
+in [GamepadHandler.cpp](../src/platform/input/GamepadHandler.cpp).
+
+---
+
+## TC16: A rumble the game stops updating ends (#145)
+
+**Steps:**
+1. `mode=mitm`, reboot, companion NRO as in TC15, vibration raised to 100 %.
+2. Press HOME while it rumbles, and stay on the Home Menu.
+3. Go back to the NRO, then close it from the Home Menu while it rumbles.
+
+**Expected result:**
+The pad stops rumbling within about 2 seconds in both cases and starts again when the NRO
+sends vibration again.
+
+**If this test fails, investigate:**
+`GetRumble` and `VibrationTimeoutNs` in
+[HidSharedMemoryManager.cpp](../src/platform/mitm/HidSharedMemoryManager.cpp).
+
+---
+
+## TC17: A game that changes the hold type does not loop on the controller applet (#145)
+
+**Steps:**
+1. `mode=mitm`, reboot, plug a controller.
+2. Start Hades II (or another game that asks for a Joy-Con hold type) and get past the
+   controller applet.
+
+**Expected result:**
+The applet closes once a controller is confirmed and the game starts; it does not reopen in a
+loop.
+
+**If this test fails, investigate:**
+The mirrored range (`AfterNpadOffset` to the end of the shared memory) in
+[HidSharedMemoryManager.cpp](../src/platform/mitm/HidSharedMemoryManager.cpp): hid keeps the
+debug mouse lifo at 0x3DC00 and the npad condition with the hold type at 0x3E200.
+
+---
+
+## TC18: A slow controller does not stall the others (#145)
+
+**Steps:**
+1. Boot the Switch and plug a controller, keep moving its stick in the input test menu.
+2. Plug an Xbox One controller (its first command can take tens of seconds to complete), then
+   a second ordinary controller.
+
+**Expected result:**
+- The first controller never stops responding, neither while the Xbox One pad starts nor
+  while the second controller starts.
+- The log shows at most one `Write not finished after 1000 ms, left pending` per stuck
+  endpoint, no storm of them.
+
+**If this test fails, investigate:**
+`Write`/`FinishWrite` in [UsbEndpoint.cpp](../src/platform/usb/UsbEndpoint.cpp) and the plug
+mutex in [UsbDiscovery.cpp](../src/app/UsbDiscovery.cpp) (the USB lock must not be held
+across a controller start).
+
+---
+
+## TC19: Unplugging one controller among many interfaces (#145)
+
+**Steps:**
+1. Plug controllers that hold more than 8 USB interfaces together (for example an Xbox
+   wireless adapter, a Steam controller and two HID pads).
+2. Unplug one of them.
+
+**Expected result:**
+Only the unplugged controller disconnects; the others keep working.
+
+**If this test fails, investigate:**
+`WatchRemovals` in [UsbDiscovery.cpp](../src/app/UsbDiscovery.cpp) (`MaxAcquiredInterfaces`).
+
+---
+
+## TC20: Plug and unplug a device with interfaces sys-con leaves alone (#145)
+
+**Steps:**
+1. Plug and unplug, three times, a controller whose driver opens only some of its interfaces
+   (Switch 2 Pro Controller: audio; Steam controller: keyboard and mouse).
+
+**Expected result:**
+No crash and no error on unplug; the controller works after each replug.
+
+**If this test fails, investigate:**
+`Close` in [UsbInterface.cpp](../src/platform/usb/UsbInterface.cpp) (an interface that was
+never acquired must not be closed).
+
+---
+
+## TC21: Switch 2 Pro Controller (#145)
+
+**Steps:**
+1. Boot the Switch with the default config and plug a Switch 2 Pro Controller (`057e-2069`).
+2. Exercise every button and both sticks in the input test menu; hold the sticks at rest.
+3. Recalibrate the sticks on a Switch 2, then plug the controller again.
+4. `mode=mitm`, reboot, companion NRO: rumble and six-axis. Turn the pad a quarter turn and
+   compare with a Pro Controller in a motion-aim game.
+5. Unplug it and use it on its Switch 2 again.
+6. Add `057e-2069` to `discovery_exclude_vidpid` and reboot; then remove it, set
+   `discovery_mode=1` with `discovery_vidpid=057e-*` and reboot.
+
+**Expected result:**
+- The log shows the controller acquired, `N/10 start commands acknowledged` and its stick
+  calibration; all buttons map per `[switch2pro]`, the sticks read exactly 0 at rest.
+- Step 3 logs `user calibration read` for the left stick (and the right one, which confirms
+  its address, 0x1FC080).
+- Rumble is felt, six-axis moves in the NRO, and a quarter turn aims as far as with a Pro
+  Controller (a shorter aim means the motion time base is off).
+- The LED shows the player number.
+- The controller is still paired with its Switch 2.
+- Step 6: excluded, it is left alone; with `057e-*` listed it is taken.
+
+**If this test fails, investigate:**
+[Switch2ProController.cpp](../src/controllerlib/src/drivers/Switch2ProController.cpp)
+(`MotionSamplePeriodS` for the aim, the user calibration blocks) and `SelectSwitch2Pro` /
+`StartSwitch2Pro` in [UsbDiscovery.cpp](../src/app/UsbDiscovery.cpp).
