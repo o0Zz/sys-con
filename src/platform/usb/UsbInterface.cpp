@@ -70,7 +70,10 @@ namespace syscon
                 m_out_endpoints[i]->Close();
         }
 
-        usbHsIfClose(&m_session);
+        // usbHsIfClose sends a close request even on a session that was never acquired: a device
+        // closes every interface, including the ones its driver never opened.
+        if (usbHsIfIsActive(&m_session))
+            usbHsIfClose(&m_session);
 
         LogDebug("UsbInterface[%04x-%04x] Closed !", m_interface.device_desc.idVendor, m_interface.device_desc.idProduct);
     }
