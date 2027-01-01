@@ -22,6 +22,7 @@ def test_tc25_album_opened_and_closed_again_and_again(console, options):
         opened = console.wait_for_log(r"session accepted for program %s" % ALBUM, since, 60)
         if not opened:
             console.screenshot("tc25-%02d-not-opened" % i)
+            console.save_log("tc25")
         assert opened, "launch %d: hbmenu not intercepted" % (i + 1)
 
         time.sleep(5)

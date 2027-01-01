@@ -25,17 +25,18 @@ def test_tc24_game_launched_and_closed_again_and_again(console, options):
         hooked = console.wait_for_log(r"HidMitm: CreateAppletResource hooked for program (0x01\w+)", since, 90)
         if not hooked:
             console.screenshot("tc24-%02d-not-started" % i)
+            console.save_log("tc24")
+            console.close_game()
         assert hooked, "launch %d: no game intercepted" % (i + 1)
 
         time.sleep(10)
         console.tap("A", wait=4)  # past the title screen, through the MITM
         console.screenshot("tc24-%02d" % i)
-        console.home()
-        console.tap("X", wait=2)  # close the software
-        console.tap("A", wait=2)
+        console.close_game()
         reaped = console.wait_for_log(r"is not running anymore, remove it", since, 60)
         if not reaped:
             console.screenshot("tc24-%02d-not-closed" % i)
+            console.save_log("tc24")
         assert reaped, "launch %d: the closed game was not reaped" % (i + 1)
 
     log = console.save_log("tc24")[start:]

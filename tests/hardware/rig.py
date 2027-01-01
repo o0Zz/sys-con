@@ -47,6 +47,8 @@ class Rig:
         self.mode = None
         self.pad = None
         self.autopilot_pad = False
+        self.log_file = ""
+        self.log_text = ""
 
     # --- transport -----------------------------------------------------------------------
 
@@ -61,10 +63,19 @@ class Rig:
                 time.sleep(6)
 
     def read_log(self):
-        """This boot's part of sys-con's log."""
+        """Everything sys-con logged since this boot, a text that only grows: positions in it
+        stay valid across sys-con starting its log over at 1 MiB, which a pad tapping at
+        log_level=1 reaches within a few game launches."""
         raw = self.retry(lambda: self.api.read_file(config.LOG_PATH)).decode("utf-8", "replace")
-        start = raw.rfind("SYS-CON started")
-        return raw[raw.rfind("\n", 0, start) + 1:] if start >= 0 else ""
+        if self.log_file and raw.startswith(self.log_file):
+            self.log_text += raw[len(self.log_file):]
+        elif self.log_file or "SYS-CON started" not in raw:
+            self.log_text += raw
+        else:
+            start = raw.rfind("SYS-CON started")
+            self.log_text = raw[raw.rfind("\n", 0, start) + 1:]
+        self.log_file = raw
+        return self.log_text
 
     def save_log(self, name):
         text = self.read_log()
@@ -122,6 +133,8 @@ class Rig:
     def reboot(self):
         self.close_pad()
         self.autopilot_pad = False
+        self.log_file = ""
+        self.log_text = ""
         self.retry(lambda: self.api.power_restart())
         time.sleep(20)
         self.retry(lambda: self.api.wait_until_alive())
@@ -230,6 +243,11 @@ class Rig:
         time.sleep(2)
         self.close_pad()
         self.open_pad()
+
+    def close_game(self):
+        self.home()
+        self.tap("X", wait=2)
+        self.tap("A", wait=2)
 
     def home(self):
         self.attach_autopilot_pad()
