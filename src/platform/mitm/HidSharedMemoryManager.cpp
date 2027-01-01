@@ -23,8 +23,9 @@ namespace syscon
         constexpr size_t NpadSize = sizeof(HidNpadSharedMemoryFormat);
         constexpr size_t NpadEntryCount = sizeof(HidNpadSharedMemoryFormat) / sizeof(HidNpadSharedMemoryEntry);
         constexpr size_t AfterNpadOffset = NpadOffset + NpadSize;
-        // Everything past console_six_axis_sensor is unused padding, so it is never mirrored.
-        constexpr size_t AfterNpadSize = offsetof(HidSharedMemory, unk_x3C220) - AfterNpadOffset;
+        // libnx calls the part past console_six_axis_sensor padding, but hid writes there (0x3DC10
+        // changes every few ms on 23.6.0): mirrored once only, Hades II looped on the controller applet.
+        constexpr size_t AfterNpadSize = HidSharedMemorySize - AfterNpadOffset;
 
         constexpr size_t SixAxisOffset = offsetof(HidNpadSharedMemoryEntry, internal_state.full_key_six_axis_sensor_lifo);
         constexpr size_t AfterSixAxisOffset = SixAxisOffset + sizeof(HidNpadSixAxisSensorLifo);
