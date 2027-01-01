@@ -353,6 +353,14 @@ namespace syscon
 
             LogDebug("USBInterface %d interfaces acquired !", count);
 
+            // usb:hs documents no maximum: past the buffer, the interfaces it could not list would
+            // read as unplugged and their controllers be removed.
+            if (static_cast<size_t>(count) > MaxAcquiredInterfaces)
+            {
+                LogError("%d interfaces acquired, more than the %d the unplug check can list: nothing removed", count, static_cast<int>(MaxAcquiredInterfaces));
+                continue;
+            }
+
             std::vector<s32> plugged_interface_ids;
             for (s32 i = 0; i < count; i++)
                 plugged_interface_ids.push_back(m_acquired[i].inf.ID);
