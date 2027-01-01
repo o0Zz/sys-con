@@ -1,13 +1,11 @@
 #include "App.h"
 
 #include <switch.h>
-#include <unistd.h>
 #include <memory>
+#include "HeapUsage.h"
 #include "HorizonResult.h"
 #include "Log.h"
 #include "version.h"
-
-extern "C" char *fake_heap_start;
 
 namespace syscon
 {
@@ -83,9 +81,7 @@ namespace syscon
         if (R_FAILED(control_rc))
             LogError("The syscon service failed to start (Error: 0x%08X): Ultrahand cannot reload, reconnect or stop sys-con", control_rc);
 
-        // newlib's mallinfo() reports nonsense on this toolchain; how far sbrk has moved into the
-        // static heap is the high-water mark that actually decides INNER_HEAP_SIZE.
-        LogInfo("Heap after startup: %ld bytes claimed", static_cast<long>(static_cast<char *>(sbrk(0)) - fake_heap_start));
+        LogInfo("Heap after startup: %ld bytes claimed", HeapClaimed());
 
         // A service that failed to start never signals: without power management nothing
         // reports a shutdown, and sys-con runs until the console stops it.

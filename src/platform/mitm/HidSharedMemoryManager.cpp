@@ -1,4 +1,5 @@
 #include "HidSharedMemoryManager.h"
+#include "HeapUsage.h"
 #include "Log.h"
 #include <string.h> // memcpy
 #include <algorithm>
@@ -576,6 +577,8 @@ namespace syscon
             unmaps a shared memory and closes an IAppletResource session, none of which should
             run with the mirror thread blocked behind it.
         */
+        dead.clear();
+        LogDebug("Heap after a client left: %ld bytes claimed", HeapClaimed());
     }
 
     void HidSharedMemoryManager::DumpProcessesAndMemoryAddr()

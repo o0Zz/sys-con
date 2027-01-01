@@ -1,4 +1,5 @@
 #include "ControllerRegistry.h"
+#include "HeapUsage.h"
 #include "Log.h"
 #include "GamepadHandler.h"
 #include "KeyboardMouseHandler.h"
@@ -110,6 +111,11 @@ namespace syscon
                 it = m_handlers.erase(it);
             }
         }
+
+        if (unplugged.empty())
+            return;
+        unplugged.clear();
+        LogDebug("Heap after an unplug: %ld bytes claimed", HeapClaimed());
     }
 
     void ControllerRegistry::Clear()

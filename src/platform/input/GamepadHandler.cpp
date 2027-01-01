@@ -1,4 +1,5 @@
 #include "GamepadHandler.h"
+#include "HeapUsage.h"
 #include "HorizonResult.h"
 #include "Log.h"
 #include <algorithm>
@@ -497,7 +498,7 @@ namespace syscon
         if (m_hdls_handles[input_idx].handle != 0)
         {
             Result rc = hiddbgDetachHdlsVirtualDevice(m_hdls_handles[input_idx]);
-            LogDebug("GamepadHandler[%04x-%04x] Released the hiddbg device of input: %d (Error: 0x%08X)", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc);
+            LogDebug("GamepadHandler[%04x-%04x] Released the hiddbg device of input: %d (Error: 0x%08X), heap %ld bytes claimed", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx, rc, HeapClaimed());
             m_hdls_handles[input_idx].handle = 0;
         }
     }
