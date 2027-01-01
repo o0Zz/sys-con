@@ -20,6 +20,9 @@ namespace syscon
         UsbInterface(UsbHsInterface &interface);
         ~UsbInterface();
 
+        // Takes the interface without opening anything on it; Open() does both. For a device the
+        // console competes for, this comes before anything slow.
+        controllerlib::Status Acquire();
         virtual controllerlib::Status Open() override;
         virtual void Close() override;
 

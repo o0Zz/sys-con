@@ -11,6 +11,7 @@ public:
     MOCK_METHOD(controllerlib::Status, Open, (int maxPacketSize), (override));
     MOCK_METHOD(void, Close, (), (override));
     MOCK_METHOD(controllerlib::Status, Write, (const uint8_t *inBuffer, size_t bufferSize), (override));
+    MOCK_METHOD(controllerlib::Status, WriteNoWait, (const uint8_t *inBuffer, size_t bufferSize), (override));
     MOCK_METHOD(controllerlib::Status, Read, (uint8_t *outBuffer, size_t *bufferSizeInOut, uint64_t aTimeoutUs), (override));
 
     Direction GetDirection() override

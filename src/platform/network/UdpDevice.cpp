@@ -201,6 +201,13 @@ namespace syscon
         return Status::NotImplemented;
     }
 
+    Status UdpEndpoint::WriteNoWait(const uint8_t *inBuffer, size_t bufferSize)
+    {
+        (void)inBuffer;
+        (void)bufferSize;
+        return Status::NotImplemented;
+    }
+
     Status UdpEndpoint::Read(uint8_t *outBuffer, size_t *bufferSizeInOut, uint64_t aTimeoutUs)
     {
         if (!m_request_created)

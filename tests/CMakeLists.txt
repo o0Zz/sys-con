@@ -30,6 +30,7 @@ set(TEST_FILES
     drivers/test_sinput.cpp
     drivers/test_steam2026.cpp
     drivers/test_switch.cpp
+    drivers/test_switch2pro.cpp
     drivers/test_wii.cpp
     drivers/test_xbox360w.cpp
     drivers/test_xboxone.cpp

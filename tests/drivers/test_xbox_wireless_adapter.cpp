@@ -45,6 +45,8 @@ namespace
             return Status::Success;
         }
 
+        Status WriteNoWait(const uint8_t *, size_t) override { return Status::NotImplemented; }
+
         Status Read(uint8_t *buffer, size_t *size, uint64_t timeout_us) override
         {
             if (timeout_us != 0)

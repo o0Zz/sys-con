@@ -35,6 +35,7 @@ namespace syscon
 
         /// Input-only: the sender gets nothing back, so this always fails.
         controllerlib::Status Write(const uint8_t *inBuffer, size_t bufferSize) override;
+        controllerlib::Status WriteNoWait(const uint8_t *inBuffer, size_t bufferSize) override;
 
         /*
             One datagram, or Status::Timeout.

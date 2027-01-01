@@ -28,6 +28,17 @@ namespace syscon
         return Status::Success;
     }
 
+    Status UsbDevice::Acquire()
+    {
+        for (auto &&interface : m_interfaces)
+        {
+            const Status status = static_cast<UsbInterface *>(interface.get())->Acquire();
+            if (status != Status::Success)
+                return status;
+        }
+        return Status::Success;
+    }
+
     void UsbDevice::Close()
     {
         for (auto &&interface : m_interfaces)

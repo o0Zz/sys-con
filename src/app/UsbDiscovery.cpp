@@ -21,6 +21,16 @@ namespace syscon
         constexpr u64 OneMillisecondNs = 1'000'000;
         constexpr u64 OneSecondNs = 1'000'000'000;
 
+        const VidPid Switch2Pro(Switch2ProController::VendorId, Switch2ProController::ProductId);
+        // The console takes its HID interface when it gets there first, and may let it go again.
+        constexpr u64 Switch2ProRetryNs = 3 * OneSecondNs;
+        constexpr int MaxSwitch2ProFailures = 3;
+
+        bool IsSwitch2Pro(const UsbHsInterface &interface)
+        {
+            return Switch2Pro.Matches(interface.device_desc.idVendor, interface.device_desc.idProduct);
+        }
+
         constexpr u16 InterfaceClassSubClassProtocol = UsbHsInterfaceFilterFlags_bInterfaceClass | UsbHsInterfaceFilterFlags_bInterfaceSubClass | UsbHsInterfaceFilterFlags_bInterfaceProtocol;
         constexpr u16 InterfaceVidPid = UsbHsInterfaceFilterFlags_idVendor | UsbHsInterfaceFilterFlags_idProduct;
 
@@ -149,6 +159,12 @@ namespace syscon
         for (const VidPid &vidpid : m_excluded)
             LogInfo("USB exclusion: %s is never taken", vidpid.ToString().c_str());
 
+        // Only its own vid-pid excludes it: 057e-* means the controllers the console drives itself.
+        const auto lists = [](const std::vector<VidPid> &list)
+        { return std::find(list.begin(), list.end(), Switch2Pro) != list.end(); };
+        m_switch2pro_enabled = !lists(m_excluded) && (mode == DiscoveryMode::HidAndXbox || lists(config.discovery_vidpid));
+        LogInfo("Switch 2 Pro Controller: %s", m_switch2pro_enabled ? "taken" : "left alone, as configured");
+
         if (mode == DiscoveryMode::HidAndXbox || mode == DiscoveryMode::VidPidAndXbox)
             AddEvent({.Flags = UsbHsInterfaceFilterFlags_bcdDevice_Min, .bcdDevice_Min = 0x0000}, "XBOX");
 
@@ -275,21 +291,19 @@ namespace syscon
                 m_rejected_interface_ids.clear();
             ForgetUnpluggedRejections();
 
-            s32 count = 0;
+            s32 count = SelectSwitch2Pro(m_selected);
             const Probe *matched = nullptr;
-            for (const Probe &probe : m_probes)
+            for (size_t i = 0; count == 0 && i < m_probes.size(); i++)
             {
-                if ((count = SelectDevice(probe, m_selected)) > 0)
-                {
-                    matched = &probe;
-                    break;
-                }
+                if ((count = SelectDevice(m_probes[i], m_selected)) > 0)
+                    matched = &m_probes[i];
             }
 
-            if (matched == nullptr)
+            if (count == 0)
             {
                 LogDebug("No HID or XBOX interfaces found !");
-                timeout_ns = UINT64_MAX;
+                // Its interfaces arrive one at a time, and a lost race with the console is tried again.
+                timeout_ns = m_switch2pro_waiting ? OneSecondNs : UINT64_MAX;
                 continue;
             }
 
@@ -310,7 +324,10 @@ namespace syscon
             // Another controller may be waiting right behind this one.
             timeout_ns = OneMillisecondNs;
 
-            StartDevice(matched->kind, matched->default_profile, m_selected, count);
+            if (matched == nullptr)
+                StartSwitch2Pro(m_selected, count);
+            else
+                StartDevice(matched->kind, matched->default_profile, m_selected, count);
         }
     }
 
@@ -404,7 +421,7 @@ namespace syscon
         s32 count = 0;
         for (s32 i = 0; i < total; i++)
         {
-            if (IsRejected(m_found[i]) || IsExcluded(m_found[i]))
+            if (IsRejected(m_found[i]) || IsExcluded(m_found[i]) || IsSwitch2Pro(m_found[i]))
                 continue;
 
             if (count == 0)
@@ -419,6 +436,80 @@ namespace syscon
         }
 
         return count;
+    }
+
+    /*
+        The HID and the vendor interface of one Switch 2 Pro Controller, in that order, because the
+        console only competes for the first; nothing until both are there. The audio interfaces are
+        left to the console.
+    */
+    s32 UsbDiscovery::SelectSwitch2Pro(UsbHsInterface *interfaces)
+    {
+        m_switch2pro_waiting = false;
+        if (!m_switch2pro_enabled)
+            return 0;
+
+        if (m_switch2pro_retry_tick != 0)
+        {
+            m_switch2pro_waiting = true;
+            if (armGetSystemTick() < m_switch2pro_retry_tick)
+                return 0;
+            m_switch2pro_retry_tick = 0;
+        }
+
+        const s32 total = QueryAvailableInterfaces(m_found, sizeof(m_found), DeviceFilter(Switch2Pro));
+        for (s32 i = 0; i < total; i++)
+        {
+            if (m_found[i].inf.interface_desc.bInterfaceClass != USB_CLASS_VENDOR_SPEC || IsRejected(m_found[i]))
+                continue;
+
+            m_switch2pro_waiting = true;
+            for (s32 j = 0; j < total; j++)
+            {
+                if (m_found[j].inf.interface_desc.bInterfaceClass != USB_CLASS_HID || m_found[j].busID != m_found[i].busID || m_found[j].deviceID != m_found[i].deviceID)
+                    continue;
+
+                interfaces[0] = m_found[j];
+                interfaces[1] = m_found[i];
+                return 2;
+            }
+        }
+        return 0;
+    }
+
+    /*
+        The interfaces are acquired before anything slow: reading config.ini or writing a log line
+        is long enough for the console to take the HID interface.
+    */
+    void UsbDiscovery::StartSwitch2Pro(UsbHsInterface *interfaces, s32 count)
+    {
+        auto device = std::make_unique<UsbDevice>(interfaces, count);
+        const Status acquired = device->Acquire();
+
+        LogInfo("Switch 2 Pro Controller found (bus %u, device %u): %s", interfaces[0].busID, interfaces[0].deviceID, acquired == Status::Success ? "acquired" : "the console was faster");
+
+        Result rc = ToHorizonResult(acquired);
+        if (acquired == Status::Success)
+        {
+            const ControllerSettings settings = m_config.LoadController(Switch2Pro.vid, Switch2Pro.pid, m_auto_add, "switch2pro").value_or(ControllerSettings{});
+            rc = m_controllers.AddGamepad(std::make_unique<Switch2ProController>(std::move(device), settings.controller, std::make_unique<Logger>()), settings.style);
+        }
+        else
+            device->Close();
+
+        if (R_SUCCEEDED(rc))
+        {
+            m_switch2pro_failures = 0;
+            return;
+        }
+
+        if (++m_switch2pro_failures >= MaxSwitch2ProFailures)
+        {
+            m_switch2pro_failures = 0;
+            Reject(interfaces, count);
+            return;
+        }
+        m_switch2pro_retry_tick = armGetSystemTick() + armNsToTicks(Switch2ProRetryNs);
     }
 
     // A start that fails rejects the interfaces it was given until they are replugged.

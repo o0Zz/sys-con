@@ -236,7 +236,7 @@ rumble_strength=60
 ### Rumble on a controller without a dedicated driver
 
 Controllers sys-con has a driver for (`xbox`, `xbox360`, `xbox360w`, `xboxone`, `dualshock3`,
-`switch`, `wii` — the Wii U GameCube adapter —, `sinput`, `steam2026` and `xboxadapter`) rumble on their own.
+`switch`, `switch2pro`, `wii` — the Wii U GameCube adapter —, `sinput`, `steam2026` and `xboxadapter`) rumble on their own.
 Any other pad is handled as a generic HID device, and for those you can describe the rumble
 report yourself with `vibration=`:
 

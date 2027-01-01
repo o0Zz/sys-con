@@ -20,11 +20,12 @@ namespace syscon
     {
     }
 
-    Status UsbInterface::Open()
+    Status UsbInterface::Acquire()
     {
-        UsbHsLock usb_lock;
+        if (usbHsIfIsActive(&m_session))
+            return Status::Success;
 
-        LogDebug("UsbInterface[%04x-%04x] Opening ...", m_interface.device_desc.idVendor, m_interface.device_desc.idProduct);
+        UsbHsLock usb_lock;
 
         Result rc = usbHsAcquireUsbIf(&m_session, &m_interface);
         if (R_FAILED(rc))
@@ -32,6 +33,19 @@ namespace syscon
             LogError("UsbInterface[%04x-%04x] Failed to acquire USB interface - Error: 0x%X (Module: 0x%X, Desc: 0x%X) !", m_interface.device_desc.idVendor, m_interface.device_desc.idProduct, rc, R_MODULE(rc), R_DESCRIPTION(rc));
             return Status::UsbInterfaceAcquire;
         }
+
+        return Status::Success;
+    }
+
+    Status UsbInterface::Open()
+    {
+        UsbHsLock usb_lock;
+
+        LogDebug("UsbInterface[%04x-%04x] Opening ...", m_interface.device_desc.idVendor, m_interface.device_desc.idProduct);
+
+        const Status status = Acquire();
+        if (status != Status::Success)
+            return status;
 
         for (size_t i = 0; i < MaxEndpoints; i++)
         {

@@ -40,7 +40,7 @@ adapter to buy, no PC in the middle.
 | Xbox        | Original Xbox, Xbox 360 (wired and wireless receiver), Xbox One, Series, Xbox Wireless Adapter for Windows |
 | Steam       | Steam Controllers                                                        |
 | SInput      | [SInput](https://github.com/HandHeldLegend/SInput-HID) pads: Hand Held Legend ProGCC / GC Ultimate, Void Gaming, ... |
-| Nintendo    | Switch Pro Controller, GameCube adapters (left to the console by default) |
+| Nintendo    | Switch 2 Pro Controller, Switch Pro Controller and GameCube adapters (the last two left to the console by default) |
 | Generic     | Any PC gamepad, joystick, arcade stick or wheel                          |
 
 See the full list of [tested controllers](doc/TestedControllers.md).

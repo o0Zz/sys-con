@@ -21,6 +21,7 @@ namespace syscon
         bool m_write_pending = false;
 
         controllerlib::Status PostRead();
+        controllerlib::Status PostWrite(const uint8_t *inBuffer, size_t bufferSize);
         controllerlib::Status FinishWrite(u64 timeout_ns);
 
     public:
@@ -30,6 +31,7 @@ namespace syscon
         virtual controllerlib::Status Open(int maxPacketSize = 0) override;
         virtual void Close() override;
         virtual controllerlib::Status Write(const uint8_t *inBuffer, size_t bufferSize) override;
+        virtual controllerlib::Status WriteNoWait(const uint8_t *inBuffer, size_t bufferSize) override;
         virtual controllerlib::Status Read(uint8_t *outBuffer, size_t *bufferSizeInOut, u64 aTimeoutUs) override;
         virtual controllerlib::IUSBEndpoint::Direction GetDirection() override;
         virtual controllerlib::IUSBEndpoint::EndpointDescriptor *GetDescriptor() override;

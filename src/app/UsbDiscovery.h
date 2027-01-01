@@ -59,6 +59,8 @@ namespace syscon
 
         s32 SelectDevice(const Probe &probe, UsbHsInterface *interfaces);
         void StartDevice(DeviceKind kind, const std::string &default_profile, UsbHsInterface *interfaces, s32 count);
+        s32 SelectSwitch2Pro(UsbHsInterface *interfaces);
+        void StartSwitch2Pro(UsbHsInterface *interfaces, s32 count);
         bool BelongsToDedicatedDriver(const UsbHsInterface &interface) const;
         bool IsRejected(const UsbHsInterface &interface) const;
         bool IsExcluded(const UsbHsInterface &interface) const;
@@ -71,6 +73,13 @@ namespace syscon
 
         bool m_auto_add = false;
         std::vector<VidPid> m_excluded;
+
+        // The arrival thread's alone.
+        bool m_switch2pro_enabled = false;
+        // One is plugged but not started yet: polled until it is, or rejected.
+        bool m_switch2pro_waiting = false;
+        int m_switch2pro_failures = 0;
+        u64 m_switch2pro_retry_tick = 0; // Nonzero: a start failed, not tried again before this tick.
 
         // The built-in probes discovery_mode allows, then one per discovery_vidpid entry.
         std::vector<Probe> m_probes;

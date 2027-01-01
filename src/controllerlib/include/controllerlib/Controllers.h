@@ -7,6 +7,7 @@
 #include "controllerlib/drivers/XboxWirelessAdapter.h"
 #include "controllerlib/drivers/Dualshock3Controller.h"
 #include "controllerlib/drivers/SwitchController.h"
+#include "controllerlib/drivers/Switch2ProController.h"
 #include "controllerlib/drivers/WiiController.h"
 #include "controllerlib/drivers/GenericHIDController.h"
 #include "controllerlib/drivers/SInputController.h"

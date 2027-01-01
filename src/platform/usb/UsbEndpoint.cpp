@@ -88,6 +88,28 @@ namespace syscon
     */
     Status UsbEndpoint::Write(const uint8_t *inBuffer, size_t bufferSize)
     {
+        Status status = PostWrite(inBuffer, bufferSize);
+        if (status != Status::Success)
+            return status;
+
+        status = FinishWrite(WriteTimeoutNs);
+        if (status != Status::Success)
+            return status;
+
+        /* bInterval pacing belongs to this endpoint: sleeping under the global USB lock stalls every
+           other controller's polling thread for the whole interval. */
+        svcSleepThread(m_descriptor->bInterval * 1000000);
+
+        return Status::Success;
+    }
+
+    Status UsbEndpoint::WriteNoWait(const uint8_t *inBuffer, size_t bufferSize)
+    {
+        return PostWrite(inBuffer, bufferSize);
+    }
+
+    Status UsbEndpoint::PostWrite(const uint8_t *inBuffer, size_t bufferSize)
+    {
         if (GetDirection() == Direction::In)
         {
             LogError("UsbEndpoint[0x%02X] Trying to write an INPUT endpoint!", m_descriptor->bEndpointAddress);
@@ -125,15 +147,6 @@ namespace syscon
         }
 
         m_write_pending = true;
-
-        Status status = FinishWrite(WriteTimeoutNs);
-        if (status != Status::Success)
-            return status;
-
-        /* bInterval pacing belongs to this endpoint: sleeping under the global USB lock stalls every
-           other controller's polling thread for the whole interval. */
-        svcSleepThread(m_descriptor->bInterval * 1000000);
-
         return Status::Success;
     }
 
