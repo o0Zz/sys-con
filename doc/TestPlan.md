@@ -257,7 +257,9 @@ A crash here means that stack is likely undersized.
 3. Move the selection with the controller.
 
 **Expected result:**
-The log shows the applet (`0x0100000000001007`) being intercepted (`HidMitm: CreateAppletResource hooked for program ...`), the selection follows the
+The selection in the profile-select applet follows the controller (the applets talk to the
+real hid). Once the game starts, the log shows it intercepted
+(`HidMitm: CreateAppletResource hooked for program 0x0100...`), the game reacts to the
 controller, and the console stays stable.
 
 **If this test fails, investigate:**
