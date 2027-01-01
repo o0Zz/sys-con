@@ -87,10 +87,9 @@ namespace syscon
     void ControllerRegistry::RemoveUnplugged(const std::vector<s32> &plugged_interface_ids)
     {
         /*
-            A handler's destructor joins its polling thread and tears down USB, so it must not
-            run while m_mutex is held: the USB thread holds the USB lock while it waits for
-            m_mutex in Add. The unplugged handlers are moved out under the lock and destroyed
-            once it is released.
+            A handler's destructor joins its polling thread and tears down USB, which takes a
+            while. The unplugged handlers are moved out under m_mutex and destroyed once it is
+            released, so IsFull, Add and ReloadMappings are not held up meanwhile.
         */
         std::vector<std::unique_ptr<DeviceHandler>> unplugged;
         {

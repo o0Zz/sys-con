@@ -7,6 +7,7 @@
 #include "UsbHsLock.h"
 #include <algorithm>
 #include <cstring>
+#include <mutex>
 
 using namespace controllerlib;
 
@@ -263,11 +264,12 @@ namespace syscon
             LogDebug("New USB device detected (Or polling timeout), checking for controllers ...");
 
             /*
-                The USB stack stays locked while the controller starts: with several controllers
-                connected at boot, starting one while another is probed broke the USB stack (an
-                Xbox 360 wired controller could not have its LED set).
+                The USB lock is not held across a start: a start takes 100-250 ms, no other
+                controller's input thread could re-post its read for that long, and a pad that
+                talks with no read posted wedges its interrupt IN endpoint for 30-60 s. A start
+                still never overlaps a probe, both run on this thread.
             */
-            UsbHsLock usb_lock;
+            std::lock_guard<std::mutex> plug_lock(m_plug_mutex);
 
             if (R_SUCCEEDED(rc) && static_cast<size_t>(idx) == m_event_count)
                 m_rejected_interface_ids.clear();
@@ -329,6 +331,7 @@ namespace syscon
 
             LogDebug("USBInterface state was changed !");
 
+            std::lock_guard<std::mutex> plug_lock(m_plug_mutex);
             const s32 count = QueryAcquiredInterfaces(m_acquired, sizeof(m_acquired));
 
             LogDebug("USBInterface %d interfaces acquired !", count);

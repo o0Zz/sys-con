@@ -156,7 +156,9 @@ Shared state and its lock:
 - Every worker thread is a `syscon::Thread` (`src/platform/system/Thread.h`): it owns its stack and
   is stopped and joined by its destructor.
 - All USB access is serialised by `UsbHsLock`, a RAII guard over one process-wide
-  `std::recursive_mutex`.
+  `std::recursive_mutex`, held around each usbHs call and never across a controller start.
+- `UsbDiscovery`'s plug mutex keeps a controller start and the removal of unplugged
+  controllers apart, so a removal never works from a list taken in the middle of a start.
 - Polling threads run on **core 3**, which is the core Horizon reserves for input; this is
   deliberate and affects latency.
 

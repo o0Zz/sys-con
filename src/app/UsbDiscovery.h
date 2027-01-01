@@ -5,6 +5,7 @@
 #include "IFileManager.h"
 #include "Thread.h"
 #include <switch.h>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -98,6 +99,13 @@ namespace syscon
         */
         static constexpr size_t MaxAcquiredInterfaces = 30;
         UsbHsInterface m_acquired[MaxAcquiredInterfaces] = {};
+
+        /*
+            Held while a controller starts and while the unplugged ones are removed: a list of
+            acquired interfaces taken during a start would not name the controller it adds, which
+            would then be torn down as unplugged, or kept although it was unplugged meanwhile.
+        */
+        std::mutex m_plug_mutex;
 
         Thread m_arrival_thread;
         Thread m_removal_thread;
