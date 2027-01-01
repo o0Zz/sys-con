@@ -16,8 +16,12 @@ namespace syscon
         u32 m_read_size = 0;
         // IN endpoints only: a posted read stays in flight outside the USB lock.
         std::unique_ptr<PageAligned<0x1000>> m_read_buffer;
+        // OUT endpoints only, allocated on the first write: a timed out write outlives its call.
+        std::unique_ptr<PageAligned<0x1000>> m_write_buffer;
+        bool m_write_pending = false;
 
         controllerlib::Status PostRead();
+        controllerlib::Status FinishWrite(u64 timeout_ns);
 
     public:
         UsbEndpoint(UsbHsClientIfSession &if_session, usb_endpoint_descriptor &desc);

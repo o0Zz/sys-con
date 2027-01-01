@@ -8,6 +8,12 @@ using namespace controllerlib;
 
 namespace syscon
 {
+    namespace
+    {
+        // A command write takes about a millisecond.
+        constexpr u64 WriteTimeoutNs = 1'000'000'000;
+    } // namespace
+
     UsbEndpoint::UsbEndpoint(UsbHsClientIfSession &if_session, usb_endpoint_descriptor &desc)
         : m_interface_session(&if_session),
           m_descriptor(&desc)
@@ -75,41 +81,93 @@ namespace syscon
         usbHsEpClose(&m_endpoint_session);
     }
 
+    /*
+        The wait is bounded and outside the USB lock: usbHsEpPostBuffer waits forever, and under
+        the lock one transfer that did not finish (an Xbox One pad's first command, for 33 s)
+        stopped every other controller for as long.
+    */
     Status UsbEndpoint::Write(const uint8_t *inBuffer, size_t bufferSize)
     {
-        // usb:hs wants a 0x1000-aligned transfer buffer; every write copies into it under the USB lock.
-        alignas(0x1000) static u8 transferBuffer[0x1000];
-
         if (GetDirection() == Direction::In)
-            LogError("UsbEndpoint[0x%02X] Trying to write an INPUT endpoint!", m_descriptor->bEndpointAddress);
-
-        if (bufferSize > sizeof(transferBuffer))
         {
-            LogError("UsbEndpoint[0x%02X] Write of %d bytes exceeds the %d-byte transfer buffer", m_descriptor->bEndpointAddress, static_cast<int>(bufferSize), static_cast<int>(sizeof(transferBuffer)));
+            LogError("UsbEndpoint[0x%02X] Trying to write an INPUT endpoint!", m_descriptor->bEndpointAddress);
             return Status::InvalidArgument;
         }
+
+        if (bufferSize > sizeof(PageAligned<0x1000>::buffer))
+        {
+            LogError("UsbEndpoint[0x%02X] Write of %d bytes exceeds the %d-byte transfer buffer", m_descriptor->bEndpointAddress, static_cast<int>(bufferSize), static_cast<int>(sizeof(PageAligned<0x1000>::buffer)));
+            return Status::InvalidArgument;
+        }
+
+        // One transfer in flight per endpoint: a write left pending by a timeout has to finish first.
+        if (m_write_pending && FinishWrite(0) == Status::Timeout)
+            return Status::Timeout;
 
         LogTrace("UsbEndpoint[0x%02X] Write %zu bytes", m_descriptor->bEndpointAddress, bufferSize);
         LogBuffer(LogLevel::Trace, inBuffer, bufferSize);
 
+        if (!m_write_buffer)
+            m_write_buffer = std::make_unique<PageAligned<0x1000>>();
+        memcpy(m_write_buffer->buffer, inBuffer, bufferSize);
+
+        u32 xfer_id = 0;
         Result rc;
         {
             UsbHsLock usb_lock;
-            u32 transferredSize = 0;
-
-            memcpy(transferBuffer, inBuffer, bufferSize);
-            rc = usbHsEpPostBuffer(&m_endpoint_session, transferBuffer, bufferSize, &transferredSize);
+            rc = usbHsEpPostBufferAsync(&m_endpoint_session, m_write_buffer->buffer, bufferSize, 0, &xfer_id);
         }
+
+        if (R_FAILED(rc))
+        {
+            LogError("UsbEndpoint[0x%02X] Write post failed: 0x%08X (Module: 0x%X, Desc: 0x%X)", m_descriptor->bEndpointAddress, rc, R_MODULE(rc), R_DESCRIPTION(rc));
+            return Status::WriteFailed;
+        }
+
+        m_write_pending = true;
+
+        Status status = FinishWrite(WriteTimeoutNs);
+        if (status != Status::Success)
+            return status;
+
+        /* bInterval pacing belongs to this endpoint: sleeping under the global USB lock stalls every
+           other controller's polling thread for the whole interval. */
+        svcSleepThread(m_descriptor->bInterval * 1000000);
+
+        return Status::Success;
+    }
+
+    Status UsbEndpoint::FinishWrite(u64 timeout_ns)
+    {
+        Event *event = usbHsEpGetXferEvent(&m_endpoint_session);
+        if (R_FAILED(eventWait(event, timeout_ns)))
+        {
+            if (timeout_ns != 0)
+                LogError("UsbEndpoint[0x%02X] Write not finished after %d ms, left pending", m_descriptor->bEndpointAddress, static_cast<int>(timeout_ns / 1000000));
+            return Status::Timeout;
+        }
+
+        eventClear(event);
+        m_write_pending = false;
+
+        UsbHsXferReport report{};
+        u32 count = 0;
+        Result rc;
+        {
+            UsbHsLock usb_lock;
+            rc = usbHsEpGetXferReport(&m_endpoint_session, &report, 1, &count);
+        }
+
+        if (R_SUCCEEDED(rc) && count == 0)
+            rc = MAKERESULT(Module_Libnx, LibnxError_BadInput);
+        if (R_SUCCEEDED(rc))
+            rc = report.res;
 
         if (R_FAILED(rc))
         {
             LogError("UsbEndpoint[0x%02X] Write failed: 0x%08X (Module: 0x%X, Desc: 0x%X)", m_descriptor->bEndpointAddress, rc, R_MODULE(rc), R_DESCRIPTION(rc));
             return Status::WriteFailed;
         }
-
-        /* bInterval pacing belongs to this endpoint: sleeping under the global USB lock stalls every
-           other controller's polling thread for the whole interval. */
-        svcSleepThread(m_descriptor->bInterval * 1000000);
 
         return Status::Success;
     }

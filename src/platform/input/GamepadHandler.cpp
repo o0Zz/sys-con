@@ -633,9 +633,13 @@ namespace syscon
             if (rumble == m_last_rumble[input_idx])
                 continue;
 
-            m_last_rumble[input_idx] = rumble;
+            // Timeout: an earlier write is still in flight. Sent again on the next pass, a stop above all.
+            const Status status = m_controller->SetRumble(input_idx, rumble);
+            if (status == Status::Timeout)
+                continue;
 
-            if (m_controller->SetRumble(input_idx, rumble) != Status::Success)
+            m_last_rumble[input_idx] = rumble;
+            if (status != Status::Success)
                 LogWarning("GamepadHandler[%04x-%04x] Failed to send rumble to input: %d !", m_controller->GetDevice()->GetVendor(), m_controller->GetDevice()->GetProduct(), input_idx);
         }
     }
