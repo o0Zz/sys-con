@@ -5,6 +5,9 @@ It covers the main happy-path scenarios to guarantee a minimally working version
 and it re-exercises past regressions to make sure they have not resurfaced.
 
 **Scope:** manual validation on real hardware (Nintendo Switch) before tagging a release.
+The cases that need nobody at the console (TC1, TC3, TC11–TC14, TC23–TC25) also run
+unattended: `python -m pytest tests/hardware --switch -v --usb-pad <vid-pid>` (see
+[tests/hardware/conftest.py](../tests/hardware/conftest.py) for the rig it expects).
 
 **Pre-requisites:**
 - A Nintendo Switch running a compatible CFW (Atmosphère) with the sys-con build under test installed.
@@ -420,3 +423,59 @@ never acquired must not be closed).
 [Switch2ProController.cpp](../src/controllerlib/src/drivers/Switch2ProController.cpp)
 (`MotionSamplePeriodS` for the aim, the user calibration blocks) and `SelectSwitch2Pro` /
 `StartSwitch2Pro` in [UsbDiscovery.cpp](../src/app/UsbDiscovery.cpp).
+
+---
+
+## TC23: Network pad connected and disconnected 100 times
+
+**Steps:**
+1. `log_level=1`, `network_controller=1` with the `[network]` profile; boot in `mode=hiddbg`.
+2. Connect and disconnect the network pad 100 times, about one second per cycle.
+3. Repeat in `mode=mitm` after a reboot.
+
+**Expected result:**
+Each connect logs `Created the device for input: 0` and each disconnect
+`Released the hiddbg device of input: 0 (Error: 0x00000000)`. In mitm the console gives the
+pad the same player every time. The heap logged on the release stops growing after the first
+ten cycles (less than 4 KiB between the 10th and the 100th). No error in the log.
+
+**If this test fails, investigate:**
+[GamepadHandler.cpp](../src/platform/input/GamepadHandler.cpp) (`ReleaseController`),
+[HdlsSession.cpp](../src/platform/input/HdlsSession.cpp) and
+[ControllerRegistry.cpp](../src/app/ControllerRegistry.cpp) (`RemoveUnplugged`).
+
+---
+
+## TC24: A game launched and closed 10 times (#143)
+
+**Steps:**
+1. `mode=mitm`, `log_level=1`, reboot.
+2. Launch the first game of the Home Menu with the first profile, press A once in it, then
+   close it from the Home Menu. Repeat 10 times.
+
+**Expected result:**
+Every launch logs `HidMitm: CreateAppletResource hooked for program 0x01...` and the game
+reacts to the pad; every close logs `Process id ... is not running anymore, remove it !`.
+The next launch never gets a black screen. `Heap after a client left` stops growing. No error.
+
+**If this test fails, investigate:**
+[HidMitmServer.cpp](../src/platform/mitm/HidMitmServer.cpp) (handles of a request it copied)
+and `RunGarbageCollector` in
+[HidSharedMemoryManager.cpp](../src/platform/mitm/HidSharedMemoryManager.cpp).
+
+---
+
+## TC25: hbmenu opened through the Album 10 times
+
+**Steps:**
+1. `mode=mitm`, `log_level=1`, reboot.
+2. Open the Album (hbmenu), wait for it, close it with HOME. Repeat 10 times.
+
+**Expected result:**
+Every opening logs `HidMitm: session accepted for program 0x010000000000100D` and every
+close reaps the Album. hbmenu comes back with the same process id each time and still reacts
+to the pad. No error.
+
+**If this test fails, investigate:**
+[HidSharedMemoryManager.cpp](../src/platform/mitm/HidSharedMemoryManager.cpp) (an entry
+reused for a new real view of the same process).
