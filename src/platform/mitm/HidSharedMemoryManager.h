@@ -154,6 +154,8 @@ namespace syscon
 
         void SetVibration(uint8_t player_idx, uint8_t device_idx, const HidVibrationValue &value);
         HidVibrationValue GetVibration(uint8_t player_idx, uint8_t device_idx) const;
+        // Idle once nothing was sent for a while: a game that is suspended or has crashed leaves
+        // its last value behind, and the motors would run on.
         controllerlib::RumbleValue GetRumble(uint8_t player_idx) const;
         void ClearVibration(uint8_t player_idx);
 
@@ -195,6 +197,7 @@ namespace syscon
 
         std::array<std::atomic<bool>, 8> m_player_owned;
         std::array<VibrationSlot, 8 * HidSharedMemoryController::VibrationDeviceCount> m_vibration;
+        std::array<std::atomic<u64>, 8> m_vibration_tick{};
 
         std::recursive_mutex m_mutex_sharedmemory;
         std::vector<std::shared_ptr<HidSharedMemoryEntry>> m_sharedmemory_entry_list;

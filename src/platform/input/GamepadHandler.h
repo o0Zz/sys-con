@@ -74,6 +74,7 @@ namespace syscon
 
         // mitm mode only. Null for a sideways Joy-Con, which has neither motion nor rumble there.
         std::shared_ptr<HidSharedMemoryController> m_npads[controllerlib::MaxControllerInputs];
+        // What the pad was last told, whether or not it still has a slot.
         controllerlib::RumbleValue m_last_rumble[controllerlib::MaxControllerInputs]{};
 
         // Handed from the caller of QueueMapping to the input thread, the only one that reads the mapping.

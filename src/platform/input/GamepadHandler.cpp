@@ -473,7 +473,6 @@ namespace syscon
             m_npads[input_idx] = nullptr;
         }
 
-        m_last_rumble[input_idx] = RumbleValue{};
         m_hdls_states[input_idx] = HiddbgHdlsState{};
 
         if (m_hdls_handles[input_idx].handle != 0)
@@ -625,10 +624,10 @@ namespace syscon
         const uint16_t input_count = std::min<uint16_t>(m_controller->GetInputCount(), MaxControllerInputs);
         for (uint16_t input_idx = 0; input_idx < input_count; input_idx++)
         {
-            if (!IsControllerAttached(input_idx) || m_npads[input_idx] == nullptr)
-                continue;
-
-            const RumbleValue rumble = m_npads[input_idx]->GetRumble();
+            // Without a slot it is idle, which a pad that was rumbling still has to be told.
+            RumbleValue rumble{};
+            if (IsControllerAttached(input_idx) && m_npads[input_idx] != nullptr)
+                rumble = m_npads[input_idx]->GetRumble();
 
             if (rumble == m_last_rumble[input_idx])
                 continue;

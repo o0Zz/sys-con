@@ -14,6 +14,9 @@ namespace syscon
         // hid itself updates its shared memory 200 times a second.
         constexpr s64 MirrorPeriodUs = 5000;
 
+        // Games send vibration every frame for as long as an effect lasts.
+        constexpr u64 VibrationTimeoutNs = 2'000'000'000;
+
         // A client that exits leaves its entry behind; the mirror thread drops it within a second.
         constexpr u32 GarbageCollectorPeriodTicks = 200;
 
@@ -328,6 +331,7 @@ namespace syscon
         slot.amp_high.store(value.amp_high, std::memory_order_relaxed);
         slot.freq_low.store(value.freq_low, std::memory_order_relaxed);
         slot.freq_high.store(value.freq_high, std::memory_order_relaxed);
+        m_vibration_tick[player_idx].store(armGetSystemTick(), std::memory_order_relaxed);
     }
 
     HidVibrationValue HidSharedMemoryManager::GetVibration(uint8_t player_idx, uint8_t device_idx) const
@@ -354,6 +358,11 @@ namespace syscon
 
     controllerlib::RumbleValue HidSharedMemoryManager::GetRumble(uint8_t player_idx) const
     {
+        // The tick first: the MITM thread preempts this one and may store a newer one meanwhile.
+        const u64 sent_tick = m_vibration_tick[player_idx].load(std::memory_order_relaxed);
+        if (armGetSystemTick() - sent_tick > armNsToTicks(VibrationTimeoutNs))
+            return controllerlib::RumbleValue{};
+
         return controllerlib::RumbleValue{
             .left = ToRumbleActuator(GetVibration(player_idx, 0)),
             .right = ToRumbleActuator(GetVibration(player_idx, 1)),
