@@ -492,15 +492,13 @@ namespace controllerlib
     // Runs on the input thread, so the reply is not waited for: it sometimes takes a second.
     Status Switch2ProController::SetPlayerLed(uint16_t input_idx, uint8_t player_idx)
     {
-        constexpr uint8_t Patterns[] = {0x1, 0x3, 0x7, 0xF, 0x9, 0x5, 0xD, 0x6};
-
-        if (input_idx != 0 || player_idx >= std::size(Patterns))
+        if (input_idx != 0 || player_idx >= std::size(NintendoPlayerLedPatterns))
             return Status::InvalidIndex;
 
         m_player_idx = player_idx;
         DiscardReplies(0);
 
-        const uint8_t command[16] = {0x09, 0x91, 0x00, 0x07, 0x00, 0x08, 0x00, 0x00, Patterns[player_idx]};
+        const uint8_t command[16] = {0x09, 0x91, 0x00, 0x07, 0x00, 0x08, 0x00, 0x00, NintendoPlayerLedPatterns[player_idx]};
         return m_command_out->Write(command, sizeof(command));
     }
 } // namespace controllerlib

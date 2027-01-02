@@ -279,15 +279,25 @@ controller, and the console stays stable.
    with a synced pad (or use the network pad as the second player).
 2. Open the grip/order screen (Controllers → Change Grip/Order) and swap the players.
 
+3. Repeat with each of the other drivers that drive player LEDs: a Dualshock 3, a Pro
+   Controller over USB (or another pad on the `switch` driver), an SInput pad that announces
+   player LEDs and a Switch 2 Pro Controller. Use them as player 5 once, too.
+
 **Expected result:**
-- About a second after each attach, the log shows `Input 0 shows player N` and the LED
-  quadrant of the pad matches N (top-left for player 1, top-right for 2, ...).
+- About a second after each attach, the log shows `Input 0 shows player N` and the pad's LEDs
+  show N:
+  - Xbox 360: the quadrant (top-left for player 1, top-right for 2, ...).
+  - Dualshock 3: LED N for players 1-4, then the PS3's sums (5 is LEDs 4+1, 6 is 4+2, 7 is
+    4+3, 8 is 4+3+1).
+  - Pro Controller and Switch 2 Pro: the Switch's own patterns (1, 1-2, 1-2-3, all four, then
+    1+4, 1+3, 1+3+4, 2+3 for players 5-8).
+  - SInput: whatever the pad shows for player N.
 - After the swap, each LED moves to its new player number.
 
 **If this test fails, investigate:**
 `UpdatePlayerLeds` in [GamepadHandler.cpp](../src/platform/input/GamepadHandler.cpp),
 [HdlsSession.cpp](../src/platform/input/HdlsSession.cpp) (`DumpNpadAssignment`) and `SetPlayerLed`
-in [Xbox360Controller.cpp](../src/controllerlib/src/drivers/Xbox360Controller.cpp).
+in the pad's driver under [drivers](../src/controllerlib/src/drivers).
 
 ---
 

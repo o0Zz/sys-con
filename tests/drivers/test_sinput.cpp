@@ -211,6 +211,39 @@ TEST(Controller, test_sinput_features_without_imu_keep_motion_off)
     EXPECT_FALSE(controller.Support(ControllerFeature::Motion));
 }
 
+TEST(Controller, test_sinput_player_led_only_when_announced)
+{
+    SInputController controller = MakeController();
+    FeedFeaturesReply(controller, SInputFeatureAccelerometer, 8, 2000);
+    EXPECT_FALSE(controller.Support(ControllerFeature::PlayerLed));
+
+    FeedFeaturesReply(controller, SInputFeaturePlayerLed, 8, 2000);
+    EXPECT_TRUE(controller.Support(ControllerFeature::PlayerLed));
+}
+
+TEST(Controller, test_sinput_player_led_sends_the_player_number)
+{
+    auto mockUSBEndpointIn = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::In);
+    auto mockUSBEndpointOut = std::make_unique<MockUSBEndpoint>(IUSBEndpoint::Direction::Out);
+    MockUSBEndpoint *outEndpoint = mockUSBEndpointOut.get();
+    EXPECT_CALL(*mockUSBEndpointIn, Open).WillOnce(testing::Return(Status::Success));
+    EXPECT_CALL(*mockUSBEndpointOut, Open).WillOnce(testing::Return(Status::Success));
+    EXPECT_CALL(*mockUSBEndpointIn, Read(testing::_, testing::_, testing::_)).WillRepeatedly(testing::Return(Status::Timeout));
+    EXPECT_CALL(*mockUSBEndpointOut, Write(testing::_, SInputCommandBufferSize)).WillOnce(testing::Return(Status::Success));
+
+    ControllerConfig config;
+    auto interface = std::make_unique<MockUSBInterface>(std::move(mockUSBEndpointIn), std::move(mockUSBEndpointOut));
+    EXPECT_CALL(*interface, Open).WillOnce(testing::Return(Status::Success));
+    SInputController controller(std::make_unique<MockDevice>(0x2e8a, 0x10c6, std::move(interface)), config, std::make_unique<MockLogger>());
+    EXPECT_EQ(controller.Initialize(), Status::Success);
+
+    // 1-based, as SDL sends it.
+    uint8_t expected[]{SInputReportIdCommand, SInputCommandPlayerLed, 0x03, 0x00};
+    EXPECT_CALL(*outEndpoint, Write(BufferMatches(expected, sizeof(expected)), SInputCommandBufferSize))
+        .WillOnce(testing::Return(Status::Success));
+    EXPECT_EQ(controller.SetPlayerLed(0, 2), Status::Success);
+}
+
 TEST(Controller, test_sinput_rejects_truncated_report)
 {
     RawInputData rawData;

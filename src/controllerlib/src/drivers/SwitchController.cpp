@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <iterator>
 
 namespace controllerlib
 {
@@ -11,6 +12,7 @@ namespace controllerlib
     constexpr uint8_t OutputIdRumble = 0x10;
     constexpr uint8_t SubcommandEnableImu = 0x40;
     constexpr uint8_t SubcommandEnableVibration = 0x48;
+    constexpr uint8_t SubcommandSetPlayerLights = 0x30;
 
     static_assert(InputBufferSize == 64, "Input byte for switch as to be 64 bytes long");
 
@@ -155,6 +157,23 @@ namespace controllerlib
         EncodeRumble(&rumblePacket[6], rumble.right);
 
         return m_out_pipes[0]->Write(rumblePacket, sizeof(rumblePacket));
+    }
+
+    // The subcommand's reply is a 0x21 report, which ParseData drops.
+    Status SwitchController::SetPlayerLed(uint16_t input_idx, uint8_t player_idx)
+    {
+        if (input_idx != 0 || player_idx >= std::size(NintendoPlayerLedPatterns))
+            return Status::InvalidIndex;
+
+        if (m_out_pipes.empty())
+            return Status::InvalidEndpoint;
+
+        uint8_t setPlayerLights[]{
+            OutputIdSubcommand, (uint8_t)(m_packet_counter++ & 0x0F),
+            0x00, 0x01, 0x40, 0x40,
+            0x00, 0x01, 0x40, 0x40,
+            SubcommandSetPlayerLights, NintendoPlayerLedPatterns[player_idx]};
+        return m_out_pipes[0]->Write(setPlayerLights, sizeof(setPlayerLights));
     }
 
     Status SwitchController::ParseData(uint8_t *buffer, size_t size, RawInputData *rawData, uint16_t *input_idx)

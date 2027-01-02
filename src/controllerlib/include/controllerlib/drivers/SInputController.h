@@ -13,8 +13,10 @@ namespace controllerlib
 
     constexpr uint8_t SInputCommandHaptic = 0x01;
     constexpr uint8_t SInputCommandFeatures = 0x02;
+    constexpr uint8_t SInputCommandPlayerLed = 0x03;
     constexpr uint8_t SInputHapticTypeRumble = 0x02;
 
+    constexpr uint8_t SInputFeaturePlayerLed = 0x02;
     constexpr uint8_t SInputFeatureAccelerometer = 0x04;
     constexpr uint8_t SInputFeatureGyroscope = 0x08;
 
@@ -114,10 +116,12 @@ namespace controllerlib
 
         bool Support(ControllerFeature feature) const override
         {
-            return feature == ControllerFeature::Rumble || (feature == ControllerFeature::Motion && m_motion_supported);
+            return feature == ControllerFeature::Rumble || (feature == ControllerFeature::Motion && m_motion_supported) ||
+                   (feature == ControllerFeature::PlayerLed && m_player_led_supported);
         }
 
         virtual Status SetRumble(uint16_t input_idx, const RumbleValue &rumble) override;
+        Status SetPlayerLed(uint16_t input_idx, uint8_t player_idx) override;
 
         virtual size_t GetMaxInputBufferSize() override;
 
@@ -126,6 +130,7 @@ namespace controllerlib
 
         bool m_features_received = false;
         bool m_motion_supported = false;
+        bool m_player_led_supported = false;
         float m_accel_scale = 0.0f;
         float m_gyro_scale = 0.0f;
     };

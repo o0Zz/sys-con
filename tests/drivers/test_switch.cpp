@@ -232,3 +232,20 @@ TEST(Controller, test_switch_rumble_without_output_endpoint)
     EXPECT_EQ(controller.SetRumble(0, RumbleValue{.left = {.amp_low = 1.0f, .amp_high = 1.0f}}), Status::InvalidEndpoint);
     EXPECT_EQ(controller.SetRumble(1, RumbleValue{.left = {.amp_low = 1.0f, .amp_high = 1.0f}}), Status::InvalidIndex);
 }
+
+TEST(Controller, test_switch_player_led_uses_the_switch_patterns)
+{
+    ControllerConfig config;
+    MockUSBEndpoint *outEndpoint = nullptr;
+    auto controller = MakeInitializedController(config, &outEndpoint);
+
+    EXPECT_TRUE(controller->Support(ControllerFeature::PlayerLed));
+
+    // Subcommand 0x30 behind idle rumble; player 5 is LEDs 1 and 4.
+    uint8_t expected[]{0x01, 0x02, 0x00, 0x01, 0x40, 0x40, 0x00, 0x01, 0x40, 0x40, 0x30, 0x09};
+    EXPECT_CALL(*outEndpoint, Write(BufferMatches(expected, sizeof(expected)), sizeof(expected)))
+        .WillOnce(testing::Return(Status::Success));
+
+    EXPECT_EQ(controller->SetPlayerLed(0, 4), Status::Success);
+    EXPECT_EQ(controller->SetPlayerLed(0, 8), Status::InvalidIndex);
+}

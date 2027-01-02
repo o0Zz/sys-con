@@ -1,4 +1,5 @@
 #include "controllerlib/drivers/Dualshock3Controller.h"
+#include <iterator>
 
 #define LED_PERMANENT 0xff, 0x27, 0x00, 0x00, 0x32
 
@@ -6,8 +7,12 @@ namespace controllerlib
 {
     static_assert(sizeof(Dualshock3ButtonData) == 49);
 
+    // The PS3's own numbering: players 5-7 light LED 4 with LED 1, 2 or 3, player 8 LEDs 4+3+1.
+    // Ref: sixaxis_leds in drivers/hid/hid-sony.c.
+    constexpr uint8_t PlayerLeds[] = {0x01, 0x02, 0x04, 0x08, 0x09, 0x0A, 0x0C, 0x0D};
+
     Dualshock3Controller::Dualshock3Controller(std::unique_ptr<IUSBDevice> &&device, const ControllerConfig &config, std::unique_ptr<ILogger> &&logger)
-        : BaseController(std::move(device), config, std::move(logger))
+        : BaseController(std::move(device), config, std::move(logger)), m_leds(PlayerLeds[0])
     {
     }
 
@@ -21,7 +26,7 @@ namespace controllerlib
         if (result != Status::Success)
             return result;
 
-        return SendOutputReport(DS3LED_1);
+        return SendOutputReport();
     }
 
     Status Dualshock3Controller::OpenInterfaces()
@@ -86,14 +91,14 @@ namespace controllerlib
         with every LED change and the LEDs with every rumble change. The small motor is on/off
         only; the big one takes a force. 0xff is an endless duration.
     */
-    Status Dualshock3Controller::SendOutputReport(Dualshock3LEDValue led)
+    Status Dualshock3Controller::SendOutputReport()
     {
         const uint8_t outputPacket[]{
             0x00,
             0xff, static_cast<uint8_t>(m_rumble_right_on ? 0x01 : 0x00),
             0xff, m_rumble_left_force,
             0x00, 0x00, 0x00, 0x00,
-            static_cast<uint8_t>(led << 1),
+            static_cast<uint8_t>(m_leds << 1),
             LED_PERMANENT,
             LED_PERMANENT,
             LED_PERMANENT,
@@ -112,6 +117,18 @@ namespace controllerlib
         m_rumble_left_force = static_cast<uint8_t>(ScaleAmplitude(rumble.LowAmplitude(), 255));
         m_rumble_right_on = rumble.HighAmplitude() > 0.0f;
 
-        return SendOutputReport(DS3LED_1);
+        return SendOutputReport();
+    }
+
+    Status Dualshock3Controller::SetPlayerLed(uint16_t input_idx, uint8_t player_idx)
+    {
+        if (input_idx != 0 || player_idx >= std::size(PlayerLeds))
+            return Status::InvalidIndex;
+
+        if (m_interfaces.empty())
+            return Status::InvalidEndpoint;
+
+        m_leds = PlayerLeds[player_idx];
+        return SendOutputReport();
     }
 } // namespace controllerlib

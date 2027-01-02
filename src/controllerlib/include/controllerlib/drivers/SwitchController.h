@@ -87,8 +87,9 @@ namespace controllerlib
 
         size_t GetMaxInputBufferSize() override;
 
-        bool Support(ControllerFeature feature) const override { return feature == ControllerFeature::Rumble || feature == ControllerFeature::Motion; }
+        bool Support(ControllerFeature feature) const override { return feature == ControllerFeature::Rumble || feature == ControllerFeature::Motion || feature == ControllerFeature::PlayerLed; }
 
         Status SetRumble(uint16_t input_idx, const RumbleValue &rumble) override;
+        Status SetPlayerLed(uint16_t input_idx, uint8_t player_idx) override;
     };
 } // namespace controllerlib

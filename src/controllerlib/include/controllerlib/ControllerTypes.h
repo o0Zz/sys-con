@@ -18,6 +18,9 @@ namespace controllerlib
         PlayerLed,
     };
 
+    // The Switch's own player LED patterns, player 1 first, LED 1 in bit 0.
+    inline constexpr uint8_t NintendoPlayerLedPatterns[] = {0x1, 0x3, 0x7, 0xF, 0x9, 0x5, 0xD, 0x6};
+
     /*
         One linear resonant actuator: a low and a high frequency band, each with an amplitude in
         [0, 1] and a frequency in Hz. The defaults are the resonant frequencies of a silent

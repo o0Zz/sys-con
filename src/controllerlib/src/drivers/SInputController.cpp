@@ -55,11 +55,13 @@ namespace controllerlib
 
         m_features_received = true;
         m_motion_supported = (features.feature_flags_0 & (SInputFeatureAccelerometer | SInputFeatureGyroscope)) != 0;
+        m_player_led_supported = (features.feature_flags_0 & SInputFeaturePlayerLed) != 0;
         m_accel_scale = StandardGravity * features.accel_range_g / 32768.0f;
         m_gyro_scale = RadiansPerDegree * features.gyro_range_dps / 32768.0f;
 
-        m_logger->Log(LogLevel::Info, "SInputController[%04x-%04x] Features: motion %s (accel +/-%dg, gyro +/-%d dps)",
-                      m_device->GetVendor(), m_device->GetProduct(), m_motion_supported ? "on" : "off", features.accel_range_g, features.gyro_range_dps);
+        m_logger->Log(LogLevel::Info, "SInputController[%04x-%04x] Features: motion %s (accel +/-%dg, gyro +/-%d dps), player LEDs %s",
+                      m_device->GetVendor(), m_device->GetProduct(), m_motion_supported ? "on" : "off", features.accel_range_g, features.gyro_range_dps,
+                      m_player_led_supported ? "on" : "off");
 
         return Status::NothingTodo;
     }
@@ -164,6 +166,15 @@ namespace controllerlib
             0x00};
 
         return m_out_pipes[input_idx]->Write(rumbleData, sizeof(rumbleData));
+    }
+
+    Status SInputController::SetPlayerLed(uint16_t input_idx, uint8_t player_idx)
+    {
+        if (m_out_pipes.size() <= input_idx)
+            return Status::InvalidIndex;
+
+        uint8_t playerLed[SInputCommandBufferSize]{SInputReportIdCommand, SInputCommandPlayerLed, static_cast<uint8_t>(player_idx + 1)};
+        return m_out_pipes[input_idx]->Write(playerLed, sizeof(playerLed));
     }
 
     size_t SInputController::GetMaxInputBufferSize()

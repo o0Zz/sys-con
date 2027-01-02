@@ -89,19 +89,15 @@ namespace controllerlib
         uint16_t gyroscope;
     });
 
-    enum Dualshock3LEDValue : uint8_t
-    {
-        DS3LED_1 = 0x01,
-    };
-
     class Dualshock3Controller : public BaseController
     {
     private:
         uint8_t m_rumble_left_force = 0;
         bool m_rumble_right_on = false;
+        uint8_t m_leds;
 
         Status SendCommand(Dualshock3FeatureValue feature, const void *buffer, uint16_t size);
-        Status SendOutputReport(Dualshock3LEDValue led);
+        Status SendOutputReport();
 
     public:
         Dualshock3Controller(std::unique_ptr<IUSBDevice> &&device, const ControllerConfig &config, std::unique_ptr<ILogger> &&logger);
@@ -112,8 +108,9 @@ namespace controllerlib
 
         virtual Status ParseData(uint8_t *buffer, size_t size, RawInputData *rawData, uint16_t *input_idx) override;
 
-        bool Support(ControllerFeature feature) const override { return feature == ControllerFeature::Rumble; }
+        bool Support(ControllerFeature feature) const override { return feature == ControllerFeature::Rumble || feature == ControllerFeature::PlayerLed; }
 
         Status SetRumble(uint16_t input_idx, const RumbleValue &rumble) override;
+        Status SetPlayerLed(uint16_t input_idx, uint8_t player_idx) override;
     };
 } // namespace controllerlib
